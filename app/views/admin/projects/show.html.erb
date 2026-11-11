@@ -1,0 +1,81 @@
+<% content_for :title, @project.name %>
+<%= render "admin/projects/tabs", project: @project %>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h5">Details</h2>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Public site</dt>
+          <dd class="col-sm-8">
+            <% if @project.published? %>
+              <%= link_to help_center_project_url(@project.slug), help_center_project_path(@project.slug), target: "_blank", rel: "noopener" %>
+            <% else %>
+              <span class="text-body-secondary">Publish the project to open /<%= @project.slug %></span>
+            <% end %>
+          </dd>
+          <dt class="col-sm-4">Support email</dt>
+          <dd class="col-sm-8"><%= @project.support_email.presence || tag.span("Not set: contact requests are saved but not emailed", class: "text-body-secondary") %></dd>
+          <dt class="col-sm-4">Brand colour</dt>
+          <dd class="col-sm-8"><span class="d-inline-block rounded align-middle me-1" style="width: 1rem; height: 1rem; background: <%= @project.brand_color %>"></span><code><%= @project.brand_color %></code></dd>
+          <dt class="col-sm-4">Articles</dt>
+          <dd class="col-sm-8">
+            <% Article.statuses.each_key do |status| %>
+              <span class="me-2"><%= @articles_by_status.fetch(status, 0) %> <%= status %></span>
+            <% end %>
+          </dd>
+          <% if @project.description.present? %>
+            <dt class="col-sm-4">Description</dt>
+            <dd class="col-sm-8"><%= @project.description %></dd>
+          <% end %>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h5">Embed the widget</h2>
+        <p class="text-body-secondary">Add this to every page that should show the help widget, just before <code>&lt;/body&gt;</code>.</p>
+        <label class="form-label" for="embed_snippet">Embed snippet</label>
+        <textarea id="embed_snippet" class="form-control font-monospace mb-3" rows="3" readonly><%= %(<script src="#{request.base_url}/widget/v1/loader.js" data-key="#{@project.widget_key}" data-color="#{@project.brand_color}" async></script>) %></textarea>
+
+        <p class="mb-1">To show who the visitor is, also call identify. Compute <code>userHash</code> on your server so visitors can't impersonate each other:</p>
+        <pre class="bg-body-tertiary border rounded p-2 small mb-3"><code>&lt;script&gt;
+  window.HelpCenter = window.HelpCenter || function () { (HelpCenter.q = HelpCenter.q || []).push(arguments) };
+  HelpCenter("identify", { userId: "42", name: "Ada", email: "ada@example.com", userHash: "&lt;HMAC-SHA256(identity_secret, userId)&gt;" });
+&lt;/script&gt;</code></pre>
+
+        <p class="mb-1">Allowed origins (sites that may embed the widget):</p>
+        <% if @project.allowed_origins.any? %>
+          <ul class="mb-3"><% @project.allowed_origins.each do |origin| %><li><code><%= origin %></code></li><% end %></ul>
+        <% else %>
+          <p class="text-danger">None yet: browsers will refuse to show the widget on any site.</p>
+        <% end %>
+
+        <% if can? :update, @project %>
+          <details class="mb-3">
+            <summary>Identity secret</summary>
+            <code class="d-block mt-2 user-select-all"><%= @project.identity_secret %></code>
+          </details>
+          <%= button_to "Rotate widget key and secret", admin_project_credentials_path(@project), method: :patch,
+                class: "btn btn-outline-danger btn-sm",
+                form: { data: { turbo_confirm: "Every site embedding this widget will stop working until you update its snippet. Continue?" } } %>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="d-grid gap-2">
+      <% if can? :update, @project %>
+        <%= link_to "Edit project", edit_admin_project_path(@project), class: "btn btn-outline-primary" %>
+      <% end %>
+      <%= link_to "New article", new_admin_project_article_path(@project), class: "btn btn-primary" %>
+      <% if can? :destroy, @project %>
+        <%= button_to "Delete project", admin_project_path(@project), method: :delete, class: "btn btn-outline-danger w-100",
+              form: { data: { turbo_confirm: "Delete #{@project.name} and all of its articles?" } } %>
+      <% end %>
+    </div>
+  </div>
+</div>

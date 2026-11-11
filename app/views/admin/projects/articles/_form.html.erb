@@ -1,0 +1,41 @@
+<%= form_with model: [ :admin, project, article ], class: "card shadow-sm" do |form| %>
+  <div class="card-body">
+    <%= render "admin/shared/errors", record: article %>
+    <div class="row g-3">
+      <div class="col-md-8">
+        <%= form.label :title, class: "form-label" %>
+        <%= form.text_field :title, required: true, class: "form-control" %>
+      </div>
+      <div class="col-md-4">
+        <%= form.label :slug, "URL slug", class: "form-label" %>
+        <%= form.text_field :slug, class: "form-control", placeholder: "made from the title", pattern: "[a-z0-9]+(-[a-z0-9]+)*" %>
+      </div>
+      <div class="col-12">
+        <%= form.label :summary, class: "form-label" %>
+        <%= form.text_area :summary, rows: 2, class: "form-control" %>
+        <div class="form-text">Shown under the title, in search results and as the page description.</div>
+      </div>
+      <div class="col-md-8">
+        <%= form.label :collection_id, "Collection", class: "form-label" %>
+        <%= form.collection_select :collection_id, project.collections.ordered, :id, :name, { include_blank: "None" }, class: "form-select" %>
+      </div>
+      <div class="col-md-4">
+        <%= form.label :position, class: "form-label" %>
+        <%= form.number_field :position, min: 0, class: "form-control" %>
+      </div>
+      <div class="col-12">
+        <%= form.label :body, class: "form-label" %>
+        <%= form.rich_textarea :body, class: "form-control" %>
+      </div>
+      <div class="col-12">
+        <%= form.label :page_paths, "Suggest on these pages", class: "form-label" %>
+        <%= form.text_area :page_paths, rows: 3, class: "form-control font-monospace", placeholder: "/v2/shop*" %>
+        <div class="form-text">One path per line, as on the host site. <code>*</code> matches anything, so <code>/v2/shop*</code> covers every shop page.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", article.persisted? ? admin_project_article_path(project, article) : admin_project_articles_path(project), class: "btn btn-link" %>
+  </div>
+<% end %>

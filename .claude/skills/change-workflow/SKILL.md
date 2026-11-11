@@ -1,0 +1,58 @@
+---
+name: change-workflow
+description: The standing process for ANY change request in the help-center repo (feature, fix, rename, schema change, UI tweak, refactor). Use it whenever the user asks to add, change, remove, rename or fix something. It covers refactoring in place, rewriting migrations instead of adding new ones while the app is local-only, keeping every touched file at 100% line+branch coverage, verifying, updating the Claude files, and asking before committing.
+argument-hint: "<what to change>"
+---
+
+# Change workflow (help-center)
+
+The user's standing rules for every change:
+1. **Refactor in place.** Nothing is deployed and the repo has no remote, so there are no callers to keep compatible. Rename, move and reshape code so the result reads as if it had been designed that way from the start. Don't leave shims, aliases, deprecated paths or "old_" columns behind.
+2. **Rewrite migrations; don't add new ones.** Edit the original `create_*` migration and rebuild the databases (see the `rewrite-migrations` skill). The local-only rule ends once the app is deployed or pushed to a shared remote. Check `git remote -v` and CLAUDE.md before applying it.
+3. **Update the Claude files** that the change makes stale: CLAUDE.md, `.claude/skills/*`, `.claude/agents/*`, README, HANDOFF.md. See the `update-claude-docs` skill.
+4. **Ask before every commit** (see the `commit` skill). Suggest a commit when a logical unit is finished and green. Never push.
+
+## Steps
+
+1. **Understand.** Read the code involved and find every place that depends on it:
+   ```sh
+   grep -rn "<name>" app config db spec lib public script .claude CLAUDE.md README.md
+   ```
+   Include views, routes, factories, seeds, the loader JS and docs. If the request is ambiguous in a way that changes the outcome, ask. Otherwise pick the conventional option and say so.
+2. **Plan the blast radius.** List the files to change: model, migration, schema, ability, controller, views, CSS, JS, routes, services/queries, factories, specs, seeds, README, Claude files. Use TaskCreate for anything with more than 3 steps.
+3. **Schema first.** If columns, tables, constraints or indexes change, follow `rewrite-migrations`:
+   - Edit the original migration.
+   - Rebuild dev and all test DBs.
+   - Reseed.
+   - Make sure the DB constraints mirror the model validations: `null: false`, FKs, unique indexes, and check constraints for enums.
+4. **Code.** Follow CLAUDE.md conventions:
+   - Skinny controllers, single-purpose services, query objects.
+   - `params.expect`, `authorize!` or `load_and_authorize_resource` on every admin action.
+   - CSS before JavaScript.
+   - Rescue the narrowest exception class.
+   - Keep comments sparse.
+
+   Remove code the change makes dead instead of keeping it "just in case".
+5. **Specs.** Update or add specs so every touched file stays at 100% line AND branch coverage (see `coverage-check`). For larger spec work, delegate to the `spec-writer` agent, giving it the file list.
+6. **Verify, all of it:**
+   ```sh
+   bin/rails zeitwerk:check
+   bundle exec rspec            # full run enforces 100% per file
+   bin/rubocop
+   bin/brakeman --no-pager -q
+   ```
+   If views, CSS, the widget or `loader.js` changed, also run the `run-app` skill's smoke scripts and look at the screenshots. Request specs can't see layout bugs.
+7. **Update the Claude files** (`update-claude-docs`). Do this in the same change, not as a follow-up.
+8. **Report and offer a commit.** Summarise:
+   - what changed
+   - which migrations were rewritten and which DBs were rebuilt
+   - check results (exact numbers)
+   - which docs were updated
+
+   Then ask whether to commit, using the `commit` skill. Don't commit without a yes for that specific commit.
+
+## Don't
+- Don't add a new `db/migrate/*` file to change an existing table while the local-only rule holds.
+- Don't keep backwards-compatible aliases, `# deprecated` code or unused columns.
+- Don't skip the full suite. Per-file coverage enforcement only runs on full runs.
+- Don't `git commit` or `git push` without the user's explicit yes for that commit.

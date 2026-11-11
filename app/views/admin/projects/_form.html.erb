@@ -1,0 +1,48 @@
+<%= form_with model: [ :admin, project ], class: "card shadow-sm" do |form| %>
+  <div class="card-body">
+    <%= render "admin/shared/errors", record: project %>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <%= form.label :name, class: "form-label" %>
+        <%= form.text_field :name, required: true, class: "form-control" %>
+      </div>
+      <div class="col-md-6">
+        <%= form.label :slug, "URL slug", class: "form-label" %>
+        <%= form.text_field :slug, class: "form-control", placeholder: "made from the name", pattern: "[a-z0-9]+(-[a-z0-9]+)*" %>
+      </div>
+      <div class="col-12">
+        <%= form.label :description, class: "form-label" %>
+        <%= form.text_area :description, rows: 2, class: "form-control" %>
+      </div>
+      <div class="col-md-6">
+        <%= form.label :support_email, class: "form-label" %>
+        <%= form.email_field :support_email, class: "form-control" %>
+        <div class="form-text">Where "contact the team" requests are emailed.</div>
+      </div>
+      <div class="col-md-6">
+        <%= form.label :brand_color, "Brand colour", class: "form-label" %>
+        <%= form.color_field :brand_color, class: "form-control form-control-color" %>
+      </div>
+      <div class="col-12">
+        <%= form.label :allowed_origins_text, "Allowed origins", class: "form-label" %>
+        <%= form.text_area :allowed_origins_text, rows: 3, class: "form-control font-monospace", placeholder: "https://portal.example.com" %>
+        <div class="form-text">One per line. Only these sites may embed the widget.</div>
+      </div>
+      <div class="col-md-6">
+        <%= form.label :logo, class: "form-label" %>
+        <%= form.file_field :logo, accept: "image/png,image/jpeg,image/svg+xml,image/webp", class: "form-control" %>
+      </div>
+      <div class="col-md-6 d-flex align-items-end">
+        <div class="form-check form-switch">
+          <%= form.check_box :published, class: "form-check-input", role: "switch" %>
+          <%= form.label :published, "Published (public site and widget are live)", class: "form-check-label" %>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex gap-2">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", project.persisted? ? admin_project_path(project) : admin_projects_path, class: "btn btn-link" %>
+  </div>
+<% end %>

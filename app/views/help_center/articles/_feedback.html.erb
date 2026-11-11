@@ -1,0 +1,9 @@
+<section id="article_feedback" class="feedback" aria-labelledby="feedback_title">
+  <h2 id="feedback_title" class="feedback__title"><%= selected ? "Thanks for your feedback!" : "Did this answer your question?" %></h2>
+  <div class="feedback__buttons">
+    <% ArticleFeedback.reactions.each_key do |reaction| %>
+      <%= button_to reaction_emoji(reaction), help_center_article_feedback_path(project.slug, article, reaction: reaction),
+            class: "feedback__button", aria: { label: reaction_label(reaction), pressed: (selected.to_s == reaction).to_s } %>
+    <% end %>
+  </div>
+</section>

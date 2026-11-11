@@ -1,0 +1,24 @@
+<li class="message message--<%= message.role %>">
+  <p class="message__body"><%= message.body %></p>
+  <% if message.bot? && message.article_ids.any? %>
+    <ul class="message__articles">
+      <% message.articles.each do |article| %>
+        <li><%= link_to widget_article_path(article), class: "article-card" do %>
+          <span class="article-card__title"><%= article.title %></span>
+          <% if article.summary.present? %><span class="article-card__summary"><%= article.summary %></span><% end %>
+        <% end %></li>
+      <% end %>
+    </ul>
+    <% if message == last_message && !message.conversation.resolved? %>
+      <div id="resolution_prompt" class="resolution">
+        <p class="resolution__question">Did that help?</p>
+        <div class="resolution__actions">
+          <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "resolution__button" %>
+          <%= link_to "No, contact the team", new_widget_contact_request_path, class: "resolution__button resolution__button--secondary" %>
+        </div>
+      </div>
+    <% end %>
+  <% elsif message.bot? && message.body == Widget::AnswerQuestion::NOT_FOUND %>
+    <p class="message__action"><%= link_to "Contact the team", new_widget_contact_request_path %></p>
+  <% end %>
+</li>

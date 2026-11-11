@@ -1,0 +1,2 @@
+<%= turbo_stream.remove "resolution_prompt" %>
+<%= turbo_stream.append "messages", partial: "widget/messages/message", locals: { message: @reply, last_message: @reply } %>

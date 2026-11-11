@@ -1,0 +1,35 @@
+<% content_for :title, "Conversation with #{@conversation.display_name}" %>
+<%= render "admin/projects/tabs", project: @project %>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <ol class="list-unstyled d-flex flex-column gap-2">
+      <% @messages.each do |message| %>
+        <li class="card shadow-sm <%= message.visitor? ? "ms-5 border-primary-subtle" : "me-5" %>">
+          <div class="card-body py-2">
+            <small class="text-body-secondary d-block"><%= message.visitor? ? @conversation.display_name : "Bot" %> · <%= l(message.created_at, format: :short) %></small>
+            <%= message.body %>
+            <% if message.article_ids.any? %>
+              <ul class="mb-0 mt-1">
+                <% message.articles.each do |article| %>
+                  <li><%= link_to article.title, admin_project_article_path(@project, article) %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ol>
+    <% if @messages.empty? %><p class="text-body-secondary">No messages.</p><% end %>
+  </div>
+  <aside class="col-lg-4">
+    <dl class="small">
+      <dt>Visitor</dt>
+      <dd><%= @conversation.display_name %> <% if @conversation.identity_verified? %><span class="badge text-bg-success">Verified</span><% end %></dd>
+      <% if @conversation.user_email.present? %><dt>Email</dt><dd><%= mail_to @conversation.user_email %></dd><% end %>
+      <% if @conversation.external_user_id.present? %><dt>User id</dt><dd><code><%= @conversation.external_user_id %></code></dd><% end %>
+      <% if @conversation.page_url.present? %><dt>Last page</dt><dd><code><%= @conversation.page_url %></code></dd><% end %>
+      <dt>Status</dt><dd><%= @conversation.resolved? ? "Resolved #{time_ago_in_words(@conversation.resolved_at)} ago" : "Open" %></dd>
+    </dl>
+  </aside>
+</div>

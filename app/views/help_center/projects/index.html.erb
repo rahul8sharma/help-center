@@ -1,0 +1,19 @@
+<% content_for :title, "All help centers" %>
+<% content_for :hero do %>
+  <div class="wrap hero"><h1 class="hero__title">How can we help?</h1></div>
+<% end %>
+
+<% if @projects.any? %>
+  <ul class="cards">
+    <% @projects.each do |project| %>
+      <li style="<%= brand_style(project) %>">
+        <%= link_to help_center_project_path(project.slug), class: "card" do %>
+          <span class="card__title"><%= project.name %></span>
+          <% if project.description.present? %><span class="card__text"><%= project.description %></span><% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="empty">There are no help centers yet.</p>
+<% end %>

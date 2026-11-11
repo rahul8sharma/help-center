@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [ content_for(:title), @project&.name ? "#{@project.name} Help Center" : "Help Center" ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <% if content_for?(:description) %><meta name="description" content="<%= yield :description %>"><% end %>
+    <link rel="canonical" href="<%= request.base_url + request.path %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "help_center", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "help_center" %>
+  </head>
+
+  <body style="<%= brand_style(@project) if @project %>">
+    <header class="site-header">
+      <div class="wrap site-header__bar">
+        <% if @project %>
+          <%= link_to help_center_project_path(@project.slug), class: "site-header__brand" do %>
+            <% if @project.logo.attached? %>
+              <%= image_tag @project.logo, alt: "", class: "site-header__logo" %>
+            <% end %>
+            <span><%= @project.name %> Help Center</span>
+          <% end %>
+        <% else %>
+          <%= link_to "Help Center", root_path, class: "site-header__brand" %>
+        <% end %>
+      </div>
+      <%= yield :hero %>
+    </header>
+
+    <main class="wrap site-main">
+      <% if notice.present? %><p class="flash" role="status"><%= notice %></p><% end %>
+      <%= yield %>
+    </main>
+
+    <footer class="wrap site-footer">
+      <% if @project&.support_email.present? %>
+        Still stuck? <%= mail_to @project.support_email, "Email the #{@project.name} team" %>.
+      <% end %>
+    </footer>
+  </body>
+</html>

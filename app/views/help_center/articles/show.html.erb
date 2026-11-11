@@ -1,0 +1,18 @@
+<% content_for :title, @article.title %>
+<% content_for :description, @article.summary if @article.summary.present? %>
+
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <%= link_to "All collections", help_center_project_path(@project.slug) %>
+  <% if @article.collection %>
+    <span aria-hidden="true">›</span> <%= link_to @article.collection.name, help_center_collection_path(@project.slug, @article.collection) %>
+  <% end %>
+</nav>
+
+<article class="article">
+  <h1 class="page-title"><%= @article.title %></h1>
+  <% if @article.summary.present? %><p class="lead"><%= @article.summary %></p><% end %>
+  <p class="article__meta">Updated <%= time_tag @article.updated_at, l(@article.updated_at.to_date, format: :long) %></p>
+  <div class="article__body"><%= @article.body %></div>
+</article>
+
+<%= render "help_center/articles/feedback", project: @project, article: @article, selected: @feedback&.reaction %>

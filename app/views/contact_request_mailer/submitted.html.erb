@@ -1,0 +1,15 @@
+<p><strong><%= @contact_request.name %></strong> (<%= mail_to @contact_request.email %>) asked for help with <%= @project.name %>:</p>
+
+<blockquote style="border-left: 3px solid #ccc; margin: 0; padding-left: 12px;">
+  <%= simple_format @contact_request.message %>
+</blockquote>
+
+<% if @contact_request.page_url.present? %>
+  <p>They were on: <code><%= @contact_request.page_url %></code></p>
+<% end %>
+
+<% if @contact_request.conversation %>
+  <p><%= link_to "Read their conversation with the bot", admin_project_conversation_url(@project, @contact_request.conversation) %></p>
+<% end %>
+
+<p>Reply to this email to answer them directly.</p>

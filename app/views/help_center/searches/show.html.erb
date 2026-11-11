@@ -1,0 +1,18 @@
+<% content_for :title, @query.present? ? "Search: #{@query}" : "Search" %>
+<% content_for :hero do %>
+  <div class="wrap hero hero--compact"><%= render "help_center/search_form", project: @project, query: @query %></div>
+<% end %>
+
+<% if @query.empty? %>
+  <p class="empty">Type a question or a few words to search the articles.</p>
+<% elsif @results.any? %>
+  <h1 class="section__title"><%= pluralize(@results.size, "result") %> for “<%= @query %>”</h1>
+  <ul class="article-list">
+    <% @results.each do |article| %>
+      <%= render "help_center/article_link", project: @project, article: article, sq: @search_query.id, excerpt: search_snippet(article) %>
+    <% end %>
+  </ul>
+<% else %>
+  <h1 class="section__title">No results for “<%= @query %>”</h1>
+  <p class="empty">Try different words, or <%= link_to "browse all collections", help_center_project_path(@project.slug) %>.</p>
+<% end %>

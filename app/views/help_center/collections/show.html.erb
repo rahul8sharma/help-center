@@ -1,0 +1,17 @@
+<% content_for :title, @collection.name %>
+<% content_for :description, @collection.description if @collection.description.present? %>
+
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <%= link_to "All collections", help_center_project_path(@project.slug) %>
+</nav>
+
+<h1 class="page-title"><% if @collection.icon.present? %><span aria-hidden="true"><%= @collection.icon %></span> <% end %><%= @collection.name %></h1>
+<% if @collection.description.present? %><p class="lead"><%= @collection.description %></p><% end %>
+
+<% if @articles.any? %>
+  <ul class="article-list">
+    <%= render partial: "help_center/article_link", collection: @articles, as: :article, locals: { project: @project } %>
+  </ul>
+<% else %>
+  <p class="empty">No articles in this collection yet.</p>
+<% end %>

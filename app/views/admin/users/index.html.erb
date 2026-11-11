@@ -1,0 +1,28 @@
+<% content_for :title, "Users" %>
+
+<div class="d-flex align-items-center mb-4">
+  <h1 class="h3 mb-0 me-auto">Users</h1>
+  <% if can? :create, User %><%= link_to "New user", new_admin_user_path, class: "btn btn-primary" %><% end %>
+</div>
+
+<div class="table-responsive">
+  <table class="table align-middle bg-body shadow-sm">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+    <tbody>
+      <% @users.each do |user| %>
+        <tr>
+          <td><%= user.name %></td>
+          <td><%= user.email_address %></td>
+          <td><%= user.role.humanize %></td>
+          <td class="text-end text-nowrap">
+            <% if can? :update, user %><%= link_to "Edit", edit_admin_user_path(user), class: "btn btn-sm btn-outline-secondary" %><% end %>
+            <% if can?(:destroy, user) && user != current_user %>
+              <%= button_to "Delete", admin_user_path(user), method: :delete, class: "btn btn-sm btn-outline-danger",
+                    form: { class: "d-inline", data: { turbo_confirm: "Delete #{user.name}?" } } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

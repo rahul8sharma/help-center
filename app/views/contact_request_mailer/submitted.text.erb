@@ -1,0 +1,13 @@
+<%= @contact_request.name %> (<%= @contact_request.email %>) asked for help with <%= @project.name %>:
+
+<%= @contact_request.message %>
+<% if @contact_request.page_url.present? %>
+
+They were on: <%= @contact_request.page_url %>
+<% end %>
+<% if @contact_request.conversation %>
+
+Their conversation with the bot: <%= admin_project_conversation_url(@project, @contact_request.conversation) %>
+<% end %>
+
+Reply to this email to answer them directly.

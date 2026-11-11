@@ -1,0 +1,44 @@
+---
+name: widget-work
+description: Rules and checklist for changing the help-center embeddable widget - the iframe app under app/controllers/widget and app/views/widget, its cookie-less signed-token session, CSP frame-ancestors, Turbo Stream bot replies, and the vanilla-JS loader at public/widget/v1/loader.js. Use for any change to the widget, the bot, the contact form or the embed snippet.
+---
+
+# Working on the widget
+
+## How it fits together
+- **Host page.** It includes `<script src=".../widget/v1/loader.js" data-key=KEY data-color=#hex async>`. Optional calls are `HelpCenter("identify", {userId, name, email, userHash})`, `open` and `close`.
+- **`public/widget/v1/loader.js`**, in vanilla ES5-style JS:
+  - It renders the launcher and panel inside a **shadow root**, so host CSS can't reach them.
+  - It keeps the visitor id in host `localStorage` as `hc_visitor_<key>`.
+  - It builds the iframe lazily: `/widget/<key>?visitor=&path=&user_id=&name=&email=&user_hash=`.
+  - It reloads the iframe when that URL changes, which happens when the host page navigates or a visitor is identified.
+  - It re-mounts on `turbo:load`/`turbolinks:load`, and the panel is full screen at 480px wide or narrower.
+- **`Widget::BaseController`:**
+  - It is **cookie-less**, because third-party iframes lose cookies. The visitor travels in a signed `token` param (`WidgetSession`), which `default_url_options` adds to every widget URL along with `path`.
+  - `skip_forgery_protection` plus `protect_against_forgery? = false` means forms carry no CSRF token and no session cookie is ever set.
+  - CSP is `frame-ancestors <project.allowed_origins>`, or `'none'` when the list is empty, and `X-Frame-Options` is removed.
+- **The bot.** It is `Widget::AnswerQuestion`, which searches with `Articles::SearchQuery` (no AI/LLM). Replies are Turbo Streams: `messages/create.turbo_stream.erb` removes `#resolution_prompt` and `#greeting`, appends the question and the reply to `#messages`, and replaces `#message_form`.
+- **Identity.** `Widget::VerifyIdentity` checks `HMAC-SHA256(identity_secret, user_id)`. `OpenConversation` always writes `external_user_id` and `identity_verified` together.
+
+## Rules
+- Never add anything that needs a cookie or session in widget controllers: no `session[]`, `flash`, `cookies` or CSRF meta. Request specs assert that there is no `Set-Cookie`.
+- Every widget link or form must go through Rails URL helpers, so the token and path are carried along. Never hand-write `/widget/...` URLs in views.
+- **POST forms inside Turbo** must respond either with a turbo_stream or with a redirect. A 200 HTML response to a Turbo form submission is silently dropped. Responses that render a form with errors use `:unprocessable_content`.
+- The home page's ask box posts to `widget_conversation_messages_path(format: :html)`, which makes the controller redirect into the thread.
+- Thread layout: `.thread` uses `flex-direction: column-reverse` so it stays scrolled to the bottom without JS. Keep a single child `<ol id="messages">`.
+- Styles live in `app/assets/stylesheets/widget.scss` plus `_tokens.scss`:
+  - Brand tints come from the inline `--brand` on `body`.
+  - Use CSS before JS.
+  - Put newer features behind `@supports`.
+  - Respect `prefers-reduced-motion` and dark mode.
+- Changing **loader.js** changes the contract with host sites. Keep the attribute and command names stable, keep it dependency-free, and update the README "Embedding the widget" section and the admin snippet in `app/views/admin/projects/show.html.erb`.
+
+## Verify
+1. Request specs under `spec/requests/widget/`:
+   - CSP, no X-Frame-Options and no cookies
+   - a bad token or another project's token starts a new session
+   - a 404 for an unpublished project
+   - turbo_stream and html variants
+2. System specs: `spec/system/widget_spec.rb`.
+3. **The real embed path:** `servers.sh start`, then `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. All checks must PASS. Then look at `tmp/screenshots/widget_desktop.png` and `widget_mobile.png`.
+4. For security-sensitive changes (token, CSP, identity, HMAC, contact form), ask the `security-reviewer` agent to review the diff.

@@ -1,0 +1,36 @@
+<% content_for :description, @project.description if @project.description.present? %>
+<% content_for :hero do %>
+  <div class="wrap hero">
+    <h1 class="hero__title">How can we help?</h1>
+    <%= render "help_center/search_form", project: @project %>
+  </div>
+<% end %>
+
+<% collections = @collections.select { |collection| @article_counts[collection.id].to_i.positive? } %>
+<% if collections.any? %>
+  <ul class="cards">
+    <% collections.each do |collection| %>
+      <li>
+        <%= link_to help_center_collection_path(@project.slug, collection), class: "card" do %>
+          <% if collection.icon.present? %><span class="card__icon" aria-hidden="true"><%= collection.icon %></span><% end %>
+          <span class="card__title"><%= collection.name %></span>
+          <% if collection.description.present? %><span class="card__text"><%= collection.description %></span><% end %>
+          <span class="card__meta"><%= pluralize(@article_counts[collection.id], "article") %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<% if @uncategorised.any? %>
+  <section class="section">
+    <h2 class="section__title"><%= collections.any? ? "More articles" : "Articles" %></h2>
+    <ul class="article-list">
+      <%= render partial: "help_center/article_link", collection: @uncategorised, as: :article, locals: { project: @project } %>
+    </ul>
+  </section>
+<% end %>
+
+<% if collections.empty? && @uncategorised.empty? %>
+  <p class="empty">No articles have been published yet.</p>
+<% end %>

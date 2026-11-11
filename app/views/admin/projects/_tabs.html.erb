@@ -1,0 +1,12 @@
+<div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+  <h1 class="h3 mb-0 me-auto"><%= project.name %></h1>
+  <% unless project.published? %><span class="badge text-bg-secondary">Not published</span><% end %>
+</div>
+<ul class="nav nav-tabs mb-4">
+  <% [ [ "Overview", admin_project_path(project) ],
+       [ "Articles", admin_project_articles_path(project) ],
+       [ "Collections", admin_project_collections_path(project) ],
+       [ "Report", admin_project_report_path(project) ] ].each do |label, path| %>
+    <li class="nav-item"><%= link_to label, path, class: [ "nav-link", { active: current_page?(path) } ], aria: { current: (current_page?(path) ? "page" : nil) } %></li>
+  <% end %>
+</ul>

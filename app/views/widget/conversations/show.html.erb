@@ -1,0 +1,16 @@
+<% content_for :title, "Messages" %>
+<% content_for :back, widget_home_path %>
+
+<%# column-reverse pins the scroll position to the bottom, so new messages stay in view without JS. %>
+<div class="thread">
+  <ol id="messages" class="thread__messages">
+    <% if @messages.empty? %>
+      <li id="greeting" class="message message--bot">
+        <p class="message__body">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
+      </li>
+    <% end %>
+    <%= render partial: "widget/messages/message", collection: @messages, locals: { last_message: @messages.last } %>
+  </ol>
+</div>
+
+<%= render "widget/messages/form" %>

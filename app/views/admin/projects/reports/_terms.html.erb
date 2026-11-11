@@ -1,0 +1,18 @@
+<div class="card shadow-sm h-100">
+  <div class="card-body">
+    <h2 class="h5"><%= title %></h2>
+    <p class="small text-body-secondary"><%= hint %></p>
+    <% if terms.any? %>
+      <table class="table table-sm mb-0">
+        <thead><tr><th scope="col">Search</th><th scope="col" class="text-end">Times</th></tr></thead>
+        <tbody>
+          <% terms.each do |term, count| %>
+            <tr><td><%= term %></td><td class="text-end"><%= count %></td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    <% else %>
+      <p class="mb-0 text-body-secondary">Nothing in the last 30 days.</p>
+    <% end %>
+  </div>
+</div>

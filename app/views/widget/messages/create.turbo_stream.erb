@@ -1,0 +1,5 @@
+<%= turbo_stream.remove "resolution_prompt" %>
+<%= turbo_stream.remove "greeting" %>
+<%= turbo_stream.append "messages", partial: "widget/messages/message", locals: { message: @result.question, last_message: @result.reply } %>
+<%= turbo_stream.append "messages", partial: "widget/messages/message", locals: { message: @result.reply, last_message: @result.reply } %>
+<%= turbo_stream.replace "message_form", partial: "widget/messages/form" %>

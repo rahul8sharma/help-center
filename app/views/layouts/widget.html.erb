@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [ content_for(:title), @project.name ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <meta name="turbo-cache-control" content="no-cache">
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "widget", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags "widget" %>
+  </head>
+
+  <body style="<%= brand_style(@project) %>">
+    <div class="widget">
+      <header class="widget__header">
+        <% if content_for?(:back) %>
+          <%= link_to yield(:back), class: "widget__back", aria: { label: "Back" } do %><span aria-hidden="true">‹</span><% end %>
+        <% end %>
+        <span class="widget__title"><%= @project.name %></span>
+      </header>
+
+      <main class="widget__main">
+        <%= yield %>
+      </main>
+
+      <nav class="widget__tabs" aria-label="Widget">
+        <%= link_to "Home", widget_home_path, class: "widget__tab", aria: { current: (controller_name == "homes" ? "page" : nil) } %>
+        <%= link_to "Messages", widget_conversation_path, class: "widget__tab", aria: { current: (controller_name == "conversations" ? "page" : nil) } %>
+      </nav>
+    </div>
+  </body>
+</html>

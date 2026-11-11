@@ -1,0 +1,3 @@
+<% content_for :title, "New collection · #{@project.name}" %>
+<%= render "admin/projects/tabs", project: @project %>
+<%= render "form", project: @project, collection: @collection %>

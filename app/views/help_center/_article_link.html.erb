@@ -1,0 +1,8 @@
+<li>
+  <%= link_to help_center_article_path(project.slug, article, **local_assigns.slice(:sq)), class: "article-link" do %>
+    <span class="article-link__title"><%= article.title %></span>
+    <% if (excerpt = local_assigns.fetch(:excerpt) { article.summary }).present? %>
+      <span class="article-link__summary"><%= excerpt %></span>
+    <% end %>
+  <% end %>
+</li>

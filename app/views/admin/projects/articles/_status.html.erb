@@ -1,0 +1,1 @@
+<span class="badge <%= { "published" => "text-bg-success", "draft" => "text-bg-warning", "archived" => "text-bg-secondary" }.fetch(article.status) %>"><%= article.status.humanize %></span>
