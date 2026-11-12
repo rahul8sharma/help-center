@@ -37,6 +37,34 @@ RSpec.describe "Project articles" do
       expect(response.body).to include("No archived articles.")
     end
 
+    describe "pagination" do
+      before { create_list(:article, 10, :published, project: project) }
+
+      it "shows 10 per page, with links that keep the status filter", :aggregate_failures do
+        get project_articles_path(project, status: "published", page: 2)
+
+        assert_select "tbody tr", count: 1
+        assert_select "nav[aria-label=Pagination]", text: /Showing 11–11 of 11 articles/
+        assert_select "nav[aria-label=Pagination] a[rel=prev][href=?]", project_articles_path(project, status: "published")
+        assert_select "nav[aria-label=Pagination] a[aria-label='Page 1']"
+        assert_select "nav[aria-label=Pagination] [aria-current=page]", text: "2"
+        assert_select "nav[aria-label=Pagination] a[rel=next]", count: 0
+      end
+
+      it "links the first page to the next one" do
+        get project_articles_path(project)
+
+        assert_select "nav[aria-label=Pagination] a[rel=next][href=?]", project_articles_path(project, page: 2)
+      end
+    end
+
+    it "shows the count without page links when everything fits on one page", :aggregate_failures do
+      get project_articles_path(project)
+
+      assert_select "nav[aria-label=Pagination]", text: /Showing 1–2 of 2 articles/
+      assert_select "nav[aria-label=Pagination] a", count: 0
+    end
+
     it "is a 404 for an unknown project" do
       get project_articles_path(project_slug: "missing")
 

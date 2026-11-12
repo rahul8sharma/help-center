@@ -1,0 +1,31 @@
+<%# locals: (pagination:, noun:, path:) %>
+<%# `path` is a lambda from a page number to its URL, so each list keeps its own filters in the links. %>
+<nav class="mt-4 flex flex-wrap items-center gap-3 text-sm" aria-label="Pagination">
+  <p class="mr-auto text-gray-500">
+    Showing <%= pagination.first_item %>–<%= pagination.last_item %> of <%= pluralize(pagination.total_count, noun) %>
+  </p>
+  <% if pagination.many_pages? %>
+    <% link_class = "inline-flex min-w-9 items-center justify-center rounded-lg px-3 py-1.5 font-medium" %>
+    <div class="flex flex-wrap items-center gap-1">
+      <% if pagination.prev_page %>
+        <%= link_to "‹ Previous", path.(pagination.prev_page), rel: "prev", class: "#{link_class} text-gray-700 hover:bg-gray-100" %>
+      <% else %>
+        <span class="<%= link_class %> text-gray-300" aria-disabled="true">‹ Previous</span>
+      <% end %>
+      <% pagination.series.each do |number| %>
+        <% if number.nil? %>
+          <span class="px-1 text-gray-400" aria-hidden="true">…</span>
+        <% elsif number == pagination.page %>
+          <span class="<%= link_class %> bg-gray-900 text-white" aria-current="page"><%= number %></span>
+        <% else %>
+          <%= link_to number, path.(number), class: "#{link_class} text-gray-700 hover:bg-gray-100", aria: { label: "Page #{number}" } %>
+        <% end %>
+      <% end %>
+      <% if pagination.next_page %>
+        <%= link_to "Next ›", path.(pagination.next_page), rel: "next", class: "#{link_class} text-gray-700 hover:bg-gray-100" %>
+      <% else %>
+        <span class="<%= link_class %> text-gray-300" aria-disabled="true">Next ›</span>
+      <% end %>
+    </div>
+  <% end %>
+</nav>

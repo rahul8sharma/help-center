@@ -6,6 +6,8 @@ module Projects
       @status = params[:status].presence_in(Article.statuses.keys)
       @articles = @project.articles.includes(:collection).ordered
       @articles = @articles.where(status: @status) if @status
+      @pagination = Pagination.new(@articles, page: params[:page])
+      @articles = @pagination.records
     end
 
     def show

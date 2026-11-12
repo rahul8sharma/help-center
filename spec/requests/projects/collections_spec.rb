@@ -15,6 +15,15 @@ RSpec.describe "Project collections" do
     end
   end
 
+  it "shows 10 collections per page", :aggregate_failures do
+    create_list(:collection, 10, project: project, position: 1)
+    get project_collections_path(project, page: 2)
+
+    assert_select "tbody tr", count: 1
+    assert_select "nav[aria-label=Pagination]", text: /Showing 11–11 of 11 collections/
+    assert_select "nav[aria-label=Pagination] a[rel=prev][href=?]", project_collections_path(project)
+  end
+
   it "says when there are none" do
     collection.destroy!
     get project_collections_path(project)

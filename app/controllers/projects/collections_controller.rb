@@ -3,7 +3,8 @@ module Projects
     before_action :set_collection, only: %i[edit update destroy]
 
     def index
-      @collections = @project.collections.ordered
+      @pagination = Pagination.new(@project.collections.ordered, page: params[:page])
+      @collections = @pagination.records
       @article_counts = @project.articles.group(:collection_id).count
     end
 

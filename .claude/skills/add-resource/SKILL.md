@@ -38,6 +38,7 @@ There is **no login or authorization** for now. Don't add CanCanCan, `authorize!
    - If the resource deserves a sidebar item, add it to `nav_items` in `app/views/layouts/project.html.erb`, with the `controller_name`s that should mark it current, and extend `spec/requests/projects/sidebar_spec.rb`. If it belongs with articles instead, add a tab to `app/views/projects/_articles_tabs.html.erb` and its controller name to the layout's `%w[articles collections]` lists.
    - Forms use `form_with model: [ project, thing ], class: "card"`, then `render "shared/errors", record:` (no wrapper), then a `grid gap-5 p-6` of fields with `label`/`input`/`hint`, then a footer with `btn btn-primary` and `btn btn-secondary`.
    - Tables go in a `card overflow-x-auto`.
+   - Index lists paginate 10 per page: `@pagination = Pagination.new(scope, page: params[:page])` in the controller, iterate `@pagination.records`, and render `shared/pagination` after the table with `noun:` and a `path:` lambda that keeps the list's filters (`page: (page if page > 1)`). Request specs cover page 2 and the links.
    - Use `button_to ... method: :delete, class: "btn btn-danger btn-sm"` with `form: { data: { turbo_confirm: } }` for destroy.
    - Show empty states.
 6. **Factory** in `spec/factories/`, with valid defaults. `spec/factories_spec.rb` builds every factory and trait automatically.

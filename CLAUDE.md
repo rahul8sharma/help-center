@@ -37,6 +37,7 @@ Follow the `change-workflow` skill for any change request. In short:
   Everything else is utilities in the views. The loader's inline shadow-root CSS is the one exception: it runs on host sites.
 - `app/services/` — single-purpose service objects (`ApplicationService.call`), one public method each.
 - `app/queries/` — query objects (`Articles::SearchQuery`, `Articles::FeedbackScoresQuery`, `SearchQueries::TopTermsQuery`).
+- Staff lists (articles, collections) paginate 10 per page with `Pagination` (`app/models/pagination.rb`, no gem) and the `shared/_pagination` partial, which takes a `path:` lambda so each list keeps its filters in the page links.
 
 ## Conventions (same standards as the exhibitor portal)
 
