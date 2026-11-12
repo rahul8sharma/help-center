@@ -1,6 +1,8 @@
 module Projects
   # Everything nested under /projects/:project_slug.
   class BaseController < ApplicationController
+    include AuditActor
+
     layout "project"
     before_action :set_project
 

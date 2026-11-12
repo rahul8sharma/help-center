@@ -23,6 +23,7 @@ If there's no HEAD yet, review the paths the caller names.
 3. **Data integrity.**
    - Each validation is mirrored in the DB: `null: false`, FK, unique index, check constraint for enums.
    - Migrations follow the rule: while the repo has no remote (`git remote -v`), existing tables change by editing their original `create_*` migration, not by adding new migration files.
+   - The Activity log covers the change: a model staff or the REST API can create, change or delete must `include Audited` and be in `AuditEvent::TYPES` and its check constraint, its write path must run with `Current.actor` set, secrets must be in `Audited::SECRETS`, and a request spec must assert the logged event.
 4. **Design.**
    - Skinny controllers.
    - Services with one public `call`, built through `ApplicationService.call`, with collaborators injected.

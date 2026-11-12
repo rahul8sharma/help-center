@@ -7,11 +7,12 @@ argument-hint: "<what to change>"
 # Change workflow (help-center)
 
 The user's standing rules for every change:
-1. **Refactor in place.** Nothing is deployed and the repo has no remote, so there are no callers to keep compatible. Rename, move and reshape code so the result reads as if it had been designed that way from the start. Don't leave shims, aliases, deprecated paths or "old_" columns behind.
+1. **Refactor freely, in place.** This is a new project that lives only on this machine: nothing is deployed, the repo has no remote, and there are no users or callers to keep compatible. So feel free to refactor or change anything (names, models, tables, routes, UI, structure) whenever it makes the result better, without asking first or keeping the old way around. Rename, move and reshape code so the result reads as if it had been designed that way from the start. Don't leave shims, aliases, deprecated paths or "old_" columns behind.
 2. **Rewrite migrations; don't add new ones.** Edit the original `create_*` migration and rebuild the databases (see the `rewrite-migrations` skill). The local-only rule ends once the app is deployed or pushed to a shared remote. Check `git remote -v` and CLAUDE.md before applying it.
 3. **Update the Claude files** that the change makes stale: CLAUDE.md, `.claude/skills/*`, `.claude/agents/*`, README. See the `update-claude-docs` skill.
 4. **Ask before every commit** (see the `commit` skill). Suggest a commit when a logical unit is finished and green. Never push.
 5. **Intercom is the reference for every feature.** When the user asks for a feature, first think about how Intercom does it (Messenger home, help center articles and collections, Fin-style answers, Banners and Posts/announcements, audience targeting, frequency and scheduling, previews, reporting). Match its behaviour and its polish, and propose the pieces the user hasn't named but Intercom has, when they fit the request. Say which you added. Stay within the repo's limits: no AI/LLM, no login yet, Postgres search.
+6. **Every feature reaches the Activity log.** Anything new that staff or the REST API can create, change or delete must be audited: `include Audited` in its model, add it to `AuditEvent::TYPES` and the `audit_events_auditable_type_check` constraint, keep secrets in `Audited::SECRETS` and noise in `Audited::IGNORED`, and make sure the write path runs with `Current.actor` set (`AuditActor` in staff controllers, `Actor.api` in the API). If the feature changes something the log already covers in a new way (a new field, a join, an action worth its own wording), update `AuditEvent#summary` or `extra_audit_changes` so the Activity page still says clearly what happened. Cover the logged event in the feature's request spec. See the add-resource skill's "Audit log" section.
 
 ## Steps
 
@@ -20,7 +21,7 @@ The user's standing rules for every change:
    grep -rn "<name>" app config db spec lib public script .claude CLAUDE.md README.md
    ```
    Include views, routes, factories, seeds, the loader JS and docs. If the request is ambiguous in a way that changes the outcome, ask. Otherwise pick the conventional option and say so.
-2. **Plan the blast radius.** List the files to change: model, migration, schema, controller, views, CSS, JS, routes, services/queries, factories, specs, seeds, README, Claude files. Use TaskCreate for anything with more than 3 steps.
+2. **Plan the blast radius.** List the files to change: model, migration, schema, controller, views, CSS, JS, routes, services/queries, the audit log (rule 6), factories, specs, seeds, README, Claude files. Use TaskCreate for anything with more than 3 steps.
 3. **Schema first.** If columns, tables, constraints or indexes change, follow `rewrite-migrations`:
    - Edit the original migration.
    - Rebuild dev and all test DBs.

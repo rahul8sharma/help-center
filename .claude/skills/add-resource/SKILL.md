@@ -50,3 +50,6 @@ There is **no login or authorization** for now. Don't add CanCanCan, `authorize!
    - Run the full suite, rubocop and brakeman, plus run-app screenshots of the new pages.
    - Update CLAUDE.md "Layout of the app" if the structure changed, and the README if behaviour changed.
    - Then offer a commit.
+
+## Audit log
+A staff-managed resource belongs in the project's Activity page: `include Audited` in the model, add its class to `AuditEvent::TYPES` (with a label) and to the `audit_events_auditable_type_check` constraint in `create_audit_events` (a rewrite of that migration, then rebuild the databases), and cover the logged event in its request spec. Secret columns go in `Audited::SECRETS`; noise columns in `Audited::IGNORED`.

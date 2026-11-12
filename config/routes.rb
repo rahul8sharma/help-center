@@ -8,6 +8,7 @@ Rails.application.routes.draw do
       resources :credentials, only: :update
       resource :settings, only: %i[show update]
       resource :integration, only: :show
+      resource :audit_log, only: :show
       resource :copy, only: %i[new create]
       resource :enablement, only: %i[create destroy]
       resource :report, only: :show

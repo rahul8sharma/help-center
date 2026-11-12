@@ -1,5 +1,6 @@
 class Project < ApplicationRecord
   include Sluggable
+  include Audited
 
   HEX_COLOR = /\A#\h{6}\z/
   # The widget's tabs, in the order it shows them, with their labels.
@@ -14,6 +15,7 @@ class Project < ApplicationRecord
   has_many :conversations, dependent: :destroy
   has_many :roles, dependent: :destroy
   has_many :popups, dependent: :destroy
+  has_many :audit_events, dependent: :delete_all
   has_many :search_queries, dependent: :delete_all
   has_many :contact_requests, dependent: :delete_all
   has_one_attached :logo

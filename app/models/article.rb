@@ -1,12 +1,13 @@
 class Article < ApplicationRecord
   include Sluggable
   include RoleAudience
+  include Audited
 
   belongs_to :project
   belongs_to :collection, optional: true
   has_many :feedbacks, class_name: "ArticleFeedback", dependent: :delete_all
   has_many :article_roles, dependent: :delete_all
-  has_many :roles, through: :article_roles
+  has_many :roles, through: :article_roles, before_add: :remember_roles, before_remove: :remember_roles
   has_rich_text :body
 
   enum :status, { draft: "draft", published: "published", archived: "archived" }, validate: true

@@ -1,5 +1,6 @@
 class ProjectsController < ApplicationController
   include ProjectParams
+  include AuditActor
 
   layout -> { "project" if action_name == "show" }
   before_action :set_project, only: %i[show edit update]

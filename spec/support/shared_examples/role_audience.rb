@@ -81,4 +81,74 @@ RSpec.shared_examples "a role audience" do
       expect(described_class.visible_to(%w[buyer])).to contain_exactly(for_everyone)
     end
   end
+
+  describe "role changes in the audit log" do
+    let!(:exhibitor) { create(:role, project: audience_project, key: "exhibitor") }
+    let!(:buyer) { create(:role, project: audience_project, key: "buyer") }
+    let!(:manager) { create(:role, project: audience_project, key: "sm") }
+
+    def as_staff(&) = Current.set(actor: Actor.staff, &)
+
+    def logged_roles = AuditEvent.order(:id).last.changeset["roles"]
+
+    # Loaded afresh, as a request would load it.
+    def restricted_to(*roles) = described_class.find(create(factory, project: audience_project, audience: :restricted, roles: roles).id)
+
+    it "logs the roles it was created with" do
+      as_staff { create(factory, project: audience_project, audience: :restricted, roles: [ exhibitor, buyer ]) }
+
+      expect(logged_roles).to eq([ [], %w[buyer exhibitor] ])
+    end
+
+    it "logs the roles before and after a change, sorted by key" do
+      record = restricted_to(exhibitor)
+      as_staff { record.update!(role_ids: [ manager.id, buyer.id ]) }
+
+      expect(logged_roles).to eq([ %w[exhibitor], %w[buyer sm] ])
+    end
+
+    it "logs dropping every role when shown to everyone again", :aggregate_failures do
+      record = restricted_to(exhibitor)
+      as_staff { record.update!(audience: :everyone) }
+
+      expect(AuditEvent.last.changeset).to eq("audience" => %w[restricted everyone], "roles" => [ %w[exhibitor], [] ])
+      expect(AuditEvent.last.changes_list).to include([ "Roles", "exhibitor", "(empty)" ])
+    end
+
+    it "logs no roles when they weren't touched" do
+      record = restricted_to(exhibitor)
+      as_staff { record.update!(title: "Renamed") }
+
+      expect(AuditEvent.last.changeset).to eq("title" => [ record.title_previously_was, "Renamed" ])
+    end
+
+    it "logs nothing when the roles end up as they started" do
+      record = restricted_to(exhibitor)
+
+      expect do
+        as_staff do
+          record.roles = [ buyer ]
+          record.roles = [ exhibitor ]
+          record.save!
+        end
+      end.not_to change(AuditEvent, :count)
+    end
+
+    it "logs the next role change on its own once one has been logged" do
+      record = restricted_to(exhibitor)
+      as_staff do
+        record.update!(role_ids: [ buyer.id ])
+        record.update!(role_ids: [ buyer.id, manager.id ])
+      end
+
+      expect(logged_roles).to eq([ %w[buyer], %w[buyer sm] ])
+    end
+
+    it "doesn't log roles changed while no one was credited (seeds, the console) with a later change" do
+      record = create(factory, project: audience_project, audience: :restricted, roles: [ exhibitor ])
+      as_staff { record.update!(title: "Renamed") }
+
+      expect(AuditEvent.last.changeset).not_to have_key("roles")
+    end
+  end
 end

@@ -23,7 +23,10 @@ module Api
 
       def authenticate
         @project = authenticate_with_http_token { |token, _options| Project.find_by_api_key(token) }
-        return @project.record_api_use! if @project
+        if @project
+          Current.actor = Actor.api
+          return @project.record_api_use!
+        end
 
         render_error(:unauthorized, "Missing or invalid API key. Send it as: Authorization: Bearer <API key>.")
       end

@@ -1,0 +1,77 @@
+<% content_for :title, "Activity · #{@project.name}" %>
+<% filters = params.permit(:type, :event, :source).to_h.compact_blank %>
+
+<div class="mb-4 flex flex-wrap items-end gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Every change to this project's articles, collections, roles, popups and settings: who made it, when, and what changed.
+    Keys are never shown, only that they were regenerated.
+  </p>
+  <%= link_to "Download CSV", project_audit_log_path(@project, format: :csv, **filters), class: "btn btn-secondary" %>
+</div>
+
+<%= form_with url: project_audit_log_path(@project), method: :get, class: "card mb-4 flex flex-wrap items-end gap-3 p-4" do |form| %>
+  <div>
+    <%= form.label :type, "Type", class: "label" %>
+    <%= form.select :type, AuditEvent::TYPES.invert, { include_blank: "All types", selected: params[:type] }, class: "input" %>
+  </div>
+  <div>
+    <%= form.label :event, "Action", class: "label" %>
+    <%= form.select :event, AuditEvent.actions.keys.map { |action| [ action.capitalize, action ] }, { include_blank: "All actions", selected: params[:event] }, class: "input" %>
+  </div>
+  <div>
+    <%= form.label :source, "Made in", class: "label" %>
+    <%= form.select :source, [ [ "Staff area", "staff" ], [ "REST API", "api" ] ], { include_blank: "Anywhere", selected: params[:source] }, class: "input" %>
+  </div>
+  <%= form.submit "Filter", name: nil, class: "btn btn-primary" %>
+  <% if filters.any? %><%= link_to "Clear", project_audit_log_path(@project), class: "btn btn-secondary" %><% end %>
+<% end %>
+
+<% if @events.any? %>
+  <ol class="card divide-y divide-gray-100">
+    <% @events.each do |event| %>
+      <li class="flex gap-4 px-5 py-4">
+        <% initials = event.from_api? ? "API" : event.actor_name.split.map(&:first).first(2).join.upcase %>
+        <span class="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold <%= event.from_api? ? "bg-amber-50 text-amber-700 ring-1 ring-amber-600/20" : "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20" %>" aria-hidden="true"><%= initials %></span>
+        <div class="min-w-0 flex-1">
+          <p class="text-sm">
+            <span class="font-semibold"><%= event.actor_name %></span>
+            <% if event.actor_email %><span class="text-gray-500">(<%= event.actor_email %>)</span><% end %>
+            <span class="text-gray-700"><%= event.summary.downcase_first %></span>
+            <span class="font-medium">“<%= event.auditable_label %>”</span>
+          </p>
+          <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+            <time datetime="<%= event.created_at.iso8601 %>" title="<%= l(event.created_at.utc, format: :long) %> UTC"><%= time_ago_in_words(event.created_at) %> ago</time>
+            <span aria-hidden="true">·</span>
+            <span class="chip <%= { "created" => "bg-emerald-50 text-emerald-700 ring-emerald-600/20", "updated" => "bg-sky-50 text-sky-700 ring-sky-600/20", "deleted" => "bg-red-50 text-red-700 ring-red-600/20" }.fetch(event.action) %>"><%= event.action.capitalize %></span>
+            <span class="chip bg-gray-50 text-gray-600 ring-gray-500/15"><%= event.type_name %></span>
+            <% if event.from_api? %><span class="chip bg-amber-50 text-amber-700 ring-amber-600/20">REST API</span><% end %>
+          </p>
+          <% if event.changes_list.any? %>
+            <details class="group mt-2 text-sm">
+              <summary class="cursor-pointer text-xs font-medium text-indigo-600 hover:underline"><%= pluralize(event.changes_list.size, "change") %></summary>
+              <dl class="mt-2 grid gap-x-4 gap-y-1.5 rounded-lg bg-gray-50 p-3 text-xs sm:grid-cols-[9rem_minmax(0,1fr)]">
+                <% event.changes_list.each do |field, before, after| %>
+                  <dt class="font-medium text-gray-600"><%= field %></dt>
+                  <dd class="min-w-0 break-words">
+                    <% if event.created? %>
+                      <span class="text-gray-900"><%= after %></span>
+                    <% else %>
+                      <del class="text-red-700 decoration-red-300"><%= before %></del> <span class="text-gray-400" aria-label="changed to">→</span> <ins class="text-emerald-700 no-underline"><%= after %></ins>
+                    <% end %>
+                  </dd>
+                <% end %>
+              </dl>
+            </details>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+  <%= render "shared/pagination", pagination: @pagination, noun: "change",
+        path: ->(page) { project_audit_log_path(@project, **filters, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium"><%= filters.any? ? "No changes match these filters" : "No changes yet" %></p>
+    <p class="mt-1 text-sm text-gray-500">Changes made in the staff area or through the REST API appear here.</p>
+  </div>
+<% end %>

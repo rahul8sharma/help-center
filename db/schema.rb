@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_131400) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_131500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -93,6 +93,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131400) do
     t.index ["title"], name: "index_articles_on_title", opclass: :gin_trgm_ops, using: :gin
     t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "articles_audience_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying]::text[])", name: "articles_status_check"
+  end
+
+  create_table "audit_events", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "auditable_type", null: false
+    t.bigint "auditable_id", null: false
+    t.string "auditable_label", null: false
+    t.string "action", null: false
+    t.jsonb "changeset", default: {}, null: false
+    t.string "actor_name", null: false
+    t.string "actor_email"
+    t.string "source", null: false
+    t.datetime "created_at", null: false
+    t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
+    t.index ["project_id", "created_at"], name: "index_audit_events_on_project_id_and_created_at"
+    t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying]::text[])", name: "audit_events_action_check"
+    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
+    t.check_constraint "source::text = ANY (ARRAY['staff'::character varying, 'api'::character varying]::text[])", name: "audit_events_source_check"
   end
 
   create_table "collections", force: :cascade do |t|
@@ -240,6 +258,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131400) do
   add_foreign_key "article_roles", "roles", on_delete: :cascade
   add_foreign_key "articles", "collections", on_delete: :nullify
   add_foreign_key "articles", "projects"
+  add_foreign_key "audit_events", "projects"
   add_foreign_key "collections", "projects"
   add_foreign_key "contact_requests", "conversations", on_delete: :nullify
   add_foreign_key "contact_requests", "projects"

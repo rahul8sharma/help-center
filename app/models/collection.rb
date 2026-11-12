@@ -1,5 +1,6 @@
 class Collection < ApplicationRecord
   include Sluggable
+  include Audited
 
   belongs_to :project
   has_many :articles, dependent: :nullify

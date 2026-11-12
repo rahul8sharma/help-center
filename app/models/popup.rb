@@ -3,6 +3,7 @@
 # (RoleAudience), how often each person sees it, and optionally when it runs.
 class Popup < ApplicationRecord
   include RoleAudience
+  include Audited
 
   TITLE_LIMIT = 80
   BODY_LIMIT = 1_000
@@ -13,7 +14,7 @@ class Popup < ApplicationRecord
 
   belongs_to :project
   has_many :popup_roles, dependent: :delete_all
-  has_many :roles, through: :popup_roles
+  has_many :roles, through: :popup_roles, before_add: :remember_roles, before_remove: :remember_roles
   has_many :views, class_name: "PopupView", dependent: :delete_all
   has_rich_text :body
 

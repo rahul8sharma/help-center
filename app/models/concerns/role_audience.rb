@@ -1,5 +1,6 @@
 # Who may see a record (Article, Popup): everyone, or only widget visitors with one of
-# its roles. The including model declares `has_many :roles, through:` its join model.
+# its roles. The including model declares `has_many :roles, through:` its join model, with
+# `before_add: :remember_roles, before_remove: :remember_roles` so role changes reach the audit log.
 module RoleAudience
   extend ActiveSupport::Concern
 
@@ -21,6 +22,19 @@ module RoleAudience
   end
 
   private
+
+  # The including model's `has_many :roles` calls this before each role is added or removed
+  # (before_add/before_remove), so the audit log can show the roles before and after a save.
+  def remember_roles(_role)
+    @role_keys_before_change ||= roles.map(&:key).sort
+  end
+
+  def extra_audit_changes
+    before = @role_keys_before_change or return {}
+    @role_keys_before_change = nil
+    after = roles.map(&:key).sort
+    before == after ? {} : { "roles" => [ before, after ] }
+  end
 
   def roles_chosen_from_project
     if roles.empty?

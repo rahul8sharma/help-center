@@ -1,6 +1,8 @@
 # Who an article or popup is for. A site embedding the widget names the visitor's roles
 # by key in HelpCenter("identify", { roles: [...] }); see RoleAudience.visible_to.
 class Role < ApplicationRecord
+  include Audited
+
   KEY_FORMAT = /\A[a-z0-9]+(?:[_-][a-z0-9]+)*\z/
 
   belongs_to :project

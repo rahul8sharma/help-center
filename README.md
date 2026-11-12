@@ -100,6 +100,12 @@ The seeded OneView project allows `http://localhost:3100` and `http://localhost:
 - **The full embed path** (a host page, then `loader.js`, then the iframe): run `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It also runs as `spec/system/widget_embed_spec.rb`.
 - **In the exhibitor portal:** the portal renders the snippet on every V2 page and the profile page. For now the help center URL, widget key and identity secret are hardcoded in its `HelpCenterHelper`. Update them there if you reseed this app or rotate the key. Conversations from signed-in portal users show as **Verified**.
 
+## Activity (audit log)
+
+Each project's **Activity** page lists every change to its articles, collections, roles, popups and settings, newest first: who made it, when, whether in the staff area or through the REST API, and each changed field before and after. Keys are never shown, only that they were regenerated. It can be filtered by type, action and source, and downloaded as CSV.
+
+There is no login yet, so every staff change is credited to one placeholder person, Rahul Sharma (rahul.sharma@saksoft.com), set in `app/models/actor.rb`. Changes through the API are credited to "REST API". Seeds and console changes aren't logged.
+
 ## Keys and settings
 
 Each project's **Settings** page lists, each with Copy and (except the Project ID) its own Regenerate:
