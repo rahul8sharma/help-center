@@ -1,0 +1,46 @@
+<% content_for :title, "Roles · #{@project.name}" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Limit articles to people with certain roles. Your site sends each visitor's role keys in
+    <code>HelpCenter("identify", { roles: [...] })</code>, signed into <code>userHash</code>.
+  </p>
+  <%= link_to "New role", new_project_role_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @roles.any? %>
+  <div class="card relative overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th scope="col" class="px-5 py-3">Role</th>
+          <th scope="col" class="px-5 py-3">Key</th>
+          <th scope="col" class="px-5 py-3 text-right">Articles</th>
+          <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @roles.each do |role| %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-5 py-3 font-medium"><%= role.name %></td>
+            <td class="px-5 py-3"><code class="chip bg-gray-50 font-mono font-normal text-gray-700 ring-gray-500/15"><%= role.key %></code></td>
+            <td class="px-5 py-3 text-right tabular-nums"><%= @article_counts.fetch(role.id, 0) %></td>
+            <td class="whitespace-nowrap px-5 py-3 text-right">
+              <%= link_to "Edit", edit_project_role_path(@project, role), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{role.name}" } %>
+              <%= button_to "Delete", project_role_path(@project, role), method: :delete, class: "btn btn-danger btn-sm",
+                    form: { class: "inline", data: { turbo_confirm: "Delete #{role.name}? Articles shown only to this role will be hidden until you choose other roles for them." } },
+                    aria: { label: "Delete #{role.name}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", pagination: @pagination, noun: "role",
+        path: ->(page) { project_roles_path(@project, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No roles yet</p>
+    <p class="mt-1 text-sm text-gray-500">Without roles, every article is shown to everyone.</p>
+  </div>
+<% end %>

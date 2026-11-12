@@ -13,5 +13,11 @@ FactoryBot.define do
     trait :archived do
       status { :archived }
     end
+
+    # Shown only to visitors with one of its roles (a new role of the same project by default).
+    trait :restricted do
+      audience { :restricted }
+      roles { [ association(:role, project: project) ] }
+    end
   end
 end

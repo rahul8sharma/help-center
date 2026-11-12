@@ -4,10 +4,12 @@
  *
  *   <script src="https://HELP_CENTER_HOST/widget/v1/loader.js" data-key="WIDGET_KEY" data-color="#2563eb" async></script>
  *
- * Optionally tell it who the visitor is (userHash = HMAC-SHA256(identity_secret, userId), computed on your server):
+ * Optionally tell it who the visitor is, computed on your server:
+ *   userHash = HMAC-SHA256(identity_secret, userId), or with roles
+ *   userHash = HMAC-SHA256(identity_secret, userId + "|" + roles sorted and joined with ",")
  *
  *   window.HelpCenter = window.HelpCenter || function () { (HelpCenter.q = HelpCenter.q || []).push(arguments) };
- *   HelpCenter("identify", { userId: "42", name: "Ada", email: "ada@example.com", userHash: "..." });
+ *   HelpCenter("identify", { userId: "42", name: "Ada", email: "ada@example.com", roles: ["exhibitor"], userHash: "..." });
  *
  * Other commands: HelpCenter("open"), HelpCenter("close").
  */
@@ -92,6 +94,7 @@
       var value = identity[pair[1]];
       if (value !== undefined && value !== null && value !== "") params.set(pair[0], String(value));
     });
+    if (Array.isArray(identity.roles) && identity.roles.length) params.set("roles", identity.roles.join(","));
     return origin + "/widget/" + encodeURIComponent(key) + "?" + params.toString();
   }
 

@@ -14,7 +14,12 @@
       <%= form.text_area :summary, rows: 2, class: "input" %>
       <p class="hint">Shown under the title and on the widget's article cards.</p>
     </div>
-    <div class="sm:col-span-2">
+    <div>
+      <%= form.label :status, class: "label" %>
+      <%= form.select :status, Article.statuses.keys.map { |status| [ status.humanize, status ] }, {}, class: "input" %>
+      <p class="hint">Only published articles reach the widget and its bot.</p>
+    </div>
+    <div>
       <%= form.label :collection_id, "Collection", class: "label" %>
       <%= form.collection_select :collection_id, project.collections.ordered, :id, :name, { include_blank: "None" }, class: "input" %>
     </div>
@@ -22,6 +27,30 @@
       <%= form.label :position, class: "label" %>
       <%= form.number_field :position, min: 0, class: "input" %>
     </div>
+    <%# The role list shows only while "Specific roles" is checked: group-has-[] reads the radio, no JS. (No underscores in the selector: Tailwind turns them into spaces.) %>
+    <fieldset class="group sm:col-span-3">
+      <legend class="label">Visible to</legend>
+      <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+        <%= form.label :audience_everyone, class: "flex items-center gap-2 text-sm" do %>
+          <%= form.radio_button :audience, "everyone", class: "border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Everyone
+        <% end %>
+        <%= form.label :audience_restricted, class: "flex items-center gap-2 text-sm #{"text-gray-400" if project.roles.none?}" do %>
+          <%= form.radio_button :audience, "restricted", disabled: project.roles.none?, class: "border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Specific roles
+        <% end %>
+      </div>
+      <% if project.roles.any? %>
+        <div class="mt-3 hidden flex-wrap gap-x-5 gap-y-2 rounded-lg bg-gray-50 p-3 group-has-[input[value=restricted]:checked]:flex">
+          <%= form.collection_check_boxes :role_ids, project.roles.ordered, :id, :name do |role| %>
+            <%= role.label class: "flex items-center gap-2 text-sm" do %>
+              <%= role.check_box class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> <%= role.text %>
+            <% end %>
+          <% end %>
+        </div>
+        <p class="hint">Visitors see an article if it's for everyone, or if your site says they have one of its roles.</p>
+      <% else %>
+        <p class="hint">Add roles in the <%= link_to "Roles", project_roles_path(project), class: "text-indigo-600 hover:underline" %> tab to limit articles to them.</p>
+      <% end %>
+    </fieldset>
     <div class="sm:col-span-3">
       <%= form.label :body, class: "label" %>
       <%= form.rich_textarea :body, class: "prose prose-sm max-w-none" %>

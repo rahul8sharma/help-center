@@ -15,11 +15,15 @@ module Widget
         user_id: @params[:user_id].to_s.first(255),
         name: @params[:name].to_s.first(120),
         email: @params[:email].to_s.first(255),
-        verified: @verifier.call(project: @project, user_id: @params[:user_id], user_hash: @params[:user_hash])
+        verified: @verifier.call(project: @project, user_id: @params[:user_id], user_hash: @params[:user_hash], roles: roles),
+        roles: roles
       )
     end
 
     private
+
+    # The "roles" param is a comma-separated list of role keys.
+    def roles = VerifyIdentity.normalize_roles(@params[:roles].to_s.first(1_000).split(",")).first(20)
 
     def visitor_token
       token = @params[:visitor].to_s

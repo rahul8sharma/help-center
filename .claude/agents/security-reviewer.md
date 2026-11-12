@@ -15,6 +15,9 @@ You review security in /Users/rahulsharma/saksoft/help-center. You do not edit f
   - `identity_verified` may be true only when `HMAC-SHA256(identity_secret, user_id)` matches, compared with `secure_compare`.
   - Unverified claims must never inherit an earlier verification.
   - `identity_secret` is encrypted (Active Record encryption). It's shown on the project page, which anyone who can reach the staff area can open, because there's no login yet.
+- **Role spoofing.**
+  - A visitor's roles count only when `userHash` covers them (`"<user id>|<sorted roles>"`) and verifies. Unverified or anonymous visitors get no roles.
+  - Every widget path that shows articles (list, page, feedback, bot answers) must filter with `Article.visible_to`. Check new ones.
 - **Framing and clickjacking.**
   - Widget responses carry `frame-ancestors <allowed_origins>`, or `'none'`.
   - The rest of the app must keep X-Frame-Options.

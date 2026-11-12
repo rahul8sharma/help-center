@@ -18,10 +18,28 @@ RSpec.describe WidgetSession do
       expect(widget_session).to be_verified
     end
 
-    it "turns blank user details into nil and defaults to unverified", :aggregate_failures do
+    it "turns blank user details into nil and defaults to unverified, with no roles", :aggregate_failures do
       anonymous = described_class.new(project_id: project.id, visitor_token: visitor_token, user_id: "", name: " ", email: "")
-      expect(anonymous).to have_attributes(user_id: nil, name: nil, email: nil)
+      expect(anonymous).to have_attributes(user_id: nil, name: nil, email: nil, roles: [])
       expect(anonymous).not_to be_verified
+    end
+
+    it "keeps the role keys of a verified visitor" do
+      verified = described_class.new(project_id: project.id, visitor_token: visitor_token, verified: true, roles: [ "exhibitor" ])
+
+      expect(verified.roles).to eq([ "exhibitor" ])
+    end
+
+    it "treats nil roles of a verified visitor as none" do
+      verified = described_class.new(project_id: project.id, visitor_token: visitor_token, verified: true, roles: nil)
+
+      expect(verified.roles).to eq([])
+    end
+
+    it "drops the role keys of an unverified visitor" do
+      unverified = described_class.new(project_id: project.id, visitor_token: visitor_token, roles: [ "exhibitor" ])
+
+      expect(unverified.roles).to eq([])
     end
   end
 
@@ -31,6 +49,13 @@ RSpec.describe WidgetSession do
       expect(restored).to have_attributes(project_id: project.id, visitor_token: visitor_token,
                                           user_id: "u-42", name: "Ada", email: "ada@example.com")
       expect(restored).to be_verified
+    end
+
+    it "round-trips a verified visitor's role keys" do
+      with_roles = described_class.new(project_id: project.id, visitor_token: visitor_token, user_id: "u-42",
+                                        verified: true, roles: [ "buyer", "exhibitor" ])
+
+      expect(described_class.from_token(with_roles.to_token, project:).roles).to eq([ "buyer", "exhibitor" ])
     end
 
     it "round-trips an anonymous, unverified session", :aggregate_failures do

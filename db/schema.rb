@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_131100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -63,6 +63,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.check_constraint "reaction::text = ANY (ARRAY['sad'::character varying, 'neutral'::character varying, 'happy'::character varying]::text[])", name: "article_feedbacks_reaction_check"
   end
 
+  create_table "article_roles", force: :cascade do |t|
+    t.bigint "article_id", null: false
+    t.bigint "role_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id", "role_id"], name: "index_article_roles_on_article_id_and_role_id", unique: true
+    t.index ["role_id"], name: "index_article_roles_on_role_id"
+  end
+
   create_table "articles", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.bigint "collection_id"
@@ -71,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.text "summary"
     t.text "body_plain", default: "", null: false
     t.string "status", default: "draft", null: false
+    t.string "audience", default: "everyone", null: false
     t.datetime "published_at"
     t.integer "position", default: 0, null: false
     t.virtual "search_vector", type: :tsvector, as: "((setweight(to_tsvector('english'::regconfig, (COALESCE(title, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(body_plain, ''::text)), 'C'::\"char\"))", stored: true
@@ -81,6 +91,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.index ["project_id", "status", "position"], name: "index_articles_on_project_id_and_status_and_position"
     t.index ["search_vector"], name: "index_articles_on_search_vector", using: :gin
     t.index ["title"], name: "index_articles_on_title", opclass: :gin_trgm_ops, using: :gin
+    t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "articles_audience_check"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying]::text[])", name: "articles_status_check"
   end
 
@@ -153,6 +164,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.check_constraint "cardinality(widget_tabs) > 0 AND widget_tabs <@ ARRAY['home'::character varying, 'ask'::character varying, 'articles'::character varying, 'support'::character varying]", name: "projects_widget_tabs_check"
   end
 
+  create_table "roles", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "key", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "project_id, lower((name)::text)", name: "index_roles_on_project_id_and_lower_name", unique: true
+    t.index ["project_id", "key"], name: "index_roles_on_project_id_and_key", unique: true
+  end
+
   create_table "search_queries", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.string "query", null: false
@@ -165,6 +186,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "article_feedbacks", "articles", on_delete: :cascade
+  add_foreign_key "article_roles", "articles", on_delete: :cascade
+  add_foreign_key "article_roles", "roles", on_delete: :cascade
   add_foreign_key "articles", "collections", on_delete: :nullify
   add_foreign_key "articles", "projects"
   add_foreign_key "collections", "projects"
@@ -172,5 +195,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
   add_foreign_key "contact_requests", "projects"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations", on_delete: :cascade
+  add_foreign_key "roles", "projects"
   add_foreign_key "search_queries", "projects"
 end

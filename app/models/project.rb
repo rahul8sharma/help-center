@@ -9,6 +9,7 @@ class Project < ApplicationRecord
   has_many :collections, dependent: :destroy
   has_many :articles, dependent: :destroy
   has_many :conversations, dependent: :destroy
+  has_many :roles, dependent: :destroy
   has_many :search_queries, dependent: :delete_all
   has_many :contact_requests, dependent: :delete_all
   has_one_attached :logo

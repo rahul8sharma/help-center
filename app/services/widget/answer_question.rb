@@ -8,15 +8,17 @@ module Widget
 
     Result = Data.define(:question, :reply)
 
-    def initialize(conversation:, question:, search: Articles::SearchQuery, recorder: SearchQueries::Record)
+    # `roles` are the visitor's role keys, so only articles they may see are suggested.
+    def initialize(conversation:, question:, roles: [], search: Articles::SearchQuery, recorder: SearchQueries::Record)
       @conversation = conversation
       @question = question.to_s.squish
+      @roles = roles
       @search = search
       @recorder = recorder
     end
 
     def call
-      articles = @search.new(project: project, query: @question, limit: MAX_SUGGESTIONS).call.to_a
+      articles = @search.new(project: project, query: @question, roles: @roles, limit: MAX_SUGGESTIONS).call.to_a
 
       Conversation.transaction do
         question = @conversation.messages.create!(role: :visitor, body: @question)

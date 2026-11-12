@@ -4,7 +4,7 @@ class WidgetSession
   VISITOR_FORMAT = /\A[A-Za-z0-9-]{16,64}\z/
   PURPOSE = "widget_session"
 
-  attr_reader :project_id, :visitor_token, :user_id, :name, :email
+  attr_reader :project_id, :visitor_token, :user_id, :name, :email, :roles
 
   def self.verifier = Rails.application.message_verifier(PURPOSE)
 
@@ -15,13 +15,15 @@ class WidgetSession
     nil
   end
 
-  def initialize(project_id:, visitor_token:, user_id: nil, name: nil, email: nil, verified: false)
+  # `roles` are role keys, kept only for a verified visitor (their userHash covers them).
+  def initialize(project_id:, visitor_token:, user_id: nil, name: nil, email: nil, verified: false, roles: [])
     @project_id = project_id
     @visitor_token = visitor_token
     @user_id = user_id.presence
     @name = name.presence
     @email = email.presence
     @verified = verified
+    @roles = verified ? Array(roles) : []
   end
 
   def verified? = @verified
@@ -29,7 +31,7 @@ class WidgetSession
   def to_token
     self.class.verifier.generate(
       { "project_id" => project_id, "visitor_token" => visitor_token, "user_id" => user_id,
-        "name" => name, "email" => email, "verified" => verified? },
+        "name" => name, "email" => email, "verified" => verified?, "roles" => roles },
       purpose: PURPOSE
     )
   end

@@ -24,6 +24,7 @@
     </div>
 
     <dl class="space-y-3 text-sm">
+      <div><dt class="mb-1 font-medium text-gray-500">Visible to</dt><dd><%= render "audience", article: @article, role_count: @project.roles.count %></dd></div>
       <div><dt class="font-medium text-gray-500">Published</dt><dd><%= @article.published_at ? l(@article.published_at, format: :long) : "Never" %></dd></div>
     </dl>
   </aside>

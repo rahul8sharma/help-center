@@ -4,7 +4,7 @@ A help center we own, in the style of Intercom. Staff write **articles** in Acti
 
 Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI** (the bot), **Articles** (collections to browse) and **Support** (the contact form). The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
 > **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret. Keep it on your machine (or a private network) until login is added.
 
@@ -63,6 +63,20 @@ userHash = HMAC-SHA256(identity_secret, user_id)   # lowercase hex
 ```ruby
 OpenSSL::HMAC.hexdigest("SHA256", ENV.fetch("HELP_CENTER_IDENTITY_SECRET"), current_user.id.to_s)
 ```
+
+#### Roles: articles for some visitors only
+
+Staff create **roles** in a project's Roles tab (a name and a key), and each article is shown to **Everyone** or to **specific roles**. To give a visitor roles, send their role keys and sign them together with the user id:
+
+```js
+HelpCenter("identify", { userId: "42", name: "Ada", email: "ada@example.com", roles: ["exhibitor"], userHash: "..." });
+```
+
+```
+userHash = HMAC-SHA256(identity_secret, user_id + "|" + roles)   # roles: keys trimmed, lowercased, de-duplicated, sorted, joined with ","
+```
+
+Without roles, the hash stays `HMAC-SHA256(identity_secret, user_id)`. User ids may not contain `|`, and role keys are lowercase letters, numbers, `-` and `_`; anything else never verifies or is dropped. Roles count only when the hash verifies, so an anonymous or unverified visitor sees only the articles for everyone, in the bot's answers, the Articles tab and article pages alike. The seeded OneView project has the exhibitor portal's twelve user roles (keys as in its `User::ROLES`), and every seeded article is shown to all of them.
 
 The identity secret is on the project's page, under "Identity secret". A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
 

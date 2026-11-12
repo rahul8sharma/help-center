@@ -25,7 +25,8 @@ description: Rules and checklist for changing the help-center embeddable widget 
   - Views hide links to switched-off tabs: the home shortcuts, "Contact the team" on articles, and both contact offers in bot replies. Check `@project.widget_tab?`.
   - "Ask AI" is only a label. The bot is still article search, not an LLM.
 - **The bot.** It is `Widget::AnswerQuestion`, which searches with `Articles::SearchQuery` (no AI/LLM). Replies are Turbo Streams: `messages/create.turbo_stream.erb` removes `#resolution_prompt` and `#greeting`, appends the question and the reply to `#messages`, and replaces `#message_form`.
-- **Identity.** `Widget::VerifyIdentity` checks `HMAC-SHA256(identity_secret, user_id)`. `OpenConversation` always writes `external_user_id` and `identity_verified` together.
+- **Identity.** `Widget::VerifyIdentity` checks `HMAC-SHA256(identity_secret, user_id)`, or of `"user_id|role,role"` (keys normalized and sorted) when the loader sends `roles`. Roles are kept in `WidgetSession` only when that verifies. A user id containing `|` never verifies, and role params that aren't valid `Role::KEY_FORMAT` keys are dropped, so the signed string stays unambiguous.
+- **Roles.** Every widget lookup of articles goes through `visible_articles` (published plus `Article.visible_to(@widget_session.roles)`), and the bot passes `roles:` to the search. A new widget page that shows articles must do the same, or restricted articles leak. `OpenConversation` always writes `external_user_id` and `identity_verified` together.
 
 ## Rules
 - Never add anything that needs a cookie or session in widget controllers: no `session[]`, `flash`, `cookies` or CSRF meta. Request specs assert that there is no `Set-Cookie`.

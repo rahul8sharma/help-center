@@ -60,6 +60,9 @@ module Widget
     # The host page the visitor is on, recorded on conversations and contact requests.
     def page_path = params[:path].to_s.first(2_000).presence
 
+    # The published articles this visitor may see (Article.visible_to their roles).
+    def visible_articles = @project.articles.published.visible_to(@widget_session.roles)
+
     def current_conversation
       @project.conversations.find_by(visitor_token: @widget_session.visitor_token)
     end

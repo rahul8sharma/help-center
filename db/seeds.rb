@@ -1,5 +1,5 @@
-# Development data: the OneView project, with its collections and articles from db/seeds/oneview.yml.
-# Safe to run again.
+# Development data: the OneView project, with its roles, and its collections and articles
+# from db/seeds/oneview.yml. Safe to run again.
 
 oneview = Project.find_or_create_by!(slug: "oneview") do |project|
   project.name = "OneView"
@@ -9,15 +9,26 @@ oneview = Project.find_or_create_by!(slug: "oneview") do |project|
   project.allowed_origins = %w[http://localhost:3100 http://localhost:5000]
 end
 
+# The exhibitor portal's user roles (User::ROLES there), keyed as the portal sends them in identify.
+ONEVIEW_ROLES = {
+  "exhibitor" => "Exhibitor", "csr" => "ESR", "csr_ro" => "ESR View Only", "csr_setup" => "ESR Setup",
+  "csr_management" => "ESR Management", "admin" => "Admin", "admin_super" => "Super Admin", "ae" => "Account Executive",
+  "transportation" => "Transportation", "accounting" => "Accounting", "accounting_manager" => "Accounting Manager",
+  "ar" => "Accounts Receivable"
+}.freeze
+roles = ONEVIEW_ROLES.map do |key, name|
+  oneview.roles.find_or_initialize_by(key: key).tap { |role| role.update!(name: name) }
+end
+
 # Upserts by slug, so edits to the YAML reach an existing database; records it doesn't name are left alone.
+# Every seeded article is shown to all of the portal's roles.
 YAML.load_file(Rails.root.join("db/seeds/oneview.yml"), symbolize_names: true).each_with_index do |data, collection_position|
   collection = oneview.collections.find_or_initialize_by(slug: data[:slug])
   collection.update!(data.slice(:name, :icon, :description).merge(position: collection_position))
 
   data[:articles].each_with_index do |attributes, position|
     article = oneview.articles.find_or_initialize_by(slug: attributes[:title].parameterize)
-    article.update!(attributes.merge(collection: collection, position: position))
-    Articles::Publish.call(article: article) unless article.published?
+    article.update!(attributes.merge(collection: collection, position: position, status: :published, audience: :restricted, roles: roles))
   end
 end
 

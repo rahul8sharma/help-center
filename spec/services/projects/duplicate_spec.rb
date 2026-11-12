@@ -38,6 +38,19 @@ RSpec.describe Projects::Duplicate do
     expect(copy.articles.find_by!(slug: draft.slug)).to have_attributes(status: "draft", collection: nil)
   end
 
+  it "copies the roles and keeps each limited article's roles", :aggregate_failures do
+    role = create(:role, project: project, name: "Exhibitor", key: "exhibitor")
+    create(:article, project: project, title: "Exhibitors only", audience: :restricted, roles: [ role ])
+
+    copied_role = copy.roles.sole
+    expect(copied_role).to have_attributes(name: "Exhibitor", key: "exhibitor")
+    expect(copied_role.id).not_to eq(role.id)
+    limited = copy.articles.find_by!(title: "Exhibitors only")
+    expect(limited).to be_audience_restricted
+    expect(limited.roles).to eq([ copied_role ])
+    expect(copy.articles.find_by!(slug: draft.slug).roles).to be_empty
+  end
+
   it "leaves the original untouched and copies no visitor data", :aggregate_failures do
     create(:conversation, project: project)
     copy

@@ -3,7 +3,7 @@ module Widget
     rate_limit to: 30, within: 1.minute, with: -> { head :too_many_requests }
 
     def create
-      @article = @project.articles.published.find_by!(slug: params[:article_slug])
+      @article = visible_articles.find_by!(slug: params[:article_slug])
       recorded = ArticleFeedbacks::Record.call(article: @article, visitor_token: @widget_session.visitor_token, reaction: params[:reaction])
       return head :unprocessable_content unless recorded
 

@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       resource :enablement, only: %i[create destroy]
       resource :report, only: :show
       resources :collections, except: :show, param: :slug
+      resources :roles, except: :show
       resources :conversations, only: :show
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles

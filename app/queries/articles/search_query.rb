@@ -1,5 +1,6 @@
 module Articles
-  # Full-text search over a project's published articles, ranked with title
+  # Full-text search over the project's published articles that a visitor with
+  # `roles` (role keys) may see, ranked with title
   # matches first (see the weights on articles.search_vector). Tries, in order:
   # every term, then any term (questions carry words no article contains),
   # then trigram similarity on titles so a typo still finds something.
@@ -9,8 +10,9 @@ module Articles
     FUZZY_THRESHOLD = 0.4
     FUZZY_MIN_LETTERS = 4
 
-    def initialize(project:, query:, limit: 10)
+    def initialize(project:, query:, roles: [], limit: 10)
       @project = project
+      @roles = roles
       @query = query.to_s.squish.first(255)
       @limit = limit
     end
@@ -27,7 +29,7 @@ module Articles
 
     private
 
-    def scope = Article.published.where(project_id: @project.id).limit(@limit)
+    def scope = Article.published.where(project_id: @project.id).visible_to(@roles).limit(@limit)
 
     def full_text(tsquery)
       scope

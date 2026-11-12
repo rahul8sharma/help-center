@@ -8,7 +8,7 @@ module Widget
       return redirect_to(widget_conversation_path) if question.empty?
 
       conversation = OpenConversation.call(project: @project, session: @widget_session, page_url: page_path)
-      @result = AnswerQuestion.call(conversation: conversation, question: question)
+      @result = AnswerQuestion.call(conversation: conversation, question: question, roles: @widget_session.roles)
 
       respond_to do |format|
         format.turbo_stream

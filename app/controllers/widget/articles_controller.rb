@@ -5,11 +5,11 @@ module Widget
 
     def index
       @collections = @project.collections.ordered
-      @articles_by_collection = @project.articles.published.where.not(collection_id: nil).ordered.group_by(&:collection_id)
+      @articles_by_collection = visible_articles.where.not(collection_id: nil).ordered.group_by(&:collection_id)
     end
 
     def show
-      @article = @project.articles.published.find_by!(slug: params[:slug])
+      @article = visible_articles.find_by!(slug: params[:slug])
       @feedback = @article.feedbacks.find_by(visitor_token: @widget_session.visitor_token)
     end
   end

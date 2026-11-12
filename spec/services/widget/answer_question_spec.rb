@@ -18,9 +18,19 @@ RSpec.describe Widget::AnswerQuestion do
       it "replies with the matching articles" do
         aggregate_failures do
           expect(result.reply).to have_attributes(role: "bot", body: described_class::FOUND, article_ids: found.map(&:id))
-          expect(search).to have_received(:new).with(project:, query: "How do I export?", limit: described_class::MAX_SUGGESTIONS)
+          expect(search).to have_received(:new).with(project:, query: "How do I export?", roles: [], limit: described_class::MAX_SUGGESTIONS)
           expect(recorder).to have_received(:call).with(project:, query: "How do I export?", results_count: 2)
         end
+      end
+    end
+
+    context "with the visitor's role keys" do
+      subject(:result) { described_class.call(conversation:, question: "export", roles: [ "exhibitor" ], search:, recorder:) }
+
+      it "searches only what those roles may see" do
+        result
+
+        expect(search).to have_received(:new).with(project:, query: "export", roles: [ "exhibitor" ], limit: described_class::MAX_SUGGESTIONS)
       end
     end
 
@@ -62,6 +72,21 @@ RSpec.describe Widget::AnswerQuestion do
       aggregate_failures do
         expect(result.reply.articles).to eq([ article ])
         expect(project.search_queries.sole).to have_attributes(query: "export", results_count: 1)
+      end
+    end
+
+    context "with a restricted article" do
+      let!(:restricted) do
+        create(:article, :published, project:, title: "Exporting exhibitor leads", audience: :restricted,
+                                     roles: [ create(:role, project:, name: "Exhibitor") ])
+      end
+
+      it "suggests it only to a visitor with one of its roles" do
+        aggregate_failures do
+          expect(described_class.call(conversation:, question: "export").reply.articles).to eq([ article ])
+          expect(described_class.call(conversation:, question: "export", roles: [ "exhibitor" ]).reply.articles)
+            .to contain_exactly(article, restricted)
+        end
       end
     end
   end

@@ -18,7 +18,7 @@ The user asked that portal changes stay on the branch that is checked out there,
 
 | Piece | What it does |
 |---|---|
-| `app/helpers/help_center_helper.rb` | Hardcoded constants `HELP_CENTER_URL` (`http://localhost:3100`), `WIDGET_KEY` and `IDENTITY_SECRET`, from this app's OneView project (the user asked for no ENV for now). `help_center_loader_url`, `help_center_widget_key`, and `help_center_identity(user)` → `{ userId, name, email, userHash }`, where `userHash = OpenSSL::HMAC.hexdigest("SHA256", IDENTITY_SECRET, user.id.to_s)`. |
+| `app/helpers/help_center_helper.rb` | Hardcoded constants `HELP_CENTER_URL` (`http://localhost:3100`), `WIDGET_KEY` and `IDENTITY_SECRET`, from this app's OneView project (the user asked for no ENV for now). `help_center_loader_url`, `help_center_widget_key`, and `help_center_identity(user)` → `{ userId, name, email, roles, userHash }`. `roles` is `[user.role]` (the portal's `User::ROLES` value, matching the help center's OneView role keys), and `userHash = OpenSSL::HMAC.hexdigest("SHA256", IDENTITY_SECRET, "<id>|<role>")`, or of just the id when the user has no role. |
 | `app/views/layouts/_help_center.html.erb` | The `HelpCenter` queue stub, `HelpCenter("identify", …)` for `current_user` (`json_escape`d), and the async loader `<script data-key data-color>`. Always renders. |
 | `layouts/v2.html.erb`, `layouts/profile.html.erb` | Render the partial just before `</body>`. V2 passes the event's `primary_color` as the launcher colour; profile passes the default green. |
 | Specs | `spec/helpers/help_center_helper_spec.rb`, `spec/views/layouts/_help_center.html.erb_spec.rb`, `spec/requests/v2/help_center_widget_spec.rb`. |

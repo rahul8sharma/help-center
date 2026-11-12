@@ -52,4 +52,17 @@ RSpec.describe "Embedding the widget with the loader" do
     end
     expect(project.conversations.last).to have_attributes(external_user_id: "42", identity_verified: true)
   end
+
+  it "suggests an article restricted to the role the host signed into the user hash" do
+    exhibitor = create(:role, project: project, name: "Exhibitor")
+    create(:article, :published, project: project, title: "Collecting exhibitor badges", audience: :restricted, roles: [ exhibitor ])
+    user_hash = Widget::VerifyIdentity.user_hash(project: project, user_id: "42", roles: [ "exhibitor" ])
+    embed(identity: { "userId" => "42", "name" => "Ada", "roles" => [ "exhibitor" ], "userHash" => user_hash })
+
+    within_frame(widget.find("iframe")) do
+      fill_in "Ask a question", with: "badges"
+      click_button "Send"
+      expect(page).to have_link("Collecting exhibitor badges")
+    end
+  end
 end

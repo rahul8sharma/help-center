@@ -99,6 +99,59 @@ RSpec.describe Articles::SearchQuery do
     end
   end
 
+  context "with restricted articles" do
+    subject(:results) { described_class.new(project:, query: "invoice", roles:).call }
+
+    let(:exhibitor) { create(:role, project:, name: "Exhibitor") }
+    let!(:everyone) { published_article(title: "Invoice basics", position: 0) }
+    let!(:for_exhibitors) { published_article(title: "Invoice for exhibitors", position: 1, audience: :restricted, roles: [ exhibitor ]) }
+
+    before { published_article(title: "Invoice for buyers", position: 2, audience: :restricted, roles: [ create(:role, project:, name: "Buyer") ]) }
+
+    context "without role keys" do
+      let(:roles) { [] }
+
+      it "finds only the articles for everyone" do
+        expect(results).to eq([ everyone ])
+      end
+    end
+
+    context "with one of an article's role keys" do
+      let(:roles) { [ "exhibitor" ] }
+
+      it "finds that article too" do
+        expect(results).to contain_exactly(everyone, for_exhibitors)
+      end
+    end
+
+    context "with a role key no article has" do
+      let(:roles) { [ "speaker" ] }
+
+      it "finds only the articles for everyone" do
+        expect(results).to eq([ everyone ])
+      end
+    end
+
+    context "with a typo that only the trigram fallback matches" do
+      let!(:lading) { published_article(title: "Bill of lading", audience: :restricted, roles: [ exhibitor ]) }
+
+      def fuzzy_results(roles) = described_class.new(project:, query: "bil of ladding", roles:).call
+
+      it "applies the same roles", :aggregate_failures do
+        expect(fuzzy_results([])).to eq([])
+        expect(fuzzy_results([ "exhibitor" ])).to eq([ lading ])
+      end
+    end
+  end
+
+  context "with the default roles" do
+    subject(:results) { described_class.new(project:, query: "invoice").call }
+
+    before { published_article(title: "Invoice for exhibitors", audience: :restricted, roles: [ create(:role, project:, name: "Exhibitor") ]) }
+
+    it_behaves_like "no results"
+  end
+
   context "with a limit" do
     subject(:results) { described_class.new(project:, query: "invoice", limit: 2).call }
 

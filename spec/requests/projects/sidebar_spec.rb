@@ -13,6 +13,7 @@ RSpec.describe "Project sidebar" do
     "the new article form" => [ -> { new_project_article_path(project) }, "Articles", "Articles" ],
     "the collection list" => [ -> { project_collections_path(project) }, "Articles", "Collections" ],
     "the edit collection form" => [ -> { edit_project_collection_path(project, collection) }, "Articles", "Collections" ],
+    "the role list" => [ -> { project_roles_path(project) }, "Roles", nil ],
     "the report" => [ -> { project_report_path(project) }, "Report", nil ],
     "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report", nil ]
   }.each do |page, (path, current_item, current_tab)|
@@ -20,7 +21,7 @@ RSpec.describe "Project sidebar" do
       get instance_exec(&path)
 
       assert_select "aside h1", text: "OneView"
-      assert_select "nav[aria-label=Project] a", count: 3
+      assert_select "nav[aria-label=Project] a", count: 4
       assert_select "nav[aria-label=Project] a[aria-current=page]", count: 1, text: current_item
     end
 
