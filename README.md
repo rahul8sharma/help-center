@@ -15,7 +15,7 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # the OneView project with collections and articles; prints the widget key
+bin/rails db:seed        # the OneView project with 12 collections and 58 articles (db/seeds/oneview.yml); prints the widget key
 bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 

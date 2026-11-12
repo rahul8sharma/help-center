@@ -1,0 +1,355 @@
+# OneView help content, loaded by db/seeds.rb. Collections appear in this order; articles in
+# each collection are ordered as listed. Every article is published. Bodies are Action Text HTML.
+
+- slug: getting-started
+  name: Getting started
+  icon: "🚀"
+  description: New to OneView? Start here.
+  articles:
+    - title: What is OneView?
+      summary: The portal where you plan, order and manage everything for your stand.
+      body: |
+        <p>OneView is the exhibitor portal for your show. From one place you can order services for your stand, ship freight, share files with your team and keep track of every deadline.</p>
+        <p>Everything you do is saved against your company and your show, so colleagues you invite see the same orders, files and documents.</p>
+    - title: Signing in for the first time
+      summary: Use the link in your welcome email to set a password and sign in.
+      body: |
+        <p>When your company is registered for a show, the main contact receives a welcome email. Press the link in it, choose a password and you're signed in.</p>
+        <p>If the link has expired, use <strong>Forgot password</strong> on the sign-in page to get a new one.</p>
+    - title: Finding your way around the dashboard
+      summary: What each part of the dashboard shows and where the menu takes you.
+      body: |
+        <p>The <strong>Dashboard</strong> is the first page you see. It shows your show's key dates, your open orders and anything that still needs your attention.</p>
+        <p>Use the menu to reach the <strong>Shop</strong>, <strong>Orders</strong>, <strong>Bill of Lading</strong>, <strong>File Sharing</strong> and <strong>Team</strong>. The help button opens this help center from any page.</p>
+    - title: Completing guided setup
+      summary: Answer a few questions and OneView suggests what your stand needs.
+      body: |
+        <p><strong>Guided setup</strong> walks you through your stand size, power, furniture and graphics needs one step at a time.</p>
+        <p>At the end you get a quote you can review, change and turn into a cart, so you don't have to search the shop item by item.</p>
+    - title: Taking a page tour
+      summary: Short tours point out the main controls on each page.
+      body: |
+        <p>The first time you open a page, a short tour highlights its main controls. Press <strong>Next</strong> to move through it or <strong>Skip</strong> to close it.</p>
+        <p>You can replay a page's tour at any time from the <strong>?</strong> button in the header.</p>
+
+- slug: account
+  name: Account & sign-in
+  icon: "🔐"
+  description: Passwords, contact details and switching between shows.
+  articles:
+    - title: Resetting your password
+      summary: Get a reset link by email if you've forgotten your password.
+      body: |
+        <p>On the sign-in page press <strong>Forgot password</strong> and enter your email address. We send a link that lets you choose a new password.</p>
+        <p>The link works once and expires after a short time. If it has expired, request a new one.</p>
+    - title: Updating your contact details
+      summary: Change your name, phone number and job title.
+      body: |
+        <p>Open your name in the top corner and choose <strong>Profile</strong>. Update your details and press <strong>Save</strong>.</p>
+        <p>To change the email address you sign in with, ask your company's main contact or the support team.</p>
+    - title: Switching between shows
+      summary: Exhibiting at more than one show? Pick which one you're working on.
+      body: |
+        <p>If your company exhibits at several shows, the show picker in the header lists them all. Choose a show to see its shop, orders and deadlines.</p>
+        <p>Orders, files and teams are kept separately for each show.</p>
+    - title: Choosing which emails you receive
+      summary: Order confirmations always arrive; reminders can be turned off.
+      body: |
+        <p>Order confirmations and invoices are always emailed to the person who placed the order.</p>
+        <p>Deadline reminders and show news can be turned on or off under <strong>Profile → Notifications</strong>.</p>
+
+- slug: ordering
+  name: Shop
+  icon: "🛒"
+  description: Find and choose services for your stand.
+  articles:
+    - title: Browsing the shop
+      summary: Find furniture, electrics, graphics and other services for your stand.
+      body: |
+        <p>Open <strong>Shop</strong> from the menu to see every service your show offers. Use the categories on the left or the search box to narrow the list.</p>
+        <p>Prices shown include the early-bird discount until the deadline on the show page.</p>
+    - title: Searching for a product
+      summary: Use the shop search to find a product by name or description.
+      body: |
+        <p>Type in the search box at the top of the shop, for example <em>carpet</em> or <em>spotlight</em>, and press Enter. Results come from every category.</p>
+        <p>Combine the search with a category to narrow it down further.</p>
+    - title: Choosing product options
+      summary: Pick colours, sizes and quantities before adding a product to your cart.
+      body: |
+        <p>Many products have options such as colour, size or wattage. Choose them on the product page; the price updates as you go.</p>
+        <p>Some products ask for extra details, such as where on your stand they should go. Add these in the notes before checkout.</p>
+    - title: Bookmarking products for later
+      summary: Save products you're considering and come back to them.
+      body: |
+        <p>Press the bookmark icon on any product to save it. Your bookmarks are listed under <strong>Bookmarks</strong> in the shop.</p>
+        <p>Bookmarks are personal: colleagues on your team keep their own lists.</p>
+    - title: Understanding early-bird and standard prices
+      summary: Order before the early-bird deadline to pay the lower price.
+      body: |
+        <p>Most services have an early-bird price that applies until the deadline shown on your dashboard. After that the standard price applies, and orders placed at the show cost more again.</p>
+        <p>The price you pay is the one in force when you check out, not when you added the item to your cart.</p>
+    - title: Ordering electrics for your stand
+      summary: Choose power outlets and lighting, and say where they should go.
+      body: |
+        <p>Find power and lighting under <strong>Electrics</strong> in the shop. Pick the outlet or light, the quantity and the wattage you need.</p>
+        <p>Upload a floor plan in <strong>File Sharing</strong> showing where each outlet should go, so the electricians can place them before you arrive.</p>
+    - title: Ordering furniture and carpet
+      summary: Rent tables, chairs, counters and flooring for your stand.
+      body: |
+        <p>Furniture and flooring are in their own shop categories. Carpet is priced by area, so enter your stand's size when you add it.</p>
+        <p>Rented items are delivered to your stand before move-in ends and collected after the show closes.</p>
+
+- slug: cart
+  name: Cart & checkout
+  icon: "💳"
+  description: Review your cart, pay, or use a purchase order.
+  articles:
+    - title: Adding items to your cart
+      summary: Pick quantities and options, then review everything in your cart.
+      body: |
+        <p>On any product, choose the options and quantity, then press <strong>Add to cart</strong>. The cart icon shows how many items are waiting.</p>
+        <p>You can change quantities or remove items from the cart page at any time before checkout.</p>
+    - title: Adding notes to cart items
+      summary: Tell the team where an item goes or anything else they need to know.
+      body: |
+        <p>On the cart page, press <strong>Add note</strong> next to an item and type your instructions, for example <em>place against the back wall</em>.</p>
+        <p>Notes are sent with your order and shown to the crew who set up your stand.</p>
+    - title: Checking out and paying
+      summary: Pay by card or request an invoice for your order.
+      body: |
+        <p>From your cart, press <strong>Checkout</strong>. Confirm the billing contact, then pay by card or choose <em>Invoice me</em> if your company is set up for invoicing.</p>
+        <p>You get an order confirmation email as soon as payment succeeds.</p>
+    - title: Paying with a purchase order
+      summary: Enter your company's purchase order number at checkout.
+      body: |
+        <p>If your company uses purchase orders, choose <strong>Purchase order</strong> at checkout and enter the PO number. It is printed on your invoice.</p>
+        <p>Orders paid by purchase order are confirmed once the PO is accepted.</p>
+    - title: Why can't I check out?
+      summary: The common reasons the checkout button is disabled, and how to fix them.
+      body: |
+        <ul><li>A required option or note is missing on one of the items. Items needing attention are highlighted in the cart.</li><li>The ordering deadline for an item has passed. Remove it to check out the rest.</li><li>Your role doesn't allow placing orders. Ask your company's main contact to change it.</li></ul>
+    - title: Getting a quote before you order
+      summary: Turn a guided setup into a quote you can share before paying.
+      body: |
+        <p>Finish <strong>Guided setup</strong> and press <strong>Get quote</strong>. The quote lists every item and its price at today's rates.</p>
+        <p>Download it as a PDF to get approval, then press <strong>Add to cart</strong> on the quote to order everything in one go.</p>
+
+- slug: orders
+  name: Orders & invoices
+  icon: "🧾"
+  description: Track orders, download invoices, make changes.
+  articles:
+    - title: Tracking your orders
+      summary: See the status of every order and download invoices.
+      body: |
+        <p>The <strong>Orders</strong> page lists every order with its status: placed, confirmed, delivered or cancelled.</p>
+        <p>Open an order to download its invoice or contact the team about it.</p>
+    - title: Viewing your order history
+      summary: Every order your company has placed, for this show and past ones.
+      body: |
+        <p><strong>Order history</strong> lists every order your company has placed, newest first. Filter by show or status to find an older one.</p>
+        <p>Open any order to see its items, notes and payments.</p>
+    - title: Downloading an invoice
+      summary: Get a PDF invoice for any confirmed order.
+      body: |
+        <p>Open the order from <strong>Orders</strong> and press <strong>Download invoice</strong>. The PDF includes your billing details and any purchase order number.</p>
+        <p>Need the invoice addressed differently? Contact the team before the show and we'll reissue it.</p>
+    - title: Changing an order after checkout
+      summary: Add items with a new order; ask us to change or remove existing ones.
+      body: |
+        <p>To add more, simply place another order. To change or remove an item on a confirmed order, open the order and press <strong>Contact the team</strong> with the details.</p>
+        <p>Changes made after the ordering deadline may be charged at the standard price.</p>
+    - title: Cancelling an order and refunds
+      summary: How cancellations work and when refunds are paid.
+      body: |
+        <p>Ask for a cancellation from the order page. Orders cancelled before the cancellation deadline are refunded in full to the original payment method.</p>
+        <p>Items that have already been prepared or delivered to your stand can't be refunded.</p>
+
+- slug: shipping
+  name: Shipping & documents
+  icon: "🚚"
+  description: Bills of lading, labels and getting your freight to the show.
+  articles:
+    - title: Downloading your bill of lading
+      summary: Get the bill of lading for inbound freight as a PDF.
+      body: |
+        <p>Go to <strong>Bill of Lading</strong> in the menu, fill in the shipper, carrier and number of pieces, then press <strong>Download PDF</strong>.</p>
+        <p>Print two copies: one for the driver and one to attach to your freight.</p>
+    - title: Shipping freight to the show
+      summary: Advance warehouse or direct to show, and what every shipment needs.
+      body: |
+        <p>Ship to the <strong>advance warehouse</strong> to have freight waiting at your stand when you arrive, or <strong>direct to show</strong> during move-in.</p>
+        <p>Every shipment needs a bill of lading and labels with your stand number.</p>
+    - title: Printing shipping labels
+      summary: Print labels with your company, show and stand number for every piece.
+      body: |
+        <p>Open <strong>Shipping labels</strong>, choose advance warehouse or direct to show, and enter how many pieces you're sending. Press <strong>Print</strong> to get one label per piece.</p>
+        <p>Stick a label on two sides of each piece so it can be read however it is stacked.</p>
+    - title: Advance warehouse or direct to show?
+      summary: How to choose where to send your freight.
+      body: |
+        <p>The <strong>advance warehouse</strong> accepts freight in the weeks before the show and delivers it to your stand before you arrive. It suits most exhibitors.</p>
+        <p><strong>Direct to show</strong> means your carrier delivers to the venue during move-in. Choose it only if your carrier can meet the move-in times exactly.</p>
+    - title: What happens to your freight at move-in
+      summary: Where your freight is delivered and what to do if something is missing.
+      body: |
+        <p>Freight is delivered to your stand during move-in. Check the number of pieces against your bill of lading as soon as you arrive.</p>
+        <p>If anything is missing or damaged, report it at the service desk before move-in ends.</p>
+    - title: Arranging outbound shipping after the show
+      summary: Book return shipping and get your freight home.
+      body: |
+        <p>Before the show closes, fill in a new bill of lading for your return shipment and choose the carrier. Pack and label everything during move-out.</p>
+        <p>Freight not collected by the end of move-out is sent with the show's official carrier at your cost.</p>
+
+- slug: file-sharing
+  name: Files & graphics
+  icon: "📁"
+  description: Upload graphics and documents and share them with your team.
+  articles:
+    - title: Sharing files with your team
+      summary: Upload stand graphics and documents your whole team can see.
+      body: |
+        <p>Use <strong>File Sharing</strong> to upload graphics, floor plans and documents. Everyone on your team can download them; only the uploader and admins can delete them.</p>
+        <p>Files up to 50 MB are accepted.</p>
+    - title: Uploading stand graphics
+      summary: Send artwork for printed panels and banners.
+      body: |
+        <p>Open <strong>File Sharing → Graphics</strong> and press <strong>Upload</strong>. Choose the graphic product it belongs to so the print team can match it to your order.</p>
+        <p>You'll be notified when the graphic is approved, or if anything needs to change.</p>
+    - title: Graphic file requirements
+      summary: Formats, resolution and bleed for print-ready artwork.
+      body: |
+        <ul><li>Send PDF, AI, EPS or high-resolution TIFF files.</li><li>Use CMYK colours and embed or outline every font.</li><li>Images should be at least 100 dpi at full printed size.</li><li>Add bleed on every edge as shown on the product's template.</li></ul>
+    - title: Organising documents
+      summary: Keep floor plans, certificates and manuals in one place.
+      body: |
+        <p>Upload documents under <strong>File Sharing → Documents</strong>. Give each file a clear name, such as <em>Stand floor plan v2</em>, so your team finds the latest one.</p>
+        <p>Documents are kept separately for each show.</p>
+    - title: Deleting or replacing a file
+      summary: Remove an old version or upload a new one.
+      body: |
+        <p>To replace a file, upload the new version and delete the old one. Only the person who uploaded a file and your company's admins can delete it.</p>
+        <p>Graphics that are already approved for print can't be deleted; contact the team to change them.</p>
+
+- slug: your-team
+  name: Your team
+  icon: "👥"
+  description: Invite colleagues, set roles and manage booth staff.
+  articles:
+    - title: Inviting team members
+      summary: Give colleagues their own login to your company's portal.
+      body: |
+        <p>Open <strong>Team</strong> and press <strong>Invite</strong>. Enter their email address and choose a role. They receive an email with a link to set their password.</p>
+    - title: Team roles and permissions
+      summary: What admins, buyers and viewers can each do.
+      body: |
+        <ul><li><strong>Admin</strong>: everything, including inviting and removing people.</li><li><strong>Buyer</strong>: can order and pay, upload files and print documents.</li><li><strong>Viewer</strong>: can see orders and files but not change them.</li></ul>
+    - title: Removing someone from your team
+      summary: Take away a colleague's access when they leave.
+      body: |
+        <p>On the <strong>Team</strong> page, open the person and press <strong>Remove</strong>. They can no longer sign in to your company's portal.</p>
+        <p>Orders and files they created stay with your company.</p>
+    - title: Resending an invitation
+      summary: Send the invitation email again if it was missed or expired.
+      body: |
+        <p>Invitations waiting for a reply are marked <em>Invited</em> on the <strong>Team</strong> page. Press <strong>Resend</strong> next to the person to send a fresh link.</p>
+        <p>Ask them to check their spam folder if it still doesn't arrive.</p>
+    - title: Setting up your booth team
+      summary: List the staff who'll work on your stand during the show.
+      body: |
+        <p>Your <strong>booth team</strong> is the list of people working on your stand. Add each person's name and email so the organisers can prepare their badges.</p>
+        <p>Booth staff don't need a OneView login unless you invite them to your team as well.</p>
+
+- slug: show-management
+  name: Show management
+  icon: "🏛️"
+  description: For organisers who manage exhibitors in OneView.
+  articles:
+    - title: What show management is for
+      summary: The organiser's view of every exhibitor's orders, teams and graphics.
+      body: |
+        <p><strong>Show management</strong> is available to organiser accounts. It brings every exhibitor's orders, booth teams and graphics together for one show.</p>
+        <p>Exhibitors don't see this area.</p>
+    - title: Reviewing exhibitor orders
+      summary: Find, filter and export orders across all exhibitors.
+      body: |
+        <p>Open <strong>Show management → Orders</strong> to see every exhibitor's orders. Filter by status, category or exhibitor, and export the list for your suppliers.</p>
+    - title: Managing booth teams
+      summary: Check who is working on each stand.
+      body: |
+        <p><strong>Show management → Booth teams</strong> lists the staff each exhibitor has added. Use it to prepare badges and to check numbers before the show opens.</p>
+    - title: Approving exhibitor graphics
+      summary: Review uploaded artwork and approve it or ask for changes.
+      body: |
+        <p>New graphics appear in <strong>Show management → Graphics</strong>. Open one to check it against the requirements, then press <strong>Approve</strong> or <strong>Request changes</strong> with a note for the exhibitor.</p>
+
+- slug: information-hub
+  name: Information hub
+  icon: "📚"
+  description: Show information, deadlines, manuals and contractor forms.
+  articles:
+    - title: Finding show information and deadlines
+      summary: Opening times, move-in and move-out, and every ordering deadline.
+      body: |
+        <p>The <strong>Information hub</strong> holds everything the organisers publish about your show: opening hours, move-in and move-out times, rules and ordering deadlines.</p>
+        <p>Key deadlines also appear on your dashboard as they get closer.</p>
+    - title: Submitting an EAC form
+      summary: Tell the organisers about a contractor you're bringing in yourself.
+      body: |
+        <p>If you use your own contractor to build your stand (an exhibitor-appointed contractor, or EAC), submit the EAC form in the <strong>Information hub</strong> before the deadline.</p>
+        <p>Include the contractor's company details and proof of insurance.</p>
+    - title: Checking the status of an EAC submission
+      summary: See whether your contractor has been approved.
+      body: |
+        <p>Your EAC submissions are listed in the <strong>Information hub</strong> with their status: submitted, approved or more information needed.</p>
+        <p>If more information is needed, open the submission to see what's missing and send it again.</p>
+    - title: Downloading the exhibitor manual
+      summary: The organiser's full guide to exhibiting at your show.
+      body: |
+        <p>The exhibitor manual is in the <strong>Information hub</strong>. Press <strong>Download</strong> to get the PDF.</p>
+        <p>It covers stand rules, health and safety, and contacts at the venue.</p>
+
+- slug: at-the-show
+  name: At the show
+  icon: "🏗️"
+  description: Move-in, the show days and move-out.
+  articles:
+    - title: Move-in day checklist
+      summary: What to bring and check when you arrive to set up.
+      body: |
+        <ul><li>Your order confirmations and bills of lading, printed or on your phone.</li><li>Badges for everyone on your booth team.</li><li>Check that your freight, furniture and electrics have arrived.</li><li>Report anything missing at the service desk straight away.</li></ul>
+    - title: Ordering at the show
+      summary: Forgot something? Order at the service desk or in OneView.
+      body: |
+        <p>You can keep ordering in OneView during the show, or visit the service desk in the hall. Orders placed at the show are charged at the show-site price.</p>
+    - title: Packing up at move-out
+      summary: How to pack, label and hand over your freight when the show closes.
+      body: |
+        <p>Don't start packing until the show has officially closed. Pack everything, attach your outbound labels and bill of lading, and leave freight at your stand for collection.</p>
+        <p>Rented furniture and electrics are collected by the crew; leave them on the stand.</p>
+
+- slug: troubleshooting
+  name: Troubleshooting
+  icon: "🛠️"
+  description: When something doesn't work as expected.
+  articles:
+    - title: The page won't load or looks broken
+      summary: Quick fixes for pages that don't load properly.
+      body: |
+        <ul><li>Refresh the page.</li><li>Make sure you're using the latest Chrome, Edge, Firefox or Safari.</li><li>Sign out and back in.</li><li>Try a private window to rule out browser extensions.</li></ul>
+        <p>Still broken? Contact the team and tell us the page and what you see.</p>
+    - title: I didn't receive an email
+      summary: What to check when a confirmation or invitation doesn't arrive.
+      body: |
+        <p>Check your spam or junk folder first. Emails come from the OneView address, which you can add to your contacts so they aren't filtered.</p>
+        <p>If it still hasn't arrived after a few minutes, ask for it to be sent again or contact the team.</p>
+    - title: My payment failed
+      summary: Why a card payment can be declined and what to do next.
+      body: |
+        <p>Card payments can be declined by your bank, often for large or foreign payments. Your cart is kept, so you can try again with another card.</p>
+        <p>If your company is set up for invoicing or purchase orders, choose that at checkout instead.</p>
+    - title: Contacting the support team
+      summary: Reach a person when the help articles don't answer your question.
+      body: |
+        <p>Open the help button on any page and ask your question. If no article helps, choose <strong>Contact the team</strong> and leave your message; we reply by email.</p>
+        <p>During the show you can also visit the service desk in the hall.</p>

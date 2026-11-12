@@ -76,6 +76,7 @@ The user's decisions on 2026-11-12 replace parts of the history below:
 - **The embeddable widget is unchanged** apart from its styling.
 - **Projects have no "published" flag and no editable slug** (later on 2026-11-12). Every project's widget is live, limited by `allowed_origins`. The slug is made from the name on create and never changes. `projects.published` is gone from `create_projects`.
 - **Project pages have a left sidebar menu** (`layouts/project.html.erb`) instead of the top tabs; `projects/_tabs` is gone. Collections sit under the Articles item, as an Articles | Collections tab pair.
+- **OneView help content** (12 collections, 58 articles) lives in `db/seeds/oneview.yml`; `db:seed` upserts it by slug, so editing the YAML and reseeding updates an existing database.
 - **Articles have no page rules** ("Suggest on these pages"): the `article_page_rules` table, `ArticlePageRule`, `Articles::SuggestedForPageQuery` and the widget's "Suggested for this page" list are gone. The loader still sends the host path, which is recorded on conversations and contact requests.
 
 Mentions of admin, login, users, the public site, the demo, Bootstrap or SCSS further down this file are historical.
