@@ -35,7 +35,7 @@ There is **no login or authorization** for now. Don't add CanCanCan, `authorize!
    - `render :new/:edit, status: :unprocessable_content` when a save fails
    - `redirect_to ..., status: :see_other` after destroy
 5. **Views.** Tailwind. Controllers inheriting `Projects::BaseController` get the `project` layout (project sidebar beside the page, nested in `application`), so views render only their own content:
-   - If the resource deserves a sidebar item, add it to `nav_items` in `app/views/layouts/project.html.erb`, with the `controller_name`s that should mark it current, and extend `spec/requests/projects/sidebar_spec.rb`.
+   - If the resource deserves a sidebar item, add it to `nav_items` in `app/views/layouts/project.html.erb`, with the `controller_name`s that should mark it current, and extend `spec/requests/projects/sidebar_spec.rb`. If it belongs with articles instead, add a tab to `app/views/projects/_articles_tabs.html.erb` and its controller name to the layout's `%w[articles collections]` lists.
    - Forms use `form_with model: [ project, thing ], class: "card"`, then `render "shared/errors", record:` (no wrapper), then a `grid gap-5 p-6` of fields with `label`/`input`/`hint`, then a footer with `btn btn-primary` and `btn btn-secondary`.
    - Tables go in a `card overflow-x-auto`.
    - Use `button_to ... method: :delete, class: "btn btn-danger btn-sm"` with `form: { data: { turbo_confirm: } }` for destroy.

@@ -3,23 +3,40 @@ require "rails_helper"
 RSpec.describe "Project sidebar" do
   let(:project) { create(:project, name: "OneView") }
   let(:article) { create(:article, project: project) }
+  let(:collection) { create(:collection, project: project) }
   let(:conversation) { create(:conversation, project: project) }
 
   {
-    "the overview" => [ -> { project_path(project) }, "Overview" ],
-    "the article list" => [ -> { project_articles_path(project) }, "Articles" ],
-    "an article" => [ -> { project_article_path(project, article) }, "Articles" ],
-    "the new article form" => [ -> { new_project_article_path(project) }, "Articles" ],
-    "the collection list" => [ -> { project_collections_path(project) }, "Collections" ],
-    "the report" => [ -> { project_report_path(project) }, "Report" ],
-    "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report" ]
-  }.each do |page, (path, current)|
-    it "marks #{current} as the current item on #{page}", :aggregate_failures do
+    "the overview" => [ -> { project_path(project) }, "Overview", nil ],
+    "the article list" => [ -> { project_articles_path(project) }, "Articles", "Articles" ],
+    "an article" => [ -> { project_article_path(project, article) }, "Articles", "Articles" ],
+    "the new article form" => [ -> { new_project_article_path(project) }, "Articles", "Articles" ],
+    "the collection list" => [ -> { project_collections_path(project) }, "Articles", "Collections" ],
+    "the edit collection form" => [ -> { edit_project_collection_path(project, collection) }, "Articles", "Collections" ],
+    "the report" => [ -> { project_report_path(project) }, "Report", nil ],
+    "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report", nil ]
+  }.each do |page, (path, current_item, current_tab)|
+    it "marks #{current_item} as the current item on #{page}", :aggregate_failures do
       get instance_exec(&path)
 
       assert_select "aside h1", text: "OneView"
-      assert_select "nav[aria-label=Project] a", count: 4
-      assert_select "nav[aria-label=Project] a[aria-current=page]", count: 1, text: current
+      assert_select "nav[aria-label=Project] a", count: 3
+      assert_select "nav[aria-label=Project] a[aria-current=page]", count: 1, text: current_item
+    end
+
+    if current_tab
+      it "shows the Articles and Collections tabs on #{page}, with #{current_tab} current", :aggregate_failures do
+        get instance_exec(&path)
+
+        assert_select "nav[aria-label='Articles and collections'] a", count: 2
+        assert_select "nav[aria-label='Articles and collections'] a[aria-current=page]", count: 1, text: current_tab
+      end
+    else
+      it "has no Articles and Collections tabs on #{page}" do
+        get instance_exec(&path)
+
+        assert_select "nav[aria-label='Articles and collections']", count: 0
+      end
     end
   end
 

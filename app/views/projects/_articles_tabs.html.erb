@@ -1,0 +1,8 @@
+<%# Articles and collections share the sidebar's "Articles" item; these tabs switch between them. %>
+<nav class="mb-6 flex gap-6 border-b border-gray-200 text-sm font-medium" aria-label="Articles and collections">
+  <% [ [ "Articles", project_articles_path(@project), "articles" ],
+       [ "Collections", project_collections_path(@project), "collections" ] ].each do |label, path, controller| %>
+    <%= link_to label, path, aria: { current: (controller_name == controller ? "page" : nil) },
+          class: "-mb-px whitespace-nowrap border-b-2 border-transparent pb-3 text-gray-500 hover:text-gray-900 aria-[current=page]:border-indigo-600 aria-[current=page]:text-indigo-600" %>
+  <% end %>
+</nav>
