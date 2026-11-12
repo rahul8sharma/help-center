@@ -1,53 +1,67 @@
 <% content_for :title, "Projects" %>
 
-<div class="mb-6 flex items-center">
-  <h1 class="mr-auto text-2xl font-semibold tracking-tight">Projects</h1>
+<div class="mb-6 flex flex-wrap items-end gap-4">
+  <div class="mr-auto">
+    <h1 class="text-2xl font-semibold tracking-tight">Projects</h1>
+    <p class="text-sm text-gray-500">Each project has its own articles, widget and embed key.</p>
+  </div>
   <%= link_to "New project", new_project_path, class: "btn btn-primary" %>
 </div>
 
 <% if @projects.any? %>
   <div class="card relative overflow-x-auto">
-    <table class="min-w-full divide-y divide-gray-200 text-sm">
-      <thead class="text-left text-gray-500">
+    <table class="min-w-full text-sm">
+      <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
         <tr>
-          <th scope="col" class="px-5 py-3 font-medium">Name</th>
-          <th scope="col" class="px-5 py-3 font-medium">Allowed websites</th>
-          <th scope="col" class="px-5 py-3 font-medium">Widget</th>
-          <th scope="col" class="px-5 py-3 font-medium">Articles</th>
-          <th scope="col" class="px-5 py-3 font-medium">Status</th>
+          <th scope="col" class="px-5 py-3">Name</th>
+          <th scope="col" class="px-5 py-3">Allowed websites</th>
+          <th scope="col" class="px-5 py-3">Widget</th>
+          <th scope="col" class="px-5 py-3 text-right">Articles</th>
+          <th scope="col" class="px-5 py-3">Status</th>
           <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100">
         <% @projects.each do |project| %>
-          <tr class="align-top">
-            <td class="px-5 py-3">
-              <div class="flex items-center gap-2.5">
-                <span class="size-3 shrink-0 rounded-full" style="background: <%= project.brand_color %>"></span>
-                <%= link_to project.name, project_path(project), class: "font-medium hover:text-indigo-600" %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-5 py-4">
+              <div class="flex items-center gap-3">
+                <span class="grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold shadow-xs"
+                      style="background: <%= project.brand_color %>; color: <%= text_color_on(project.brand_color) %>" aria-hidden="true"><%= project.name.first.upcase %></span>
+                <div class="min-w-0">
+                  <%= link_to project.name, project_path(project), class: "font-semibold text-gray-900 hover:text-indigo-600" %>
+                  <% if project.description.present? %>
+                    <p class="max-w-48 truncate text-xs text-gray-500" title="<%= project.description %>"><%= project.description %></p>
+                  <% end %>
+                </div>
               </div>
-              <% if project.description.present? %>
-                <p class="mt-0.5 line-clamp-1 max-w-xs pl-5.5 text-gray-500"><%= project.description %></p>
-              <% end %>
             </td>
-            <td class="px-5 py-3">
+            <td class="px-5 py-4">
               <% if project.allowed_origins.any? %>
-                <ul class="font-mono text-xs leading-5 text-gray-700">
-                  <% project.allowed_origins.each do |origin| %><li><%= origin %></li><% end %>
+                <% shown, rest = project.allowed_origins.first(2), project.allowed_origins.drop(2) %>
+                <ul class="flex max-w-64 flex-wrap gap-1">
+                  <% shown.each do |origin| %>
+                    <li class="chip bg-gray-50 font-mono font-normal text-gray-700 ring-gray-500/15" title="<%= origin %>"><%= origin.sub(%r{\Ahttps?://}, "") %></li>
+                  <% end %>
+                  <% if rest.any? %>
+                    <li class="chip bg-white text-gray-500 ring-gray-300" title="<%= rest.join(", ") %>">+<%= rest.size %> more</li>
+                  <% end %>
                 </ul>
               <% else %>
-                <span class="text-gray-400">None</span>
+                <span class="chip whitespace-nowrap bg-amber-50 text-amber-700 ring-amber-600/20" title="Add a website before embedding the widget">None yet</span>
               <% end %>
             </td>
-            <td class="px-5 py-3 text-gray-700"><%= project.widget_tabs.map { |tab| Project::WIDGET_TABS.fetch(tab) }.join(", ") %></td>
-            <td class="px-5 py-3"><%= @article_counts.fetch(project.id, 0) %></td>
-            <td class="px-5 py-3"><%= render "projects/status", project: project %></td>
-            <td class="whitespace-nowrap px-5 py-3 text-right">
-              <%= link_to "Open", project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Open #{project.name}" } %>
-              <%= link_to "Edit", edit_project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{project.name}" } %>
-              <%= link_to "Copy", new_project_copy_path(project), class: "btn btn-secondary btn-sm",
-                    data: { turbo_frame: "modal" }, aria: { label: "Copy #{project.name}" } %>
-              <%= render "projects/enablement_button", project: project %>
+            <td class="px-5 py-4"><div class="w-40"><%= render "projects/widget_tabs", project: project %></div></td>
+            <td class="px-5 py-4 text-right font-semibold tabular-nums text-gray-900"><%= @article_counts.fetch(project.id, 0) %></td>
+            <td class="px-5 py-4"><%= render "projects/status", project: project %></td>
+            <td class="px-5 py-4">
+              <div class="flex justify-end gap-1.5 whitespace-nowrap">
+                <%= link_to "Open", project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Open #{project.name}" } %>
+                <%= link_to "Edit", edit_project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{project.name}" } %>
+                <%= link_to "Copy", new_project_copy_path(project), class: "btn btn-secondary btn-sm",
+                      data: { turbo_frame: "modal" }, aria: { label: "Copy #{project.name}" } %>
+                <%= render "projects/enablement_button", project: project %>
+              </div>
             </td>
           </tr>
         <% end %>
@@ -55,7 +69,10 @@
     </table>
   </div>
 <% else %>
-  <p class="text-gray-500">No projects yet.</p>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No projects yet</p>
+    <p class="mt-1 text-sm text-gray-500">Create one to start writing articles and embedding its widget.</p>
+  </div>
 <% end %>
 
 <%# The Copy form opens here, as a modal (projects/copies/new). %>

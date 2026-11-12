@@ -1,0 +1,5 @@
+<ul class="flex flex-wrap gap-1" aria-label="Widget tabs">
+  <% project.widget_tabs.each do |tab| %>
+    <li class="chip bg-indigo-50 text-indigo-700 ring-indigo-600/20"><%= Project::WIDGET_TABS.fetch(tab) %></li>
+  <% end %>
+</ul>

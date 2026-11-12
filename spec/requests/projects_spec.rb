@@ -31,16 +31,16 @@ RSpec.describe "Projects" do
 
       assert_select "thead th", text: /Name|Allowed websites|Widget|Articles|Status/, count: 5
       assert_select "tr", text: /OneView/ do
-        assert_select "li", text: "https://portal.example.com"
-        assert_select "td", text: "Home, Ask AI, Articles, Support"
+        assert_select "li.chip[title='https://portal.example.com']", text: "portal.example.com"
+        assert_select "ul[aria-label='Widget tabs'] li.chip", count: 4
         assert_select "td", text: "2"
         assert_select ".badge", text: "Enabled"
         assert_select "form[action=?] input[name=_method][value=delete]", project_enablement_path(project)
         assert_select "button[aria-label='Disable OneView']"
       end
       assert_select "tr", text: /Analytics/ do
-        assert_select "td", text: "None"
-        assert_select "td", text: "Home, Support"
+        assert_select ".chip", text: "None yet"
+        assert_select "ul[aria-label='Widget tabs'] li", text: /\A(Home|Support)\z/, count: 2
         assert_select "td", text: "0"
         assert_select ".badge", text: "Disabled"
         assert_select "button[aria-label='Enable Analytics']"
@@ -51,7 +51,7 @@ RSpec.describe "Projects" do
       Project.destroy_all
       get root_path
 
-      expect(response.body).to include("No projects yet.")
+      expect(response.body).to include("No projects yet")
     end
   end
 
@@ -130,7 +130,7 @@ RSpec.describe "Projects" do
 
       expect(project.reload.widget_tabs).to eq(%w[home support])
       follow_redirect!
-      expect(response.body).to include("Home and Support")
+      assert_select "ul[aria-label='Widget tabs'] li", text: /\A(Home|Support)\z/, count: 2
     end
 
     it "updates the project" do

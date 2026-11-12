@@ -12,7 +12,7 @@
 
   <body class="min-h-full text-gray-900 antialiased">
     <header class="bg-gray-900">
-      <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
+      <div class="mx-auto flex max-w-7xl items-center gap-6 px-4 py-3 sm:px-6">
         <%= link_to "Help Center", root_path, class: "font-semibold text-white" %>
         <nav aria-label="Main">
           <%= link_to "Projects", root_path, class: "text-sm font-medium text-gray-300 hover:text-white" %>
@@ -20,7 +20,7 @@
       </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <%= render "shared/flash" %>
       <%= content_for?(:content) ? yield(:content) : yield %>
     </main>

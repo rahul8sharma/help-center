@@ -15,7 +15,7 @@
         <dt class="font-medium text-gray-500">Brand colour</dt>
         <dd class="flex items-center gap-2"><span class="size-4 rounded" style="background: <%= @project.brand_color %>"></span><code><%= @project.brand_color %></code></dd>
         <dt class="font-medium text-gray-500">Widget tabs</dt>
-        <dd><%= @project.widget_tabs.map { |tab| Project::WIDGET_TABS.fetch(tab) }.to_sentence %></dd>
+        <dd><%= render "projects/widget_tabs", project: @project %></dd>
         <dt class="font-medium text-gray-500">Articles</dt>
         <dd class="flex gap-4">
           <% Article.statuses.each_key do |status| %>

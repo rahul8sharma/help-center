@@ -18,7 +18,8 @@ RSpec.describe "Copying a project" do
 
     expect(page).to have_text("OneView copied.")
     expect(page).to have_css("aside h1", text: "OneView EU")
-    expect(page).to have_text("Home, Ask AI, and Articles")
+    expect(page).to have_css("ul[aria-label='Widget tabs'] li", count: 3)
+    expect(page).to have_no_css("ul[aria-label='Widget tabs'] li", text: "Support")
     expect(Project.find_by!(slug: "oneview-eu").articles.pluck(:title)).to eq([ "Paying" ])
   end
 
