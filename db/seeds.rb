@@ -21,8 +21,9 @@ roles = ONEVIEW_ROLES.map do |key, name|
 end
 
 # Upserts by slug, so edits to the YAML reach an existing database; records it doesn't name are left alone.
-# Each seeded article is shown to a random 1-4 of the portal's roles. The generator is seeded, so running this
-# again picks the same roles.
+# Admins and super admins see every seeded article. Each article also goes to a random 1-4 of the other roles;
+# the generator is seeded, so running this again picks the same ones.
+admin_roles, other_roles = roles.partition { |role| role.key.in?(%w[admin admin_super]) }
 random = Random.new(6921)
 YAML.load_file(Rails.root.join("db/seeds/oneview.yml"), symbolize_names: true).each_with_index do |data, collection_position|
   collection = oneview.collections.find_or_initialize_by(slug: data[:slug])
@@ -31,7 +32,7 @@ YAML.load_file(Rails.root.join("db/seeds/oneview.yml"), symbolize_names: true).e
   data[:articles].each_with_index do |attributes, position|
     article = oneview.articles.find_or_initialize_by(slug: attributes[:title].parameterize)
     article.update!(attributes.merge(collection: collection, position: position, status: :published, audience: :restricted,
-                                        roles: roles.sample(random.rand(1..4), random: random)))
+                                        roles: admin_roles + other_roles.sample(random.rand(1..4), random: random)))
   end
 end
 
