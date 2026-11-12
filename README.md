@@ -73,6 +73,7 @@ Other commands: `HelpCenter("open")` and `HelpCenter("close")`.
 The seeded OneView project allows `http://localhost:3100` and `http://localhost:5000` (the portal) to embed the widget. To try it:
 - **The widget on its own:** open `http://localhost:3100/widget/WIDGET_KEY?path=/v2/shop`. `db:seed` prints the key.
 - **The full embed path** (a host page, then `loader.js`, then the iframe): run `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It also runs as `spec/system/widget_embed_spec.rb`.
+- **In the exhibitor portal:** the portal renders the snippet on every V2 page and the profile page when `HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY` and `HELP_CENTER_IDENTITY_SECRET` are set in its `.env` (see the portal's README). Restart the portal after changing them. Conversations from signed-in portal users show as **Verified**.
 
 ## How search works
 

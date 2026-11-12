@@ -1,6 +1,6 @@
 ---
 name: update-claude-docs
-description: Keep the help-center's Claude and project docs in sync with the code - CLAUDE.md, .claude/skills/*, .claude/agents/*, .claude/settings.json, README.md and HANDOFF.md. Run as the last step of every change (the user's standing rule), or when the user asks to update docs, skills or agents.
+description: Keep the help-center's Claude and project docs in sync with the code - CLAUDE.md, .claude/skills/*, .claude/agents/*, .claude/settings.json and README.md. Run as the last step of every change (the user's standing rule), or when the user asks to update docs, skills or agents.
 ---
 
 # Update the Claude files
@@ -20,16 +20,16 @@ The user's standing rule: **every change updates the related Claude files in the
 | New repeatable workflow the user had to explain | A new skill in `.claude/skills/<name>/SKILL.md`, plus a line in CLAUDE.md "Claude tooling" |
 | New kind of delegated job | A new agent in `.claude/agents/<name>.md`, plus a line in CLAUDE.md "Claude tooling" |
 | Permissions or hook behaviour | `.claude/settings.json` (validate with `jq -e . .claude/settings.json`); CLAUDE.md "Claude tooling" |
-| Build progress or what's left | HANDOFF.md, while it exists. It is deleted when the portal integration is finished. |
+| Widget identify payload, loader URL or HMAC | The `portal-integration` skill, CLAUDE.md "Exhibitor portal integration", and the portal's `HelpCenterHelper` and README (ask first: it's another repo) |
 | A user preference stated as "always", "from now on" or "never" | CLAUDE.md, if it's about this repo. Personal and cross-project preferences go in memory instead. |
 
 ## How
 1. `git status --short`, and `git diff --stat` when HEAD exists, list what changed in this piece of work.
 2. Search the docs for every renamed or removed thing, so no stale name survives:
    ```sh
-   grep -rn "<old name>" CLAUDE.md README.md HANDOFF.md .claude/
+   grep -rn "<old name>" CLAUDE.md README.md .claude/
    ```
-3. Edit the docs so they describe the current state. They aren't a changelog, apart from HANDOFF.md.
+3. Edit the docs so they describe the current state. They aren't a changelog.
 4. Keep each doc short and specific. Put commands in a form that can be pasted and run, and verify any you add.
 5. Check the skill and agent files are still valid:
    - frontmatter with `name` matching the folder or file name, plus a `description`

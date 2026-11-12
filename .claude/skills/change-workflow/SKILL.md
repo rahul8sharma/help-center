@@ -9,7 +9,7 @@ argument-hint: "<what to change>"
 The user's standing rules for every change:
 1. **Refactor in place.** Nothing is deployed and the repo has no remote, so there are no callers to keep compatible. Rename, move and reshape code so the result reads as if it had been designed that way from the start. Don't leave shims, aliases, deprecated paths or "old_" columns behind.
 2. **Rewrite migrations; don't add new ones.** Edit the original `create_*` migration and rebuild the databases (see the `rewrite-migrations` skill). The local-only rule ends once the app is deployed or pushed to a shared remote. Check `git remote -v` and CLAUDE.md before applying it.
-3. **Update the Claude files** that the change makes stale: CLAUDE.md, `.claude/skills/*`, `.claude/agents/*`, README, HANDOFF.md. See the `update-claude-docs` skill.
+3. **Update the Claude files** that the change makes stale: CLAUDE.md, `.claude/skills/*`, `.claude/agents/*`, README. See the `update-claude-docs` skill.
 4. **Ask before every commit** (see the `commit` skill). Suggest a commit when a logical unit is finished and green. Never push.
 
 ## Steps

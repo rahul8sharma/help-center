@@ -1,39 +1,45 @@
 ---
 name: portal-integration
-description: Plan and carry out embedding the help-center widget in the exhibitor portal (a separate repo at /Users/rahulsharma/saksoft/exhibitor-portal), with ENV-driven config and server-side identity verification. Only when the user explicitly asks for the portal integration.
+description: How the exhibitor portal (separate repo at /Users/rahulsharma/saksoft/exhibitor-portal) embeds the help-center widget - ENV config, the layout partial, HMAC identity - and what to check when changing either side. Only when the user asks about the portal integration or a change touches the identify payload, loader URL or HMAC.
 disable-model-invocation: true
 ---
 
-# Portal integration (separate repo; only with the user's go-ahead)
+# Exhibitor portal integration
 
-This is HANDOFF.md's last step. It changes **another repository**: `/Users/rahulsharma/saksoft/exhibitor-portal`, which runs on :5000. Read that repo's own CLAUDE.md first and follow its rules: specs, coverage and commit policy. Its rules win inside it.
+The portal is **another repository** (`/Users/rahulsharma/saksoft/exhibitor-portal`, Rails 7.2, Ruby 3.3.10, runs on :5000). Read its `.claude/CLAUDE.md` before touching it; its rules win inside it:
+- 100% coverage of every file you touch
+- ENV only for config
+- CSS before JavaScript
+- never commit without the user's explicit yes
 
-## Goal
-Every V2 page of the portal shows the help-center launcher, and the visitor is identified and verified, so staff see who asked and the conversation is marked **Verified**.
+The user asked that portal changes stay on the branch that is checked out there, and stay **uncommitted** until they say otherwise.
 
-## Plan
-1. **Config (ENV only, no hard-coded values):**
-   - `HELP_CENTER_URL`, e.g. `http://localhost:3100`
-   - `HELP_CENTER_WIDGET_KEY`, the OneView widget key printed by `bin/rails db:seed` here
-   - `HELP_CENTER_IDENTITY_SECRET`, from the OneView project page in the help center (under "Identity secret")
+## How it is wired (portal side)
 
-   When the URL or key is blank, render nothing.
-2. **Helper in the portal**, e.g. `HelpCenterHelper`:
-   - `help_center_enabled?`
-   - `help_center_user_hash(user)` = `OpenSSL::HMAC.hexdigest("SHA256", ENV.fetch("HELP_CENTER_IDENTITY_SECRET"), user.id.to_s)`
+| Piece | What it does |
+|---|---|
+| `app/helpers/help_center_helper.rb` | `help_center_enabled?` (URL and key set), `help_center_loader_url`, `help_center_identity(user)` → `{ userId, name, email, userHash }`, where `userHash = OpenSSL::HMAC.hexdigest("SHA256", secret, user.id.to_s)`. With no secret it leaves `userHash` out, so the user shows as unverified. |
+| `app/views/layouts/_help_center.html.erb` | The `HelpCenter` queue stub, `HelpCenter("identify", …)` for `current_user` (`json_escape`d), and the async loader `<script data-key data-color>`. Renders nothing when not configured. |
+| `layouts/v2.html.erb`, `layouts/profile.html.erb` | Render the partial just before `</body>`. V2 passes the event's `primary_color` as the launcher colour; profile passes the default green. |
+| Specs | `spec/helpers/help_center_helper_spec.rb`, `spec/views/layouts/_help_center.html.erb_spec.rb`, `spec/requests/v2/help_center_widget_spec.rb`, and the shared context `"with help center ENV"` in `spec/support/help_center_env.rb`. |
+| Config | `HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY`, `HELP_CENTER_IDENTITY_SECRET` in the portal's `.env` (git-ignored), documented in its README under "Environment configuration". dotenv reads them at boot, so restart the portal after changing them. |
 
-   The helper needs specs at the portal's coverage bar.
-3. **Partial** rendered just before `</body>` in the V2 layouts. Find them first; they were last seen as `app/views/layouts/v2.html.erb` and `profile.html.erb`. The partial contains:
-   - the loader `<script src="#{HELP_CENTER_URL}/widget/v1/loader.js" data-key=… data-color=… async>`
-   - the `HelpCenter` queue stub and `HelpCenter("identify", { userId, name, email, userHash })` for the signed-in user
-4. **Avoid the "?" page-tour button.** It sits in the topbar (`app/views/layouts/_profile_topbar.html.erb`), while the launcher is fixed bottom-right with a z-index of 2147483000. Check they don't overlap on desktop or mobile. Also check that the tour's overlay doesn't sit under or over the widget panel in a broken way.
-5. **Portal CSP.** If the portal sends a Content-Security-Policy:
-   - `script-src` must allow `HELP_CENTER_URL`.
-   - `frame-src` (or `child-src`) must allow `HELP_CENTER_URL` too.
-6. **Help-center side.** The OneView project's allowed origins must include the portal's origin (`http://localhost:5000` is already seeded). Production origins get added later.
-7. **Verify:**
-   - Run both apps and log into the portal.
-   - Open the launcher: it should show suggestions for the current `/v2/...` page.
-   - Ask a question, then check the conversation in the help center's project report shows the user as Verified.
-   - Run the portal's suite.
-8. Update docs in both repos. Here, delete HANDOFF.md, since this was its last step. Then ask before committing in **each** repo, separately.
+Things that were checked and need no change:
+- The portal sends no CSP: `config/initializers/content_security_policy.rb` is all comments. If one is added, `script-src` and `frame-src` must allow `HELP_CENTER_URL`.
+- The page tour is a modal `<dialog>` in the top layer, so it covers the launcher, and the "?" button is in the topbar, away from the bottom-right launcher.
+- The old `ChatWidget` model is only listed on a CSR events screen and isn't rendered on V2 pages, so there's no second chat bubble.
+
+## Help-center side
+- The OneView project's **Allowed origins** must include the portal's origin. `http://localhost:5000` is seeded; production origins get added when it's deployed.
+- Rotating the widget key and secret on the project page breaks the portal until its `.env` gets the new values.
+- Changing the identify payload, the HMAC or the loader path here means changing `HelpCenterHelper` and its specs in the portal too.
+
+## Verifying
+1. Both apps running: `bin/dev` here, the portal on :5000, restarted after any `.env` change.
+2. Sign in to the portal and open any V2 page. The launcher shows bottom-right in the event colour.
+3. Ask a question. In the help center, open OneView → Report → the conversation. It should name the user and show **Verified**.
+4. Portal specs:
+   ```sh
+   cd /Users/rahulsharma/saksoft/exhibitor-portal && bundle exec rspec spec/helpers/help_center_helper_spec.rb spec/views/layouts spec/requests/v2
+   ```
+5. Here: `bin/rails runner` can confirm that the HMAC both sides compute matches `Widget::VerifyIdentity.user_hash`.

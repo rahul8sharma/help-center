@@ -21,7 +21,7 @@ Follow the `change-workflow` skill for any change request. In short:
 
 1. **Refactor in place.** Nothing is deployed, so don't leave compatibility shims, aliases, deprecated code or unused columns. The result should read as if it had been designed that way from the start.
 2. **Rewrite migrations; don't add new ones.** Edit the table's original `create_*` migration and rebuild dev plus all test DBs (`rewrite-migrations` skill). A new file is only for a new table. The rule ends when the app is deployed or gets a shared remote; update this section when that happens.
-3. **Update the related Claude files with every change**: this file, `.claude/skills/*`, `.claude/agents/*`, README.md, HANDOFF.md (`update-claude-docs` skill).
+3. **Update the related Claude files with every change**: this file, `.claude/skills/*`, `.claude/agents/*`, README.md (`update-claude-docs` skill).
 4. **Commit when a unit of work is done, but always ask first.** Each commit needs its own explicit yes (`commit` skill). Never push without being asked.
 
 ## Layout of the app
@@ -73,7 +73,7 @@ Skills (invoke as `/name`):
 | `search-tuning` | Postgres FTS and trigram search |
 | `update-claude-docs` | Keep docs and Claude files in sync |
 | `commit` | Ask-first commits |
-| `portal-integration` | Embedding the widget in the exhibitor portal. User-invoked only. |
+| `portal-integration` | How the exhibitor portal embeds the widget, and what to check when changing either side. User-invoked only. |
 
 Agents:
 
@@ -89,6 +89,18 @@ Hooks (`.claude/hooks/`, wired in `.claude/settings.json`):
 - `docs_reminder.sh` flags a turn where code changed since the last commit but no doc or Claude file did.
 
 `.claude/settings.json` also puts `git commit`, `git push`, `reset --hard` and `rebase` behind a prompt, and denies force-push.
+
+**Not installed yet (the user's action):** Claude Code's auto mode blocked Claude from writing `.claude/settings.json`, so until the user adds it the hooks don't run and git commands aren't behind a prompt. Its intended contents were drafted in an earlier session.
+
+## Exhibitor portal integration
+
+The OneView portal (`/Users/rahulsharma/saksoft/exhibitor-portal`, :5000) embeds the widget on every V2 page and the profile page: `layouts/_help_center.html.erb` there, rendered by `layouts/v2` and `layouts/profile`, with `HelpCenterHelper` signing the user id. It is configured by `HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY` and `HELP_CENTER_IDENTITY_SECRET` in the portal's ENV. Changing the identify payload, the loader URL or the HMAC here breaks the portal; see the `portal-integration` skill.
+
+## Gotchas
+
+- Postgres rejects a `::cast` as a FROM item, so the any-term tsquery is wrapped in `to_tsquery('simple', …)`.
+- The default `filter_parameters` already hides `token`, `email` and `widget_key` (it matches `_key`) in logs. That is intended.
+- The CSP `frame_ancestors` proc is resolved with `instance_exec` in the controller, so it can read `@project`.
 
 ## Git
 
