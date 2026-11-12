@@ -9,6 +9,8 @@ RSpec.describe Project do
     it { is_expected.to have_many(:collections).dependent(:destroy) }
     it { is_expected.to have_many(:articles).dependent(:destroy) }
     it { is_expected.to have_many(:conversations).dependent(:destroy) }
+    it { is_expected.to have_many(:roles).dependent(:destroy) }
+    it { is_expected.to have_many(:popups).dependent(:destroy) }
     it { is_expected.to have_many(:search_queries).dependent(:delete_all) }
     it { is_expected.to have_many(:contact_requests).dependent(:delete_all) }
     it { is_expected.to have_one_attached(:logo) }

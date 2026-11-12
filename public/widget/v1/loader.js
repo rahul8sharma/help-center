@@ -12,6 +12,10 @@
  *   HelpCenter("identify", { userId: "42", name: "Ada", email: "ada@example.com", roles: ["exhibitor"], userHash: "..." });
  *
  * Other commands: HelpCenter("open"), HelpCenter("close").
+ *
+ * On every page view it also asks the help center, in a hidden iframe, whether a popup
+ * (an announcement staff wrote) is due for this visitor, and shows it over the page if so.
+ * Call identify before this script runs, so popups meant for some roles find their people.
  */
 (function () {
   "use strict";
@@ -35,6 +39,7 @@
   var fallbackVisitor = null;
   var isOpen = false;
   var root, launcher, panel, frame, frameSrc;
+  var popupLayer, popupFrame, popupCheckedFor, popupReturnFocus;
 
   var CHAT_ICON = '<svg class="icon icon-chat" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.9 2 11.7c0 2.4 1.1 4.6 3 6.2L4.2 21.4a.5.5 0 0 0 .7.6l4-1.9c1 .3 2 .4 3.1.4 5.5 0 10-3.9 10-8.8S17.5 3 12 3Z"/></svg>';
   var CLOSE_ICON = '<svg class="icon icon-close" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>';
@@ -65,7 +70,16 @@
     "    padding: 0; border: 0; border-radius: 50%; background: rgba(0,0,0,.25); color: #fff; cursor: pointer; }",
     "  .close .icon { width: 20px; height: 20px; opacity: 1; rotate: 0deg; }",
     "}",
-    "@media (prefers-reduced-motion: reduce) { .launcher, .icon { transition: none; } }"
+    // Popups: a dimmed backdrop over the whole page with the popup's iframe centred on it. The iframe
+    // lays out off screen (visibility: hidden) until its page says there is something to show.
+    ".popup-layer { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-items: center; padding: 16px;",
+    "  background: rgba(17,24,39,.55); visibility: hidden; opacity: 0; transition: opacity .2s; }",
+    ".popup-layer.visible { visibility: visible; opacity: 1; }",
+    ".popup-card { width: min(460px, 100%); max-height: calc(100vh - 32px); border-radius: 16px; overflow: hidden;",
+    "  background: #fff; box-shadow: 0 24px 64px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s; }",
+    ".popup-layer.visible .popup-card { transform: none; }",
+    ".popup-card iframe { height: 0; max-height: calc(100vh - 32px); }",
+    "@media (prefers-reduced-motion: reduce) { .launcher, .icon, .popup-layer, .popup-card { transition: none; } }"
   ].join("\n");
 
   function randomId() {
@@ -88,14 +102,59 @@
     }
   }
 
-  function frameUrl() {
+  // A widget page's URL, with who the visitor is.
+  function widgetUrl(page) {
     var params = new URLSearchParams({ visitor: visitorId(), path: location.pathname });
     [["user_id", "userId"], ["name", "name"], ["email", "email"], ["user_hash", "userHash"]].forEach(function (pair) {
       var value = identity[pair[1]];
       if (value !== undefined && value !== null && value !== "") params.set(pair[0], String(value));
     });
     if (Array.isArray(identity.roles) && identity.roles.length) params.set("roles", identity.roles.join(","));
-    return origin + "/widget/" + encodeURIComponent(key) + "?" + params.toString();
+    return origin + "/widget/" + encodeURIComponent(key) + page + "?" + params.toString();
+  }
+
+  function frameUrl() { return widgetUrl(""); }
+
+  // Once per page: the help center answers with a popup to show or with nothing, by postMessage.
+  function checkPopup() {
+    if (popupLayer || popupCheckedFor === location.href) return;
+    popupCheckedFor = location.href;
+    popupLayer = document.createElement("div");
+    popupLayer.className = "popup-layer";
+    popupLayer.setAttribute("role", "dialog");
+    popupLayer.setAttribute("aria-modal", "true");
+    popupLayer.innerHTML = '<div class="popup-card"></div>';
+    popupFrame = document.createElement("iframe");
+    popupFrame.title = "Announcement";
+    // No top navigation or form posts from the popup; its link opens a normal new tab.
+    popupFrame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+    popupFrame.src = widgetUrl("/popup");
+    popupLayer.firstChild.appendChild(popupFrame);
+    // A click on the backdrop, outside the card, closes it.
+    popupLayer.addEventListener("click", function (event) { if (event.target === popupLayer) closePopup(); });
+    root.shadowRoot.appendChild(popupLayer);
+  }
+
+  function closePopup() {
+    if (!popupLayer) return;
+    var wasVisible = popupLayer.classList.contains("visible");
+    popupLayer.remove();
+    popupLayer = popupFrame = null;
+    if (wasVisible && popupReturnFocus && popupReturnFocus.isConnected) popupReturnFocus.focus();
+  }
+
+  function popupMessage(event) {
+    var data = event.data;
+    if (!popupFrame || event.source !== popupFrame.contentWindow || event.origin !== origin) return;
+    if (!data || data.type !== "hc:popup") return;
+    if (data.action === "none" || data.action === "close") return closePopup();
+    if (typeof data.height === "number") popupFrame.style.height = Math.max(0, Math.ceil(data.height)) + "px";
+    if (data.action === "show") {
+      popupLayer.setAttribute("aria-label", String(data.title || "Announcement"));
+      popupLayer.classList.add("visible");
+      popupReturnFocus = document.activeElement;
+      popupFrame.focus();
+    }
   }
 
   function setOpen(open) {
@@ -142,6 +201,8 @@
     // Moving an iframe reloads it, so point it at the new page straight away.
     frameSrc = null;
     if (isOpen) setOpen(true);
+    // A reloaded popup would count another view, so close it; this page gets its own check.
+    closePopup();
   }
 
   function command(name, options) {
@@ -160,12 +221,22 @@
     var queued = (window.HelpCenter && window.HelpCenter.q) || [];
     window.HelpCenter = command;
     queued.forEach(function (args) { command.apply(null, args); });
+    checkPopup();
   }
 
-  document.addEventListener("turbo:load", function () { if (root) mount(); });
-  document.addEventListener("turbolinks:load", function () { if (root) mount(); });
+  function pageChanged() {
+    if (!root) return;
+    mount();
+    checkPopup();
+  }
+
+  document.addEventListener("turbo:load", pageChanged);
+  document.addEventListener("turbolinks:load", pageChanged);
+  window.addEventListener("message", popupMessage);
   document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && isOpen) {
+    if (event.key === "Escape" && popupLayer) {
+      closePopup();
+    } else if (event.key === "Escape" && isOpen) {
       setOpen(false);
       launcher.focus();
     }

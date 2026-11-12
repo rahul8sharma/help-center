@@ -1,0 +1,30 @@
+<% content_for :title, "#{@popup.title} · #{@project.name}" %>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <section class="lg:col-span-2" aria-labelledby="preview_title">
+    <h2 id="preview_title" class="mb-3 text-sm font-medium text-gray-500">Preview</h2>
+    <%# The same card the host page shows, in the project's brand colour, on a dimmed backdrop. %>
+    <div class="grid place-items-center rounded-xl bg-gray-900/60 px-4 py-10">
+      <div class="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl" style="<%= brand_style(@project) %>">
+        <%= render "widget/popups/card", popup: @popup, closable: false %>
+      </div>
+    </div>
+  </section>
+
+  <aside class="space-y-6">
+    <div class="flex flex-col gap-2">
+      <%= render "activation_button", project: @project, popup: @popup, button_class: "w-full", form_class: nil %>
+      <%= link_to "Edit", edit_project_popup_path(@project, @popup), class: "btn btn-secondary" %>
+      <%= button_to "Delete", project_popup_path(@project, @popup), method: :delete, class: "btn btn-danger w-full",
+            form: { data: { turbo_confirm: "Delete this popup?" } } %>
+    </div>
+
+    <dl class="space-y-3 text-sm">
+      <div><dt class="mb-1 font-medium text-gray-500">Status</dt><dd><%= render "state", popup: @popup %></dd></div>
+      <div><dt class="mb-1 font-medium text-gray-500">Visible to</dt><dd><%= render "projects/audience", record: @popup, role_count: @project.roles.count %></dd></div>
+      <div><dt class="font-medium text-gray-500">Shown</dt><dd><%= @popup.frequency_text %></dd></div>
+      <div><dt class="font-medium text-gray-500">Schedule</dt><dd><%= render "schedule", popup: @popup %></dd></div>
+      <div><dt class="font-medium text-gray-500">Seen by</dt><dd><%= pluralize(@people, "person", plural: "people") %>, <%= pluralize(@views, "view") %></dd></div>
+    </dl>
+  </aside>
+</div>

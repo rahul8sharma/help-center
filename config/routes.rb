@@ -11,6 +11,9 @@ Rails.application.routes.draw do
       resource :report, only: :show
       resources :collections, except: :show, param: :slug
       resources :roles, except: :show
+      resources :popups do
+        resource :activation, only: %i[create destroy], module: :popups
+      end
       resources :conversations, only: :show
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles
@@ -29,5 +32,6 @@ Rails.application.routes.draw do
       resource :feedback, only: :create
     end
     resource :contact_request, only: %i[new create]
+    resource :popup, only: :show
   end
 end

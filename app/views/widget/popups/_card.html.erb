@@ -1,0 +1,36 @@
+<%# locals: (popup:, closable:, live: false) %>
+<%# The popup as the host page shows it; also the staff preview (closable: false). With live: true (the staff
+    form) every part is drawn, hidden while empty, for the popup-preview controller to fill in as staff type. %>
+<% footer = popup.footer_text || popup.link_url %>
+<div id="popup" class="relative">
+  <div class="h-1.5 bg-brand"></div>
+  <% if closable || live %>
+    <%= tag.button type: "button", data: { popup_close: closable || nil }, disabled: live,
+          class: "absolute top-4 right-4 grid size-8 cursor-pointer place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-default dark:text-gray-400 dark:hover:bg-white/10 dark:hover:text-white", aria: { label: "Close" } do %>
+      <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    <% end %>
+  <% end %>
+  <div class="px-6 pt-5 pb-6">
+    <%= tag.h1 popup.title.presence || ("Your popup title" if live), data: { popup_preview_target: ("title" if live) },
+          class: "pr-10 text-xl leading-snug font-bold #{"text-gray-400" if live && popup.title.blank?}" %>
+    <% if live || popup.body.present? %>
+      <%= tag.div (popup.body.to_s if popup.body.present?), data: { popup_preview_target: ("body" if live) }, hidden: popup.body.blank?,
+            class: "prose prose-sm mt-3 max-w-none dark:prose-invert" %>
+    <% end %>
+  </div>
+  <% if live || footer %>
+    <%= tag.div data: { popup_preview_target: ("footer" if live) }, hidden: !footer,
+          class: "flex flex-wrap items-center gap-3 border-t border-gray-100 bg-gray-50 px-6 py-4 dark:border-gray-800 dark:bg-gray-950" do %>
+      <%= tag.p popup.footer_text, data: { popup_preview_target: ("footerText" if live) }, class: "min-w-0 flex-1 text-sm text-gray-500 dark:text-gray-400" %>
+      <% if live || popup.link_url %>
+        <%# The live preview's button goes nowhere, so a half-typed link is never followed. %>
+        <%= tag.public_send(live ? :span : :a, href: (popup.link_url unless live), target: ("_blank" unless live), rel: ("noopener noreferrer" unless live),
+              data: { popup_preview_target: ("link" if live) }, hidden: live && popup.link_url.blank?,
+              class: "inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90") do %>
+          <%= tag.span popup.link_text, data: { popup_preview_target: ("linkText" if live) } %>
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

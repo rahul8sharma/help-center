@@ -4,9 +4,9 @@ A help center we own, in the style of Intercom. Staff write **articles** in Acti
 
 Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI** (the bot), **Articles** (collections to browse) and **Support** (the contact form). The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, popups, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
-> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret. Keep it on your machine (or a private network) until login is added.
+> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret, and can put a popup over every page of the sites that embed the widget. Keep it on your machine (`bin/dev` listens on localhost only) until login is added; it must not be deployed without one.
 
 ## Setup
 
@@ -15,7 +15,7 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # the OneView project with 12 collections and 58 articles (db/seeds/oneview.yml); prints the widget key
+bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) and a "new OneView" release popup; prints the widget key
 bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 
@@ -81,6 +81,17 @@ Without roles, the hash stays `HMAC-SHA256(identity_secret, user_id)`. User ids 
 The identity secret is on the project's page, under "Identity secret". A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
 
 Other commands: `HelpCenter("open")` and `HelpCenter("close")`.
+
+### Popups
+
+Staff write **popups** in a project's Popups tab: announcements that appear over the pages of every site that embeds the widget, with no change on those sites. Each popup has:
+- a title (up to 80 characters) and a rich-text description (up to 1,000 characters of text)
+- optional footer text (up to 160 characters) and a link, shown as a button that opens in a new tab ("Learn more" unless you name it)
+- who sees it: everyone, or specific roles (as with articles, roles count only when the `userHash` verifies)
+- how often: once per person, a set number of times (2 to 50), or on every page view. A verified user is one person across devices; anyone else is counted per browser.
+- an optional start and end time (UTC), and an Active switch that can be flipped at any time from the list or the popup's page
+
+On each page view the loader asks the help center, in a hidden iframe, whether a popup is due. If one is, it shows it centred over a dimmed page; the X, Escape or a click on the backdrop closes it. One popup shows at a time, the newest first. Call `identify` before the loader script, so popups for some roles are shown to the right people. The popup's page in the staff area previews it and shows how many people have seen it.
 
 ### Trying it locally
 

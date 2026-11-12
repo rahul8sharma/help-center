@@ -35,6 +35,7 @@ Things that were checked and need no change:
 - The OneView project's **Allowed origins** must include the portal's origin. `http://localhost:5000` is seeded; production origins get added when it's deployed.
 - Rotating the widget key and secret on the project page, or rebuilding and reseeding the dev database, breaks the portal until the helper's constants get the new values.
 - Changing the identify payload, the HMAC or the loader path here means changing `HelpCenterHelper` and its specs in the portal too.
+- Popups (the help center's Popups tab) appear in the portal with no portal change: the loader asks for one on each page view. They depend on the portal's `identify` running before the loader (the partial's order), so a popup for some roles finds the signed-in user's role.
 
 ## Verifying
 1. Both apps running: `bin/dev` here and the portal on :5000.

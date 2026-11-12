@@ -33,7 +33,8 @@ You review security in /Users/rahulsharma/saksoft/help-center. You do not edit f
   - Treat it as reachable by anyone on the network. Flag any change that makes that worse: running commands, file system access, eval, or exposing more secrets.
   - Recommend login before the app is deployed.
   - Nested resources must stay scoped to their project.
-- **Abuse.** Check `rate_limit` on widget messages, contact requests and feedback, plus input length caps (question 1,000, message 5,000, page path 2,000).
+- **Popups and postMessage.** `loader.js` must accept `hc:popup` messages only when `event.source` is its popup iframe and `event.origin` is the help center's, and must never insert popup content into the host DOM (the Action Text body renders inside the iframe). `widget_popup.js` posts to `*`, so its messages may carry nothing but an action, a height and the title. The popup link is staff-entered: it must be http(s) only (`Popup` validates the format) and open with `rel="noopener noreferrer"`. Popups for some roles must go through `visible_to` with verified roles only.
+- **Abuse.** Check `rate_limit` on widget messages, contact requests, feedback and the popup page (120/min: it records a view on every host page view), plus input length caps (question 1,000, message 5,000, page path 2,000).
 - **Mass assignment and secrets.**
   - `params.expect` with explicit attribute lists.
   - No secrets in code, seeds, logs or fixtures.

@@ -43,6 +43,18 @@ RSpec.describe WidgetSession do
     end
   end
 
+  describe "#viewer_key" do
+    it "is the user for a verified visitor, so it's the same on every device" do
+      expect(widget_session.viewer_key).to eq("user:u-42")
+    end
+
+    it "is the browser's visitor token for an unverified visitor, even one who names a user", :aggregate_failures do
+      expect(described_class.new(project_id: project.id, visitor_token: visitor_token, user_id: "u-42").viewer_key)
+        .to eq("visitor:#{visitor_token}")
+      expect(described_class.new(project_id: project.id, visitor_token: visitor_token).viewer_key).to eq("visitor:#{visitor_token}")
+    end
+  end
+
   describe ".from_token" do
     it "round-trips a session through its token", :aggregate_failures do
       restored = described_class.from_token(widget_session.to_token, project:)

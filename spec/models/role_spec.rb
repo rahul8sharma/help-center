@@ -9,6 +9,15 @@ RSpec.describe Role do
     it { is_expected.to belong_to(:project) }
     it { is_expected.to have_many(:article_roles).dependent(:delete_all) }
     it { is_expected.to have_many(:articles).through(:article_roles) }
+    it { is_expected.to have_many(:popup_roles).dependent(:delete_all) }
+    it { is_expected.to have_many(:popups).through(:popup_roles) }
+
+    it "unlinks its popups when deleted, keeping the popups", :aggregate_failures do
+      popup = create(:popup, project: project, audience: :restricted, roles: [ role ])
+
+      expect { role.destroy! }.to change(PopupRole, :count).by(-1)
+      expect(popup.reload.roles).to be_empty
+    end
   end
 
   describe "key" do

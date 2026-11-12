@@ -28,6 +28,9 @@ class WidgetSession
 
   def verified? = @verified
 
+  # Who counts as one person for PopupView: the verified user across devices, else this browser.
+  def viewer_key = verified? ? "user:#{user_id}" : "visitor:#{visitor_token}"
+
   def to_token
     self.class.verifier.generate(
       { "project_id" => project_id, "visitor_token" => visitor_token, "user_id" => user_id,

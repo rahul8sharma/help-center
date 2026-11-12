@@ -5,6 +5,7 @@ RSpec.describe "Project sidebar" do
   let(:article) { create(:article, project: project) }
   let(:collection) { create(:collection, project: project) }
   let(:conversation) { create(:conversation, project: project) }
+  let(:popup) { create(:popup, project: project) }
 
   {
     "the overview" => [ -> { project_path(project) }, "Overview", nil ],
@@ -13,6 +14,9 @@ RSpec.describe "Project sidebar" do
     "the new article form" => [ -> { new_project_article_path(project) }, "Articles", "Articles" ],
     "the collection list" => [ -> { project_collections_path(project) }, "Articles", "Collections" ],
     "the edit collection form" => [ -> { edit_project_collection_path(project, collection) }, "Articles", "Collections" ],
+    "the popup list" => [ -> { project_popups_path(project) }, "Popups", nil ],
+    "a popup" => [ -> { project_popup_path(project, popup) }, "Popups", nil ],
+    "the new popup form" => [ -> { new_project_popup_path(project) }, "Popups", nil ],
     "the role list" => [ -> { project_roles_path(project) }, "Roles", nil ],
     "the report" => [ -> { project_report_path(project) }, "Report", nil ],
     "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report", nil ]
@@ -21,7 +25,7 @@ RSpec.describe "Project sidebar" do
       get instance_exec(&path)
 
       assert_select "aside h1", text: "OneView"
-      assert_select "nav[aria-label=Project] a", count: 4
+      assert_select "nav[aria-label=Project] a", count: 5
       assert_select "nav[aria-label=Project] a[aria-current=page]", count: 1, text: current_item
     end
 
@@ -39,6 +43,13 @@ RSpec.describe "Project sidebar" do
         assert_select "nav[aria-label='Articles and collections']", count: 0
       end
     end
+  end
+
+  it "lists the items in order" do
+    get project_path(project)
+
+    expect(css_select("nav[aria-label=Project] a").map { |link| link.text.squish })
+      .to eq(%w[Overview Articles Popups Roles Report])
   end
 
   it "is not on the project list or the project edit form", :aggregate_failures do

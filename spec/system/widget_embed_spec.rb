@@ -30,21 +30,21 @@ RSpec.describe "Embedding the widget with the loader" do
     embed
 
     widget.find(".launcher").click
-    within_frame(widget.find("iframe")) do
+    within_frame(widget.find(".panel iframe")) do
       click_link "Articles"
       find("summary", text: "Ordering").click
       expect(page).to have_link("Browsing the shop")
     end
 
     widget.find(".launcher").click
-    expect(widget).to have_no_css("iframe", visible: :visible)
+    expect(widget).to have_no_css(".panel iframe", visible: :visible)
   end
 
   it "passes a verified identity to the conversation" do
     user_hash = Widget::VerifyIdentity.user_hash(project: project, user_id: "42")
     embed(identity: { "userId" => "42", "name" => "Ada", "userHash" => user_hash })
 
-    within_frame(widget.find("iframe")) do
+    within_frame(widget.find(".panel iframe")) do
       expect(page).to have_text("Hi Ada")
       fill_in "Ask a question", with: "shop"
       click_button "Send"
@@ -59,7 +59,7 @@ RSpec.describe "Embedding the widget with the loader" do
     user_hash = Widget::VerifyIdentity.user_hash(project: project, user_id: "42", roles: [ "exhibitor" ])
     embed(identity: { "userId" => "42", "name" => "Ada", "roles" => [ "exhibitor" ], "userHash" => user_hash })
 
-    within_frame(widget.find("iframe")) do
+    within_frame(widget.find(".panel iframe")) do
       fill_in "Ask a question", with: "badges"
       click_button "Send"
       expect(page).to have_link("Collecting exhibitor badges")

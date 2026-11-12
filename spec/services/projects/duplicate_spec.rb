@@ -51,13 +51,53 @@ RSpec.describe Projects::Duplicate do
     expect(copy.articles.find_by!(slug: draft.slug).roles).to be_empty
   end
 
+  it "copies the popups with their settings, body and roles", :aggregate_failures do
+    role = create(:role, project: project, name: "Exhibitor", key: "exhibitor")
+    create(:role, project: project, name: "Buyer", key: "buyer")
+    starts_at = Time.zone.local(2026, 12, 1, 9, 0)
+    announcement = create(:popup, :active, :limited, project: project, title: "Badge pickup moved", max_views: 4,
+                                                     body: "<p>Now in <strong>Hall B</strong>.</p>", footer_text: "Ask us.",
+                                                     link_url: "https://example.com/badges", link_label: "See where",
+                                                     audience: :restricted, roles: [ role ], starts_at: starts_at,
+                                                     ends_at: starts_at + 1.day)
+    create(:popup, project: project, title: "For everyone", frequency: :always)
+
+    copied = copy.popups.find_by!(title: "Badge pickup moved")
+    expect(copied.id).not_to eq(announcement.id)
+    expect(copied).to have_attributes(footer_text: "Ask us.", link_url: "https://example.com/badges", link_label: "See where",
+                                      audience: "restricted", frequency: "limited", max_views: 4, active: true,
+                                      starts_at: starts_at, ends_at: starts_at + 1.day)
+    expect(copied.body.to_s).to include("Now in <strong>Hall B</strong>.")
+    expect(copied.roles).to eq([ copy.roles.find_by!(key: "exhibitor") ])
+    expect(copy.popups.find_by!(title: "For everyone")).to have_attributes(audience: "everyone", frequency: "always", active: false, roles: [])
+    expect(announcement.reload.roles).to eq([ role ])
+  end
+
+  it "copies a restricted popup whose roles have all been deleted" do
+    popup = create(:popup, :restricted, project: project)
+    popup.roles.sole.destroy!
+
+    expect(copy.popups.sole).to be_audience_restricted
+  end
+
+  it "copies a restricted article whose roles have all been deleted" do
+    article = create(:article, :restricted, project: project, title: "Hidden now")
+    article.roles.sole.destroy!
+
+    expect(copy.articles.find_by!(title: "Hidden now")).to have_attributes(audience: "restricted", roles: [])
+  end
+
   it "leaves the original untouched and copies no visitor data", :aggregate_failures do
     create(:conversation, project: project)
+    create(:popup_view, popup: create(:popup, project: project))
     copy
 
     expect(project.reload.articles.count).to eq(2)
     expect(project.collections.count).to eq(1)
+    expect(project.popups.count).to eq(1)
     expect(copy.conversations).to be_empty
+    expect(PopupView.where(popup: copy.popups)).to be_empty
+    expect(PopupView.count).to eq(1)
   end
 
   it "saves the form's changes" do
@@ -69,7 +109,7 @@ RSpec.describe Projects::Duplicate do
   it "returns the unsaved copy with errors, copying nothing, when the attributes are invalid", :aggregate_failures do
     copy = nil
     expect { copy = described_class.call(project: project, attributes: { name: "" }) }
-      .not_to change { [ Project.count, Collection.count, Article.count ] }
+      .not_to change { [ Project.count, Collection.count, Article.count, Popup.count ] }
 
     expect(copy).to be_new_record
     expect(copy.errors[:name]).to include("can't be blank")

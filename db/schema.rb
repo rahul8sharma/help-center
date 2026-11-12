@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_131100) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_131400) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -146,6 +146,52 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131100) do
     t.check_constraint "role::text = ANY (ARRAY['visitor'::character varying, 'bot'::character varying]::text[])", name: "messages_role_check"
   end
 
+  create_table "popup_roles", force: :cascade do |t|
+    t.bigint "popup_id", null: false
+    t.bigint "role_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["popup_id", "role_id"], name: "index_popup_roles_on_popup_id_and_role_id", unique: true
+    t.index ["role_id"], name: "index_popup_roles_on_role_id"
+  end
+
+  create_table "popup_views", force: :cascade do |t|
+    t.bigint "popup_id", null: false
+    t.string "viewer", null: false
+    t.integer "views_count", default: 0, null: false
+    t.datetime "last_viewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["popup_id", "viewer"], name: "index_popup_views_on_popup_id_and_viewer", unique: true
+    t.check_constraint "views_count >= 0", name: "popup_views_views_count_check"
+  end
+
+  create_table "popups", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "title", null: false
+    t.string "footer_text"
+    t.string "link_label"
+    t.string "link_url"
+    t.string "audience", default: "everyone", null: false
+    t.string "frequency", default: "once", null: false
+    t.integer "max_views"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_popups_on_project_id"
+    t.check_constraint "(frequency::text = 'limited'::text) = (max_views IS NOT NULL) AND (max_views IS NULL OR max_views >= 2 AND max_views <= 50)", name: "popups_max_views_check"
+    t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "popups_audience_check"
+    t.check_constraint "char_length(footer_text::text) <= 160", name: "popups_footer_text_length"
+    t.check_constraint "char_length(link_label::text) <= 40", name: "popups_link_label_length"
+    t.check_constraint "char_length(link_url::text) <= 2000", name: "popups_link_url_length"
+    t.check_constraint "char_length(title::text) >= 1 AND char_length(title::text) <= 80", name: "popups_title_length"
+    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying, 'limited'::character varying, 'always'::character varying]::text[])", name: "popups_frequency_check"
+    t.check_constraint "link_url::text ~* '^https?://[^[:space:]/]+[^[:space:]]*$'::text", name: "popups_link_url_format"
+    t.check_constraint "starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at", name: "popups_schedule_check"
+  end
+
   create_table "projects", force: :cascade do |t|
     t.string "name", null: false
     t.string "slug", null: false
@@ -195,6 +241,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131100) do
   add_foreign_key "contact_requests", "projects"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations", on_delete: :cascade
+  add_foreign_key "popup_roles", "popups", on_delete: :cascade
+  add_foreign_key "popup_roles", "roles", on_delete: :cascade
+  add_foreign_key "popup_views", "popups", on_delete: :cascade
+  add_foreign_key "popups", "projects"
   add_foreign_key "roles", "projects"
   add_foreign_key "search_queries", "projects"
 end

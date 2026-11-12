@@ -30,7 +30,8 @@ begin
   results["launcher mounted"] = browser.evaluate("!!#{root}?.querySelector('.launcher')")
   browser.evaluate("#{root}.querySelector('.launcher').click()")
   sleep 2
-  frame = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}") }
+  # The messenger iframe; the popup check (/widget/KEY/popup) is an iframe too.
+  frame = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}?") }
   results["iframe loaded"] = !frame.nil?
   results["collections listed"] = frame&.body.to_s.include?("Browse articles")
   frame.at_css("input[name='message[body]']").focus.type(question, :enter)

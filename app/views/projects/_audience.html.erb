@@ -1,11 +1,11 @@
-<%# locals: (article:, role_count:) %>
-<%# role_count is how many roles the project has, so an article for all of them says so in one chip. %>
-<% if article.audience_everyone? %>
+<%# locals: (record:, role_count:) %>
+<%# Who an article or popup is for (RoleAudience). role_count is how many roles the project has, so a record for all of them says so in one chip. %>
+<% if record.audience_everyone? %>
   <span class="chip bg-gray-50 text-gray-600 ring-gray-500/15">Everyone</span>
-<% elsif role_count > 1 && article.roles.size == role_count %>
-  <span class="chip bg-violet-50 text-violet-700 ring-violet-600/20" title="<%= article.roles.map(&:name).sort.join(", ") %>">All roles (<%= role_count %>)</span>
+<% elsif role_count > 1 && record.roles.size == role_count %>
+  <span class="chip bg-violet-50 text-violet-700 ring-violet-600/20" title="<%= record.roles.map(&:name).sort.join(", ") %>">All roles (<%= role_count %>)</span>
 <% else %>
-  <% roles = article.roles.sort_by(&:name) %>
+  <% roles = record.roles.sort_by(&:name) %>
   <ul class="flex flex-wrap gap-1" aria-label="Roles">
     <% roles.first(2).each do |role| %>
       <li class="chip bg-violet-50 text-violet-700 ring-violet-600/20"><%= role.name %></li>

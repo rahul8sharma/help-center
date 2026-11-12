@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [ @popup&.title, @project.name ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="referrer" content="no-referrer">
+    <%= csp_meta_tag %>
+    <%= stylesheet_link_tag "tailwind" %>
+    <%= javascript_importmap_tags "widget_popup" %>
+  </head>
+
+  <body class="bg-white text-[15px] text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100" style="<%= brand_style(@project) %>">
+    <%= yield %>
+  </body>
+</html>

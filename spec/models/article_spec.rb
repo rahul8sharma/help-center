@@ -14,71 +14,16 @@ RSpec.describe Article do
     it { is_expected.to have_many(:roles).through(:article_roles) }
   end
 
-  describe "audience" do
-    let(:project) { create(:project) }
-    let(:role) { create(:role, project: project) }
-
-    it "is everyone by default, with no roles", :aggregate_failures do
-      expect(article).to be_audience_everyone
-      expect(article).to be_valid
-    end
-
-    it "keeps the chosen roles for a restricted article" do
-      article = create(:article, project: project, audience: :restricted, roles: [ role ])
-      expect(article.reload.roles).to eq([ role ])
-    end
-
-    it "needs at least one role when restricted", :aggregate_failures do
-      article = build(:article, project: project, audience: :restricted)
-      expect(article).not_to be_valid
-      expect(article.errors[:roles]).to include("must include at least one role, or show the article to everyone")
-    end
-
-    it "refuses another project's roles", :aggregate_failures do
-      article = build(:article, project: project, audience: :restricted, roles: [ create(:role) ])
-      expect(article).not_to be_valid
-      expect(article.errors[:roles]).to include("must belong to the same project")
-    end
-
-    it "drops its roles when shown to everyone again" do
-      article = create(:article, project: project, audience: :restricted, roles: [ role ])
-      article.update!(audience: :everyone)
-      expect(article.reload.roles).to be_empty
-    end
-
-    it "keeps its roles when another change is invalid" do
-      article = create(:article, project: project, audience: :restricted, roles: [ role ])
-      expect(article.update(title: "", role_ids: [])).to be(false)
-      expect(article.reload.roles).to eq([ role ])
-    end
-
-    it "rejects unknown audiences" do
-      article.audience = "staff"
-      expect(article).not_to be_valid
-    end
-  end
+  it_behaves_like "a role audience"
 
   describe ".visible_to" do
-    let(:project) { create(:project) }
-    let(:exhibitor) { create(:role, project: project, key: "exhibitor") }
-    let(:manager) { create(:role, project: project, key: "sm") }
-    let!(:public_article) { create(:article, project: project) }
-    let!(:exhibitors_only) { create(:article, project: project, audience: :restricted, roles: [ exhibitor ]) }
-    let!(:managers_only) { create(:article, project: project, audience: :restricted, roles: [ manager ]) }
-
-    it "shows only everyone's articles to a visitor without roles" do
-      expect(described_class.visible_to([])).to contain_exactly(public_article)
-    end
-
-    it "adds the articles shared with any of the visitor's roles", :aggregate_failures do
-      expect(described_class.visible_to(%w[exhibitor])).to contain_exactly(public_article, exhibitors_only)
-      expect(described_class.visible_to(%w[exhibitor sm])).to contain_exactly(public_article, exhibitors_only, managers_only)
-      expect(project.articles.visible_to("sm")).to contain_exactly(public_article, managers_only)
-    end
-
     it "keeps the rest of the chain" do
-      exhibitors_only.update!(status: :published, published_at: Time.current)
-      expect(project.articles.published.visible_to(%w[exhibitor])).to contain_exactly(exhibitors_only)
+      project = create(:project)
+      exhibitor = create(:role, project: project, key: "exhibitor")
+      create(:article, project: project, audience: :restricted, roles: [ exhibitor ])
+      published = create(:article, :published, project: project, audience: :restricted, roles: [ exhibitor ])
+
+      expect(project.articles.published.visible_to(%w[exhibitor])).to contain_exactly(published)
     end
   end
 

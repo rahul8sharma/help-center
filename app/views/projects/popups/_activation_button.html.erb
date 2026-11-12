@@ -1,0 +1,8 @@
+<%# locals: (project:, popup:, button_class: "btn-sm", form_class: "inline") %>
+<% if popup.active? %>
+  <%= button_to "Deactivate", project_popup_activation_path(project, popup), method: :delete, class: "btn btn-secondary #{button_class}",
+        form: { class: form_class }, aria: { label: "Deactivate #{popup.title}" } %>
+<% else %>
+  <%= button_to "Activate", project_popup_activation_path(project, popup), class: "btn btn-success #{button_class}",
+        form: { class: form_class }, aria: { label: "Activate #{popup.title}" } %>
+<% end %>

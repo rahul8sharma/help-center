@@ -11,10 +11,11 @@ The user's standing rules for every change:
 2. **Rewrite migrations; don't add new ones.** Edit the original `create_*` migration and rebuild the databases (see the `rewrite-migrations` skill). The local-only rule ends once the app is deployed or pushed to a shared remote. Check `git remote -v` and CLAUDE.md before applying it.
 3. **Update the Claude files** that the change makes stale: CLAUDE.md, `.claude/skills/*`, `.claude/agents/*`, README. See the `update-claude-docs` skill.
 4. **Ask before every commit** (see the `commit` skill). Suggest a commit when a logical unit is finished and green. Never push.
+5. **Intercom is the reference for every feature.** When the user asks for a feature, first think about how Intercom does it (Messenger home, help center articles and collections, Fin-style answers, Banners and Posts/announcements, audience targeting, frequency and scheduling, previews, reporting). Match its behaviour and its polish, and propose the pieces the user hasn't named but Intercom has, when they fit the request. Say which you added. Stay within the repo's limits: no AI/LLM, no login yet, Postgres search.
 
 ## Steps
 
-1. **Understand.** Read the code involved and find every place that depends on it:
+1. **Understand.** Ask how Intercom handles this (rule 5), then read the code involved and find every place that depends on it:
    ```sh
    grep -rn "<name>" app config db spec lib public script .claude CLAUDE.md README.md
    ```

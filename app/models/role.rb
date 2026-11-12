@@ -1,11 +1,13 @@
-# Who an article is for. A site embedding the widget names the visitor's roles by
-# key in HelpCenter("identify", { roles: [...] }); see Article.visible_to.
+# Who an article or popup is for. A site embedding the widget names the visitor's roles
+# by key in HelpCenter("identify", { roles: [...] }); see RoleAudience.visible_to.
 class Role < ApplicationRecord
   KEY_FORMAT = /\A[a-z0-9]+(?:[_-][a-z0-9]+)*\z/
 
   belongs_to :project
   has_many :article_roles, dependent: :delete_all
   has_many :articles, through: :article_roles
+  has_many :popup_roles, dependent: :delete_all
+  has_many :popups, through: :popup_roles
 
   normalizes :name, with: ->(name) { name.squish }
   normalizes :key, with: ->(key) { key.strip.downcase }

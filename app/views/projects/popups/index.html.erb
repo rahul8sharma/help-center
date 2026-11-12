@@ -1,0 +1,51 @@
+<% content_for :title, "Popups · #{@project.name}" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Announcements that pop up on the sites that show your widget. Choose who sees each one, how often, and when.
+  </p>
+  <%= link_to "New popup", new_project_popup_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @popups.any? %>
+  <div class="card relative overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th scope="col" class="px-5 py-3">Popup</th>
+          <th scope="col" class="px-5 py-3">Visible to</th>
+          <th scope="col" class="px-5 py-3">Shown</th>
+          <th scope="col" class="px-5 py-3 text-right">Seen by</th>
+          <th scope="col" class="px-5 py-3">Status</th>
+          <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @popups.each do |popup| %>
+          <% people, views = @view_counts.fetch(popup.id, [ 0, 0 ]) %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-5 py-3">
+              <%= link_to popup.title, project_popup_path(@project, popup), class: "font-medium text-gray-900 hover:text-indigo-600" %>
+              <p class="mt-0.5 text-xs text-gray-500"><%= render "schedule", popup: popup %></p>
+            </td>
+            <td class="px-5 py-3"><div class="w-44"><%= render "projects/audience", record: popup, role_count: @role_count %></div></td>
+            <td class="whitespace-nowrap px-5 py-3 text-gray-600"><%= popup.frequency_text %></td>
+            <td class="whitespace-nowrap px-5 py-3 text-right tabular-nums" title="<%= pluralize(views, "view") %>"><%= pluralize(people, "person", plural: "people") %></td>
+            <td class="px-5 py-3"><%= render "state", popup: popup %></td>
+            <td class="whitespace-nowrap px-5 py-3 text-right">
+              <%= render "activation_button", project: @project, popup: popup %>
+              <%= link_to "Edit", edit_project_popup_path(@project, popup), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{popup.title}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", pagination: @pagination, noun: "popup",
+        path: ->(page) { project_popups_path(@project, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No popups yet</p>
+    <p class="mt-1 text-sm text-gray-500">Create one to announce something to the people using your sites.</p>
+  </div>
+<% end %>

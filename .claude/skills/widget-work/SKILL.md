@@ -13,6 +13,7 @@ description: Rules and checklist for changing the help-center embeddable widget 
   - It builds the iframe lazily: `/widget/<key>?visitor=&path=&user_id=&name=&email=&user_hash=`.
   - It reloads the iframe when that URL changes, which happens when the host page navigates or a visitor is identified.
   - It re-mounts on `turbo:load`/`turbolinks:load`, and the panel is full screen at 480px wide or narrower.
+  - It checks for a popup on every page view (see **Popups** below). Specs that look for the messenger iframe use `.panel iframe`, because the popup iframe can be in the shadow root too.
 - **`Widget::BaseController`:**
   - It is **cookie-less**, because third-party iframes lose cookies. The visitor travels in a signed `token` param (`WidgetSession`), which `default_url_options` adds to every widget URL along with `path`.
   - `skip_forgery_protection` plus `protect_against_forgery? = false` means forms carry no CSRF token and no session cookie is ever set.
@@ -26,6 +27,11 @@ description: Rules and checklist for changing the help-center embeddable widget 
   - "Ask AI" is only a label. The bot is still article search, not an LLM.
 - **The bot.** It is `Widget::AnswerQuestion`, which searches with `Articles::SearchQuery` (no AI/LLM). Replies are Turbo Streams: `messages/create.turbo_stream.erb` removes `#resolution_prompt` and `#greeting`, appends the question and the reply to `#messages`, and replaces `#message_form`.
 - **Identity.** `Widget::VerifyIdentity` checks `HMAC-SHA256(identity_secret, user_id)`, or of `"user_id|role,role"` (keys normalized and sorted) when the loader sends `roles`. Roles are kept in `WidgetSession` only when that verifies. A user id containing `|` never verifies, and role params that aren't valid `Role::KEY_FORMAT` keys are dropped, so the signed string stays unambiguous.
+- **Popups.** `Popup` (staff: `Projects::PopupsController`, sidebar "Popups") is an announcement shown over host pages, not inside the messenger.
+  - On start and on every `turbo:load`/`turbolinks:load` with a new `location.href`, the loader puts a hidden iframe (`.popup-layer` in the shadow root) at `/widget/<key>/popup` with the same identity params as the messenger. `Widget::PopupsController` runs `Widget::ShowPopup`: the newest `live` popup, `visible_to` the session's roles, `due_for(session.viewer_key)`. That service records the view (`PopupView.record`, an atomic upsert), so a view is counted when the page is served, not when it's closed.
+  - The popup page (layout `widget_popup`, script `app/javascript/widget_popup.js`) posts `{ type: "hc:popup", action }` to the parent: `show` (with `height` and `title`), `resize`, `close` (the X or Escape) or `none`. The loader trusts a message only if `event.source` is the popup iframe's window and `event.origin` is the help center's. `none`/`close` remove the layer; a backdrop click or Escape on the host page also closes it. Nothing in these messages may be secret, because they are posted to `*`.
+  - The rich-text body renders inside the iframe, never in the host page's DOM. Keep it that way: don't send popup HTML to the loader. The popup iframe is sandboxed (scripts, same origin and popups only), and the popup page is rate limited (120/min) because each request records a view.
+  - A disabled project's popup page renders empty (`set_project` is overridden there), not the unavailable page. Frequency: `once` (1 view), `limited` (`max_views`, 2 to 50) or `always`, counted per `WidgetSession#viewer_key` (`user:<id>` when verified, else `visitor:<token>`).
 - **Roles.** Every widget lookup of articles goes through `visible_articles` (published plus `Article.visible_to(@widget_session.roles)`), and the bot passes `roles:` to the search. A new widget page that shows articles must do the same, or restricted articles leak. `OpenConversation` always writes `external_user_id` and `identity_verified` together.
 
 ## Rules

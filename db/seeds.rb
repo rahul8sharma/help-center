@@ -36,6 +36,18 @@ YAML.load_file(Rails.root.join("db/seeds/oneview.yml"), symbolize_names: true).e
   end
 end
 
+# The default popup: the new UI release, shown once to everyone.
+release = oneview.popups.find_or_initialize_by(title: "Say hello to the new OneView")
+release.update!(
+  body: "<div>We've given OneView a fresh new look. It's cleaner, faster and easier to find your way around:</div>" \
+        "<ul><li><strong>A redesigned dashboard</strong> with your show's key dates and tasks up front</li>" \
+        "<li><strong>Simpler navigation</strong>, with everything one or two clicks away</li>" \
+        "<li><strong>Help on every page</strong>: press the chat button to ask a question or browse guides</li></ul>" \
+        "<div>Everything you saved is right where you left it.</div>",
+  footer_text: "Questions about the new look? Ask us in the chat.", link_label: "See what's new",
+  link_url: "https://example.com/oneview/whats-new", audience: :everyone, frequency: :once, active: true
+)
+
 puts <<~TEXT
   Seeded.
     Staff area:  http://localhost:3100

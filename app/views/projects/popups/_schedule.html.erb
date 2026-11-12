@@ -1,0 +1,6 @@
+<%# locals: (popup:) %>
+<% if popup.starts_at || popup.ends_at %>
+  <%= [ ("From #{l(popup.starts_at, format: :short)}" if popup.starts_at), ("until #{l(popup.ends_at, format: :short)}" if popup.ends_at) ].compact.join(" ").upcase_first %> UTC
+<% else %>
+  Any time
+<% end %>
