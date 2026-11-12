@@ -32,7 +32,7 @@ module Widget
 
     def widget_token = @widget_token ||= @widget_session.to_token
 
-    # The host page the visitor is on, for "suggested for this page".
+    # The host page the visitor is on, recorded on conversations and contact requests.
     def page_path = params[:path].to_s.first(2_000).presence
 
     def current_conversation

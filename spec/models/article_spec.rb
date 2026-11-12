@@ -8,7 +8,6 @@ RSpec.describe Article do
   describe "associations" do
     it { is_expected.to belong_to(:project) }
     it { is_expected.to belong_to(:collection).optional }
-    it { is_expected.to have_many(:page_rules).class_name("ArticlePageRule").dependent(:delete_all) }
     it { is_expected.to have_many(:feedbacks).class_name("ArticleFeedback").dependent(:delete_all) }
     it { is_expected.to have_rich_text(:body) }
   end
@@ -69,47 +68,6 @@ RSpec.describe Article do
       first_b = create(:article, project:, position: 0, title: "Beta")
       first_a = create(:article, project:, position: 0, title: "Alpha")
       expect(described_class.ordered).to eq([ first_a, first_b, second ])
-    end
-  end
-
-  describe "#page_paths" do
-    it "is empty without page rules" do
-      expect(article.page_paths).to eq("")
-    end
-
-    it "lists the patterns one per line, leaving out rules being removed" do
-      article.page_paths = "/orders*\n/invoices\n/shop"
-      article.page_rules.find { |rule| rule.path_pattern == "/invoices" }.mark_for_destruction
-      expect(article.page_paths).to eq("/orders*\n/shop")
-    end
-  end
-
-  describe "#page_paths=" do
-    let(:article) { create(:article, page_paths: "/orders*\n/invoices") }
-
-    it "builds rules for new patterns, ignoring blank lines, surrounding space and duplicates" do
-      article = build(:article)
-      article.page_paths = "  /orders*  \n\n/invoices\r\n/orders*\n   \n"
-      expect(article.page_rules.map(&:path_pattern)).to eq([ "/orders*", "/invoices" ])
-    end
-
-    it "keeps existing rules that are still wanted and marks the rest for destruction", :aggregate_failures do
-      article.page_paths = "/invoices\n/shop"
-      kept, removed = article.page_rules.partition { |rule| rule.path_pattern == "/invoices" }
-      expect(kept.map(&:persisted?)).to eq([ true ])
-      expect(kept.map(&:marked_for_destruction?)).to eq([ false ])
-      expect(removed.find { |rule| rule.path_pattern == "/orders*" }).to be_marked_for_destruction
-      expect(removed.find { |rule| rule.path_pattern == "/shop" }).to be_new_record
-    end
-
-    it "persists the change on save" do
-      article.update!(page_paths: "/invoices\n/shop")
-      expect(article.reload.page_rules.pluck(:path_pattern)).to contain_exactly("/invoices", "/shop")
-    end
-
-    it "removes every rule when given nil" do
-      article.update!(page_paths: nil)
-      expect(article.reload.page_rules).to be_empty
     end
   end
 end

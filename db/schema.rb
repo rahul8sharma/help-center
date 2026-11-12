@@ -63,15 +63,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.check_constraint "reaction::text = ANY (ARRAY['sad'::character varying, 'neutral'::character varying, 'happy'::character varying]::text[])", name: "article_feedbacks_reaction_check"
   end
 
-  create_table "article_page_rules", force: :cascade do |t|
-    t.bigint "article_id", null: false
-    t.string "path_pattern", null: false
-    t.string "like_pattern", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["article_id", "path_pattern"], name: "index_article_page_rules_on_article_id_and_path_pattern", unique: true
-  end
-
   create_table "articles", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.bigint "collection_id"
@@ -171,7 +162,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "article_feedbacks", "articles", on_delete: :cascade
-  add_foreign_key "article_page_rules", "articles", on_delete: :cascade
   add_foreign_key "articles", "collections", on_delete: :nullify
   add_foreign_key "articles", "projects"
   add_foreign_key "collections", "projects"

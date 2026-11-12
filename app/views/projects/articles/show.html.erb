@@ -25,16 +25,6 @@
 
     <dl class="space-y-3 text-sm">
       <div><dt class="font-medium text-gray-500">Published</dt><dd><%= @article.published_at ? l(@article.published_at, format: :long) : "Never" %></dd></div>
-      <div>
-        <dt class="font-medium text-gray-500">Suggested in the widget on</dt>
-        <dd>
-          <% if @article.page_rules.any? %>
-            <% @article.page_rules.each do |rule| %><code class="block"><%= rule.path_pattern %></code><% end %>
-          <% else %>
-            <span class="text-gray-500">No pages</span>
-          <% end %>
-        </dd>
-      </div>
     </dl>
   </aside>
 </div>

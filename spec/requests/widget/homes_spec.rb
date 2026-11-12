@@ -65,17 +65,17 @@ RSpec.describe "Widget home" do
   end
 
   describe "content" do
-    it "suggests articles for the host page and lists collections" do
+    it "lists collections with their published articles" do
       collection = create(:collection, project: project, name: "Ordering", icon: "🛒")
-      shop = create(:article, :published, project: project, collection: collection, title: "Browsing the shop", page_paths: "/v2/shop*")
+      create(:article, :published, project: project, collection: collection, title: "Browsing the shop")
+      create(:article, project: project, collection: collection, title: "Draft one")
       create(:article, :published, project: project, title: "Uncategorised")
       create(:collection, project: project, name: "Empty")
-      get widget_home_path(project.widget_key, token: token, path: "/v2/shop/furniture")
+      get widget_home_path(project.widget_key, token: token)
 
       aggregate_failures do
-        expect(response.body).to include("Suggested for this page", "Browse articles", "Ordering", "🛒")
-        expect(response.body.scan(shop.title).size).to eq(2)
-        expect(response.body).not_to include("Empty", "Uncategorised", "Continue your conversation")
+        expect(response.body).to include("Browse articles", "Ordering", "🛒", "Browsing the shop")
+        expect(response.body).not_to include("Empty", "Draft one", "Uncategorised", "Continue your conversation")
       end
     end
 
@@ -86,12 +86,12 @@ RSpec.describe "Widget home" do
       expect(response.body).to include("Continue your conversation")
     end
 
-    it "shows just the ask box when there is nothing to suggest" do
+    it "shows just the ask box when there is nothing to browse" do
       get widget_home_path(project.widget_key, token: token)
 
       aggregate_failures do
         expect(response.body).to include("Ask a question")
-        expect(response.body).not_to include("Suggested for this page", "Browse articles")
+        expect(response.body).not_to include("Browse articles")
       end
     end
   end

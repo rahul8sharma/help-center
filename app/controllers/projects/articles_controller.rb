@@ -47,7 +47,7 @@ module Projects
     end
 
     def article_params
-      params.expect(article: [ :title, :slug, :summary, :collection_id, :position, :body, :page_paths ])
+      params.expect(article: [ :title, :slug, :summary, :collection_id, :position, :body ])
     end
   end
 end

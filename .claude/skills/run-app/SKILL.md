@@ -31,7 +31,7 @@ bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb [OUT_DIR] ["ques
 The script opens a page of the app as the host site, pretends to be on `/v2/shop`, and injects the embed snippet. It then prints PASS or FAIL for each of these checks:
 - the launcher mounts in its shadow root
 - the iframe loads under the project's CSP (http://localhost:3100 must be in allowed origins; the seeds include it)
-- "Suggested for this page" appears
+- "Browse articles" appears
 - the bot answers
 - the panel is full screen on mobile
 - the close button works

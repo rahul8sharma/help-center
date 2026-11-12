@@ -13,14 +13,14 @@ RSpec.describe "Publishing an article" do
     fill_in "Summary", with: "Get the PDF for your freight."
     select "Shipping", from: "Collection"
     find("trix-editor").click.set("Open Bill of Lading and press Download PDF.")
-    fill_in "Suggest on these pages", with: "/v2/bill_of_lading*"
     click_button "Create Article"
 
     expect(page).to have_text("Article saved as a draft.")
     click_button "Publish"
     expect(page).to have_text("Article published.")
 
-    visit widget_home_path(project.widget_key, visitor: WidgetHelpers::VISITOR, path: "/v2/bill_of_lading")
+    visit widget_home_path(project.widget_key)
+    find("summary", text: "Shipping").click
     expect(page).to have_link("Downloading your bill of lading")
 
     fill_in "Ask a question", with: "how do I download the bill of lading"

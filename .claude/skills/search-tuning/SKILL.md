@@ -23,7 +23,6 @@ Search uses no AI or LLM. Everything lives in Postgres.
 - **Callers:**
   - `Widget::AnswerQuestion`, the bot, is the only caller (limit 3). It logs every question as a `search_queries` row through `SearchQueries::Record`.
   - The report's "Questions with no answer" comes from `SearchQueries::TopTermsQuery` and lists the articles worth writing next.
-- **"Suggested for this page"** isn't search. It is `Articles::SuggestedForPageQuery`, which matches `article_page_rules.like_pattern` with `"/v2/shop*"` turned into `/v2/shop%`.
 
 ## Debugging a query
 ```sh

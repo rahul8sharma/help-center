@@ -37,7 +37,7 @@ Browsers only show the widget on sites listed in the project's **Allowed origins
 
 How the loader behaves:
 - It keeps an anonymous visitor id in the host page's `localStorage` (`hc_visitor_<key>`), so a visitor's conversation follows them from page to page.
-- It sends the host page's path with each open. The widget's "Suggested for this page" list uses that path to match each article's page rules, e.g. `/v2/shop*`.
+- It sends the host page's path with each open. The widget records it on conversations and contact requests, so staff can see where the visitor was.
 - It works with Turbo and Turbolinks hosts: it re-attaches after a body swap and reloads the iframe when the page has changed.
 - On screens 480px wide or narrower the panel is full screen.
 

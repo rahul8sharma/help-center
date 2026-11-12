@@ -36,7 +36,7 @@ Follow the `change-workflow` skill for any change request. In short:
 
   Everything else is utilities in the views. The loader's inline shadow-root CSS is the one exception: it runs on host sites.
 - `app/services/` — single-purpose service objects (`ApplicationService.call`), one public method each.
-- `app/queries/` — query objects (`Articles::SearchQuery`, `Articles::SuggestedForPageQuery`, `Articles::FeedbackScoresQuery`, `SearchQueries::TopTermsQuery`).
+- `app/queries/` — query objects (`Articles::SearchQuery`, `Articles::FeedbackScoresQuery`, `SearchQueries::TopTermsQuery`).
 
 ## Conventions (same standards as the exhibitor portal)
 

@@ -8,7 +8,8 @@ RSpec.describe "Embedding the widget with the loader" do
 
   before do
     project.update!(allowed_origins: [ Capybara.current_session.server.base_url ])
-    create(:article, :published, project: project, title: "Browsing the shop", page_paths: "/projects*")
+    collection = create(:collection, project: project, name: "Ordering")
+    create(:article, :published, project: project, collection: collection, title: "Browsing the shop")
   end
 
   def embed(identity: nil)
@@ -25,12 +26,13 @@ RSpec.describe "Embedding the widget with the loader" do
 
   def widget = find("#help-center-widget").shadow_root
 
-  it "opens on the launcher, suggests articles for the host path and closes again" do
+  it "opens on the launcher, lists the collections and closes again" do
     embed
 
     widget.find(".launcher").click
     within_frame(widget.find("iframe")) do
-      expect(page).to have_text(/suggested for this page/i)
+      expect(page).to have_text(/browse articles/i)
+      find("summary", text: "Ordering").click
       expect(page).to have_link("Browsing the shop")
     end
 

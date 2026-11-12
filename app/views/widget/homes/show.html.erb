@@ -14,17 +14,6 @@
   <p><%= link_to "Continue your conversation ›", widget_conversation_path, class: "font-medium text-brand-ink hover:underline" %></p>
 <% end %>
 
-<% if @suggested.any? %>
-  <section class="rounded-xl bg-gray-50 p-4 dark:bg-gray-800">
-    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Suggested for this page</h2>
-    <ul>
-      <% @suggested.each do |article| %>
-        <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
-      <% end %>
-    </ul>
-  </section>
-<% end %>
-
 <% collections = @collections.select { |collection| @articles_by_collection.key?(collection.id) } %>
 <% if collections.any? %>
   <section class="rounded-xl bg-gray-50 px-4 pt-4 pb-2 dark:bg-gray-800">

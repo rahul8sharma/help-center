@@ -17,7 +17,7 @@ root = "document.getElementById('help-center-widget')?.shadowRoot"
 results = {}
 browser = Ferrum::Browser.new(timeout: 15, window_size: [ 1280, 900 ])
 begin
-  # The loader reports location.pathname; pretend to be on a portal shop page.
+  # The loader reports location.pathname, recorded as the conversation's page; pretend to be on a portal shop page.
   browser.go_to("http://localhost:3100/")
   browser.execute(<<~JS)
     history.replaceState(null, "", "/v2/shop");
@@ -32,7 +32,7 @@ begin
   sleep 2
   frame = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}") }
   results["iframe loaded"] = !frame.nil?
-  results["suggested for /v2/shop"] = frame&.body.to_s.include?("Suggested for this page")
+  results["collections listed"] = frame&.body.to_s.include?("Browse articles")
   frame.at_css("input[name='message[body]']").focus.type(question, :enter)
   sleep 2
   frame = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}/conversation") }

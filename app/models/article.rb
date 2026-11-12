@@ -3,7 +3,6 @@ class Article < ApplicationRecord
 
   belongs_to :project
   belongs_to :collection, optional: true
-  has_many :page_rules, class_name: "ArticlePageRule", inverse_of: :article, autosave: true, dependent: :delete_all
   has_many :feedbacks, class_name: "ArticleFeedback", dependent: :delete_all
   has_rich_text :body
 
@@ -19,15 +18,6 @@ class Article < ApplicationRecord
   validate :collection_belongs_to_project
 
   scope :ordered, -> { order(:position, :title) }
-
-  # One path pattern per line, e.g. "/v2/shop*", for the widget's "suggested for this page" list.
-  def page_paths = page_rules.reject(&:marked_for_destruction?).map(&:path_pattern).join("\n")
-
-  def page_paths=(text)
-    wanted = text.to_s.lines.map(&:strip).compact_blank.uniq
-    page_rules.each { |rule| rule.mark_for_destruction unless wanted.include?(rule.path_pattern) }
-    (wanted - page_rules.map(&:path_pattern)).each { |pattern| page_rules.build(path_pattern: pattern) }
-  end
 
   private
 
