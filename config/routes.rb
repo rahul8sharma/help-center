@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   resources :projects, param: :slug do
     scope module: :projects do
       resource :credentials, only: :update
+      resource :copy, only: :create
       resource :report, only: :show
       resources :collections, except: :show, param: :slug
       resources :conversations, only: :show

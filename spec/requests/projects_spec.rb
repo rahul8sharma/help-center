@@ -14,6 +14,9 @@ RSpec.describe "Projects" do
         expect(response).to have_http_status(:ok)
         expect(response.body.index("Analytics")).to be < response.body.index("OneView")
         expect(response.body).to include("New project", "Numbers")
+        assert_select "a[aria-label='Open OneView'][href=?]", project_path(project)
+        assert_select "a[aria-label='Edit OneView'][href=?]", edit_project_path(project)
+        assert_select "form[action=?] button[aria-label='Copy OneView']", project_copy_path(project)
       end
     end
 

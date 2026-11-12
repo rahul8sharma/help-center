@@ -4,7 +4,7 @@ A help center we own, in the style of Intercom. Staff write **articles** in Acti
 
 Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe, where visitors browse articles and ask questions. The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects, each with Open, Edit and Copy. Copy makes "<name> (copy)" with the same settings, collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
 > **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret. Keep it on your machine (or a private network) until login is added.
 

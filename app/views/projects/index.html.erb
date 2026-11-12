@@ -8,16 +8,20 @@
 <% if @projects.any? %>
   <ul class="card divide-y divide-gray-100">
     <% @projects.each do |project| %>
-      <li>
-        <%= link_to project_path(project), class: "flex items-center gap-4 px-5 py-4 hover:bg-gray-50" do %>
-          <span class="size-3 shrink-0 rounded-full" style="background: <%= project.brand_color %>"></span>
-          <span class="mr-auto min-w-0">
-            <span class="block font-medium"><%= project.name %></span>
-            <% if project.description.present? %>
-              <span class="block truncate text-sm text-gray-500"><%= project.description %></span>
-            <% end %>
-          </span>
-        <% end %>
+      <li class="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4">
+        <span class="size-3 shrink-0 rounded-full" style="background: <%= project.brand_color %>"></span>
+        <div class="mr-auto min-w-0 flex-1">
+          <%= link_to project.name, project_path(project), class: "block font-medium hover:text-indigo-600" %>
+          <% if project.description.present? %>
+            <p class="truncate text-sm text-gray-500"><%= project.description %></p>
+          <% end %>
+        </div>
+        <div class="flex items-center gap-2">
+          <%= link_to "Open", project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Open #{project.name}" } %>
+          <%= link_to "Edit", edit_project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{project.name}" } %>
+          <%= button_to "Copy", project_copy_path(project), class: "btn btn-secondary btn-sm", form: { class: "inline" },
+                aria: { label: "Copy #{project.name}" } %>
+        </div>
       </li>
     <% end %>
   </ul>
