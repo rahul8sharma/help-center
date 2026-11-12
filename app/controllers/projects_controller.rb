@@ -1,4 +1,5 @@
 class ProjectsController < ApplicationController
+  layout -> { "project" if action_name == "show" }
   before_action :set_project, only: %i[show edit update destroy]
 
   def index

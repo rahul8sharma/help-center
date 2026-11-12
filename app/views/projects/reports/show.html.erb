@@ -1,5 +1,4 @@
 <% content_for :title, "Report · #{@project.name}" %>
-<%= render "projects/tabs", project: @project %>
 
 <div class="mb-6 grid gap-6 md:grid-cols-2">
   <%= render "terms", title: "Top questions", hint: "What visitors ask the widget most.", terms: @top_terms %>

@@ -75,6 +75,7 @@ The user's decisions on 2026-11-12 replace parts of the history below:
 - **Tailwind CSS v4** (tailwindcss-rails) replaces Bootstrap and dartsass/SCSS. Its entry point is `app/assets/tailwind/application.css`, and `Procfile.dev` runs `tailwindcss:watch`.
 - **The embeddable widget is unchanged** apart from its styling.
 - **Projects have no "published" flag and no editable slug** (later on 2026-11-12). Every project's widget is live, limited by `allowed_origins`. The slug is made from the name on create and never changes. `projects.published` is gone from `create_projects`.
+- **Project pages have a left sidebar menu** (`layouts/project.html.erb`) instead of the top tabs; `projects/_tabs` is gone.
 
 Mentions of admin, login, users, the public site, the demo, Bootstrap or SCSS further down this file are historical.
 
