@@ -5,6 +5,9 @@ class Project < ApplicationRecord
   # The widget's tabs, in the order it shows them, with their labels.
   WIDGET_TABS = { "home" => "Home", "ask" => "Ask AI", "articles" => "Articles", "support" => "Support" }.freeze
   ORIGIN = %r{\Ahttps?://[a-z0-9.-]+(:\d+)?\z}
+  API_KEY_PREFIX = "hc_sk_"
+  # The keys staff can regenerate on the Settings page, one at a time.
+  CREDENTIALS = %w[widget_key identity_secret api_key].freeze
 
   has_many :collections, dependent: :destroy
   has_many :articles, dependent: :destroy
@@ -17,6 +20,8 @@ class Project < ApplicationRecord
 
   has_secure_token :widget_key, length: 32
   encrypts :identity_secret
+  # Deterministic, so a REST API request can be matched to its project by key.
+  encrypts :api_key, deterministic: true
 
   slug_from :name
   normalizes :allowed_origins, with: ->(origins) { Array(origins).map { |o| o.to_s.strip.downcase.chomp("/") }.compact_blank.uniq }
@@ -25,9 +30,11 @@ class Project < ApplicationRecord
   normalizes :support_email, with: ->(email) { email.strip.downcase.presence }
 
   before_validation { self.identity_secret ||= self.class.generate_identity_secret }
+  before_validation { self.api_key ||= self.class.generate_api_key }
 
   validates :name, presence: true
   validates :slug, uniqueness: true
+  validates :api_key, uniqueness: true
   validates :brand_color, format: { with: HEX_COLOR, message: "must be a hex colour like #2563eb" }
   validates :widget_tabs, presence: { message: "must include at least one tab" }
   validates :support_email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_nil: true
@@ -37,6 +44,34 @@ class Project < ApplicationRecord
   scope :alphabetical, -> { order(:name) }
 
   def self.generate_identity_secret = SecureRandom.hex(32)
+
+  def self.generate_api_key = "#{API_KEY_PREFIX}#{SecureRandom.base58(40)}"
+
+  # The project a REST API key belongs to, or nil.
+  def self.find_by_api_key(key)
+    key = key.to_s
+    find_by(api_key: key) if key.start_with?(API_KEY_PREFIX)
+  end
+
+  # The project's public ID: its slug, which never changes. Used by the REST API and shown in Settings.
+  def public_id = slug
+
+  # Replaces one credential (CREDENTIALS) with a new random value and saves it.
+  def regenerate_credential!(credential)
+    case credential.to_s
+    when "widget_key" then regenerate_widget_key
+    when "identity_secret" then update!(identity_secret: self.class.generate_identity_secret)
+    when "api_key" then update!(api_key: self.class.generate_api_key, api_key_last_used_at: nil)
+    else raise ArgumentError, "unknown credential #{credential.inspect}"
+    end
+  end
+
+  # Notes a REST API call, at most once a minute so busy integrations don't write on every request.
+  def record_api_use!(now = Time.current)
+    return if api_key_last_used_at&.after?(now - 1.minute)
+
+    update_column(:api_key_last_used_at, now)
+  end
 
   def widget_tab?(tab) = widget_tabs.include?(tab)
 

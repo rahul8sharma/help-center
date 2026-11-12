@@ -1,0 +1,20 @@
+<%# locals: (name:, snippets:, label:) %>
+<%# One code sample in several languages: tabs are radios (the .code-tabs CSS shows the matching panel), each panel has a Copy button. %>
+<div class="code-tabs overflow-hidden rounded-xl bg-gray-950 shadow-sm ring-1 ring-gray-900/10">
+  <div class="flex gap-1 overflow-x-auto border-b border-white/10 px-2" role="radiogroup" aria-label="<%= label %>">
+    <% snippets.each_key.with_index do |language, index| %>
+      <label class="code-tab shrink-0 cursor-pointer px-3 py-2.5 text-xs font-medium text-gray-400 hover:text-gray-200 has-checked:text-white has-checked:shadow-[inset_0_-2px_0_white] has-focus-visible:outline-2 has-focus-visible:outline-indigo-400">
+        <input type="radio" name="<%= name %>" value="<%= language %>" class="sr-only" <%= "checked" if index.zero? %>> <%= language %>
+      </label>
+    <% end %>
+  </div>
+  <div>
+    <% snippets.each do |language, code| %>
+      <div class="code-panel relative" data-controller="clipboard">
+        <button type="button" data-action="clipboard#copy" aria-label="Copy the <%= language %> code"
+                class="absolute top-2.5 right-2.5 cursor-pointer rounded-md bg-white/10 px-2 py-1 text-xs font-medium text-gray-200 hover:bg-white/20">Copy</button>
+        <pre class="overflow-x-auto p-4 pr-20 text-[13px] leading-relaxed text-gray-100"><code data-clipboard-target="source"><%= code %></code></pre>
+      </div>
+    <% end %>
+  </div>
+</div>

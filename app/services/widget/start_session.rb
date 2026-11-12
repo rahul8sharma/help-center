@@ -9,18 +9,17 @@ module Widget
     end
 
     def call
-      WidgetSession.new(
-        project_id: @project.id,
-        visitor_token: visitor_token,
-        user_id: @params[:user_id].to_s.first(255),
-        name: @params[:name].to_s.first(120),
-        email: @params[:email].to_s.first(255),
-        verified: @verifier.call(project: @project, user_id: @params[:user_id], user_hash: @params[:user_hash], roles: roles),
-        roles: roles
-      )
+      verified = @verifier.call(project: @project, user_id: @params[:user_id], user_hash: @params[:user_hash], roles: roles)
+      # With Settings > "Require verified identity" on, an unverified visitor is anonymous: their claims are dropped.
+      identity = verified || !@project.require_verified_identity? ? identity_params : {}
+      WidgetSession.new(project_id: @project.id, visitor_token: visitor_token, verified: verified, roles: roles, **identity)
     end
 
     private
+
+    def identity_params
+      { user_id: @params[:user_id].to_s.first(255), name: @params[:name].to_s.first(120), email: @params[:email].to_s.first(255) }
+    end
 
     # The "roles" param is a comma-separated list of role keys.
     def roles = VerifyIdentity.normalize_roles(@params[:roles].to_s.first(1_000).split(",")).first(20)

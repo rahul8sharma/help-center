@@ -200,11 +200,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131400) do
     t.string "support_email"
     t.string "widget_key", null: false
     t.string "identity_secret", null: false
+    t.string "api_key", null: false
+    t.datetime "api_key_last_used_at"
+    t.boolean "require_verified_identity", default: false, null: false
     t.string "allowed_origins", default: [], null: false, array: true
     t.boolean "enabled", default: true, null: false
     t.string "widget_tabs", default: ["home", "ask", "articles", "support"], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["api_key"], name: "index_projects_on_api_key", unique: true
     t.index ["slug"], name: "index_projects_on_slug", unique: true
     t.index ["widget_key"], name: "index_projects_on_widget_key", unique: true
     t.check_constraint "cardinality(widget_tabs) > 0 AND widget_tabs <@ ARRAY['home'::character varying, 'ask'::character varying, 'articles'::character varying, 'support'::character varying]", name: "projects_widget_tabs_check"

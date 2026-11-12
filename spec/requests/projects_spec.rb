@@ -56,22 +56,23 @@ RSpec.describe "Projects" do
   end
 
   describe "GET /projects/:slug" do
-    it "shows details, the embed snippet, the identity secret and the rotate button" do
+    it "shows details and links to Integration and Settings, without any key or secret", :aggregate_failures do
       create(:article, project: project)
       get project_path(project)
 
-      aggregate_failures do
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include(project.widget_key, "/widget/v1/loader.js", project.identity_secret)
-        expect(response.body).to include("Rotate widget key and secret", "1 draft", "https://portal.example.com")
-      end
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("1 draft", "Connect your site")
+      assert_select "a[href=?]", project_integration_path(project), text: "Integration guide"
+      assert_select "a[href=?]", project_settings_path(project), text: "Keys and settings"
+      expect(response.body).not_to include(project.widget_key, project.identity_secret, project.api_key, "/widget/v1/loader.js")
+      expect(response.body).not_to include("No allowed websites yet")
     end
 
     it "explains what is missing on an unconfigured project" do
       bare = create(:project, support_email: nil, allowed_origins: [], description: "About it")
       get project_path(bare)
 
-      expect(response.body).to include("contact requests are saved but not emailed", "browsers will refuse to show the widget", "About it")
+      expect(response.body).to include("contact requests are saved but not emailed", "No allowed websites yet: browsers will refuse to show the widget", "About it")
     end
 
     it "is a 404 for an unknown project" do

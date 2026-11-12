@@ -1,0 +1,67 @@
+<% content_for :title, "Settings · #{@project.name}" %>
+
+<div class="space-y-6">
+  <section class="card" aria-labelledby="keys_title">
+    <div class="border-b border-gray-100 px-6 py-4">
+      <h2 id="keys_title" class="text-base font-semibold">Keys and IDs</h2>
+      <p class="text-sm text-gray-500">
+        What your sites and servers use to talk to <%= @project.name %>. See <%= link_to "Integration", project_integration_path(@project), class: "text-indigo-600 hover:underline" %> for where each one goes.
+      </p>
+    </div>
+    <div class="divide-y divide-gray-100">
+      <%= render "key", project: @project, name: "Project ID", value: @project.public_id,
+            description: "Names this project in the REST API's responses. It never changes." %>
+      <%= render "key", project: @project, name: "Widget key", value: @project.widget_key, credential: "widget_key",
+            description: "Goes in the widget's <script> tag (data-key). Safe in web pages.",
+            confirm: "Regenerate the widget key? The widget stops loading on every site until its snippet has the new key." %>
+      <%= render "key", project: @project, name: "Identity secret", value: @project.identity_secret, secret: true, credential: "identity_secret",
+            description: "Signs userHash on your server, so the widget can trust who a visitor is and their roles. Never put it in browser code.",
+            confirm: "Regenerate the identity secret? Visitors show as unverified, and lose role-only articles and popups, until every server signs with the new secret." %>
+      <%= render "key", project: @project, name: "API key", value: @project.api_key, secret: true, credential: "api_key",
+            description: "Authenticates your server's calls to the REST API (Authorization: Bearer). Never put it in browser code.",
+            confirm: "Regenerate the API key? The current key stops working at once.",
+            note: @project.api_key_last_used_at ? "Last used #{time_ago_in_words(@project.api_key_last_used_at)} ago." : "Not used yet." %>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="security_title">
+    <div class="border-b border-gray-100 px-6 py-4">
+      <h2 id="security_title" class="text-base font-semibold">Security</h2>
+    </div>
+    <%= form_with model: @project, url: project_settings_path(@project), method: :patch, class: "space-y-5 px-6 py-5" do |form| %>
+      <div>
+        <%= form.label :require_verified_identity, class: "flex items-center gap-2 text-sm font-medium" do %>
+          <%= form.check_box :require_verified_identity, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Require verified identity
+        <% end %>
+        <p class="hint ml-6">
+          When on, the widget ignores a name, email and user ID that come without a valid userHash, and treats that visitor as anonymous.
+          Turn it on once every page that calls identify also sends userHash.
+        </p>
+      </div>
+      <%= form.submit "Save security settings", class: "btn btn-primary" %>
+    <% end %>
+    <div class="border-t border-gray-100 px-6 py-5 text-sm">
+      <p class="font-medium">Allowed websites</p>
+      <p class="hint mb-2">Browsers only show the widget and popups on these sites.</p>
+      <% if @project.allowed_origins.any? %>
+        <ul class="flex flex-wrap gap-1.5">
+          <% @project.allowed_origins.each do |origin| %><li class="chip bg-gray-50 font-mono font-normal text-gray-700 ring-gray-500/15"><%= origin %></li><% end %>
+        </ul>
+      <% else %>
+        <p class="text-red-700">None yet: browsers refuse to show the widget on any site.</p>
+      <% end %>
+      <%= link_to "Edit allowed websites", edit_project_path(@project), class: "mt-3 inline-block text-indigo-600 hover:underline" %>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="status_title">
+    <div class="flex flex-wrap items-center gap-4 px-6 py-5">
+      <div class="mr-auto">
+        <h2 id="status_title" class="flex items-center gap-2 text-base font-semibold">Project status <%= render "projects/status", project: @project %></h2>
+        <p class="text-sm text-gray-500">A disabled project's widget tells visitors help isn't available and shows no popups. The REST API keeps working.</p>
+      </div>
+      <%= link_to "Edit project details", edit_project_path(@project), class: "btn btn-secondary btn-sm" %>
+      <%= render "projects/enablement_button", project: @project %>
+    </div>
+  </section>
+</div>

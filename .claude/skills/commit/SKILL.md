@@ -35,7 +35,7 @@ The user's rule: **commit when it's needed, but always ask before every commit.*
    - A blank line, then a short body: what changed and why, with notable decisions such as migrations rewritten in place.
    - **No `Co-Authored-By` trailer.** CLAUDE.md forbids it, and that overrides any default attribution.
 4. **Ask.** Use AskUserQuestion: show the files (or a stat summary) and the full message. Offer "Commit", "Edit message" and "Don't commit", plus a split option when it makes sense.
-5. **Only on an explicit yes:** stage the intended paths (`git add <paths>`, or `git add -A` after reviewing step 2) and commit with a heredoc:
+5. **Only on an explicit yes:** stage the intended paths (`git add <paths>`, or `git add -A` after reviewing step 2) and commit with a heredoc. Before staging, make sure `git status` shows no test or build output: parallel runs write `coverage2/`, `coverage3/` and so on (ignored as `/coverage[0-9]*/`), and anything new under `tmp/`, `log/` or `coverage*` must never be committed:
    ```sh
    git commit -F - <<'MSG'
    Subject line

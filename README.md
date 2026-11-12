@@ -27,7 +27,7 @@ Styling is Tailwind CSS v4, via `tailwindcss-rails` (standalone CLI, no Node). T
 
 ## Embedding the widget
 
-Each project's page shows its snippet. Add it to every page that should show the widget:
+A project's **Integration** page has this snippet filled in (plus React, Next.js, Vue, Angular and Rails versions). Add it to every page that should show the widget:
 
 ```html
 <script src="https://HELP_CENTER_HOST/widget/v1/loader.js" data-key="WIDGET_KEY" data-color="#0f766e" async></script>
@@ -78,7 +78,7 @@ userHash = HMAC-SHA256(identity_secret, user_id + "|" + roles)   # roles: keys t
 
 Without roles, the hash stays `HMAC-SHA256(identity_secret, user_id)`. User ids may not contain `|`, and role keys are lowercase letters, numbers, `-` and `_`; anything else never verifies or is dropped. Roles count only when the hash verifies, so an anonymous or unverified visitor sees only the articles for everyone, in the bot's answers, the Articles tab and article pages alike. The seeded OneView project has the exhibitor portal's twelve user roles (keys as in its `User::ROLES`), and every seeded article is shown to Admin and Super Admin plus a random one to four of the others (the same ones on every run of `db:seed`).
 
-The identity secret is on the project's page, under "Identity secret". A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
+The identity secret is on the project's **Settings** page; the Integration page has the signing code in Ruby, Node.js, Python, PHP, Java, C# and Go. With **Require verified identity** on (Settings), a visitor whose hash doesn't verify is treated as anonymous: their name, email and user ID are dropped. A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
 
 Other commands: `HelpCenter("open")` and `HelpCenter("close")`.
 
@@ -99,6 +99,35 @@ The seeded OneView project allows `http://localhost:3100` and `http://localhost:
 - **The widget on its own:** open `http://localhost:3100/widget/WIDGET_KEY?path=/v2/shop`. `db:seed` prints the key.
 - **The full embed path** (a host page, then `loader.js`, then the iframe): run `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It also runs as `spec/system/widget_embed_spec.rb`.
 - **In the exhibitor portal:** the portal renders the snippet on every V2 page and the profile page. For now the help center URL, widget key and identity secret are hardcoded in its `HelpCenterHelper`. Update them there if you reseed this app or rotate the key. Conversations from signed-in portal users show as **Verified**.
+
+## Keys and settings
+
+Each project's **Settings** page lists, each with Copy and (except the Project ID) its own Regenerate:
+
+| Key | Public? | Used for |
+|---|---|---|
+| Project ID | yes | The project's slug; names it in API responses. Never changes. |
+| Widget key | yes | `data-key` on the loader `<script>`. |
+| Identity secret | **secret** | Signing `userHash` on your server. |
+| API key (`hc_sk_…`) | **secret** | `Authorization: Bearer` for the REST API. Settings shows when it was last used. |
+
+Regenerating a key stops the old one at once: update the snippet (widget key) or your servers (identity secret, API key).
+
+## REST API
+
+For your servers, never browsers. Base URL `https://HELP_CENTER_HOST/api/v1`, with `Authorization: Bearer <API key>` on every request; JSON in and out; 300 requests a minute. Responses are `{ "data": … }` (lists add `"meta": { page, per_page, total_pages, total_count }`), errors `{ "error": { "status", "message", "details" } }`. It keeps working while the project is disabled.
+
+| Endpoint | |
+|---|---|
+| `GET /project` | The project the key belongs to |
+| `GET /collections` | Collections with their published article counts |
+| `GET /articles` | Paged; `status` (default `published`, or `draft`, `archived`, `all`), `collection`, `roles`, `page`, `per_page` (≤ 100) |
+| `GET /articles/:id` | One article with `body_html` and `body_text` |
+| `GET /articles/search?q=` | The bot's search; `roles` adds role-only articles |
+| `POST /contact_requests` | `{ "contact_request": { name, email, message, page_url } }`, emailed like the widget's form |
+| `GET/POST /popups`, `GET/PATCH/DELETE /popups/:id` | `{ "popup": { title, body, footer_text, link_url, link_label, audience, roles, frequency, max_views, starts_at, ends_at, active } }` |
+
+The Integration page has examples in curl, JavaScript, Python, Ruby, PHP, Java, C# and Go.
 
 ## How search works
 
@@ -126,7 +155,7 @@ Conventions are in `CLAUDE.md`.
 
 ### Claude Code tooling
 
-`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-resource`, `/widget-work`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
+`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-resource`, `/widget-work`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`, `/rest-api`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
 
 There are also hooks: one runs rubocop on edited Ruby files, and another flags code changes made without a matching docs update.
 

@@ -19,13 +19,15 @@ RSpec.describe "Project sidebar" do
     "the new popup form" => [ -> { new_project_popup_path(project) }, "Popups", nil ],
     "the role list" => [ -> { project_roles_path(project) }, "Roles", nil ],
     "the report" => [ -> { project_report_path(project) }, "Report", nil ],
-    "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report", nil ]
+    "a conversation" => [ -> { project_conversation_path(project, conversation) }, "Report", nil ],
+    "the integration guide" => [ -> { project_integration_path(project) }, "Integration", nil ],
+    "the settings" => [ -> { project_settings_path(project) }, "Settings", nil ]
   }.each do |page, (path, current_item, current_tab)|
     it "marks #{current_item} as the current item on #{page}", :aggregate_failures do
       get instance_exec(&path)
 
       assert_select "aside h1", text: "OneView"
-      assert_select "nav[aria-label=Project] a", count: 5
+      assert_select "nav[aria-label=Project] a", count: 7
       assert_select "nav[aria-label=Project] a[aria-current=page]", count: 1, text: current_item
     end
 
@@ -49,7 +51,7 @@ RSpec.describe "Project sidebar" do
     get project_path(project)
 
     expect(css_select("nav[aria-label=Project] a").map { |link| link.text.squish })
-      .to eq(%w[Overview Articles Popups Roles Report])
+      .to eq(%w[Overview Articles Popups Roles Report Integration Settings])
   end
 
   it "is not on the project list or the project edit form", :aggregate_failures do

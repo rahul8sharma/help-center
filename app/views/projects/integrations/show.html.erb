@@ -1,0 +1,111 @@
+<% content_for :title, "Integration · #{@project.name}" %>
+<% step = "grid size-7 shrink-0 place-items-center rounded-full bg-indigo-600 text-sm font-semibold text-white" %>
+
+<div class="space-y-8">
+  <section class="card p-6" aria-labelledby="keys_title">
+    <h2 id="keys_title" class="text-base font-semibold">Connect <%= @project.name %> to your site</h2>
+    <p class="mt-1 text-sm text-gray-500">
+      Add the chat widget to your site, tell it who your signed-in users are, and call the REST API from your servers.
+      The code below already has this project's details. Copy the keys from <%= link_to "Settings", project_settings_path(@project), class: "text-indigo-600 hover:underline" %>.
+    </p>
+    <div class="mt-5 overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-left text-xs font-semibold tracking-wide text-gray-500 uppercase">
+          <tr><th class="py-2 pr-4">Key</th><th class="py-2 pr-4">What it's for</th><th class="py-2 pr-4">Where it goes</th><th class="py-2">Keep it</th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100 align-top">
+          <tr>
+            <td class="py-3 pr-4 font-medium">Project ID<br><code class="text-xs font-normal text-gray-500"><%= @project.public_id %></code></td>
+            <td class="py-3 pr-4 text-gray-600">Names this project in the API's responses.</td>
+            <td class="py-3 pr-4 text-gray-600">Your records, if you work with several projects.</td>
+            <td class="py-3"><span class="chip bg-gray-50 text-gray-600 ring-gray-500/15">Public</span></td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-4 font-medium">Widget key<br><code class="text-xs font-normal text-gray-500"><%= @project.widget_key.first(8) %>…</code></td>
+            <td class="py-3 pr-4 text-gray-600">Loads this project's widget.</td>
+            <td class="py-3 pr-4 text-gray-600">The <code>&lt;script&gt;</code> tag on your pages (<code>data-key</code>).</td>
+            <td class="py-3"><span class="chip bg-gray-50 text-gray-600 ring-gray-500/15">Public</span></td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-4 font-medium">Identity secret</td>
+            <td class="py-3 pr-4 text-gray-600">Signs <code>userHash</code>, so the widget can trust a user's ID and roles.</td>
+            <td class="py-3 pr-4 text-gray-600">Your server only, e.g. <code>HELP_CENTER_IDENTITY_SECRET</code>.</td>
+            <td class="py-3"><span class="chip bg-amber-50 text-amber-700 ring-amber-600/20">Secret</span></td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-4 font-medium">API key</td>
+            <td class="py-3 pr-4 text-gray-600">Authenticates calls to the REST API.</td>
+            <td class="py-3 pr-4 text-gray-600">Your server only, e.g. <code>HELP_CENTER_API_KEY</code>.</td>
+            <td class="py-3"><span class="chip bg-amber-50 text-amber-700 ring-amber-600/20">Secret</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="install_title">
+    <h2 id="install_title" class="flex items-center gap-3 text-base font-semibold"><span class="<%= step %>">1</span> Install the widget</h2>
+    <p class="text-sm text-gray-600">
+      Add the loader to every page that should show the chat launcher and popups. It loads asynchronously and follows Turbo and Turbolinks page changes.
+      <% if @project.allowed_origins.any? %>
+        It works on <%= @project.allowed_origins.to_sentence %>.
+      <% else %>
+        <strong class="text-red-700">Add your site to Allowed websites first:</strong> until then browsers refuse to show the widget.
+      <% end %>
+    </p>
+    <%= render "code_tabs", name: "install", label: "Install the widget", snippets: @guide.install %>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="identify_title">
+    <h2 id="identify_title" class="flex items-center gap-3 text-base font-semibold"><span class="<%= step %>">2</span> Identify signed-in users</h2>
+    <p class="text-sm text-gray-600">
+      Call <code>identify</code> before the loader, so conversations show who the visitor is and role-only articles and popups reach the right people.
+      Role keys come from the <%= link_to "Roles", project_roles_path(@project), class: "text-indigo-600 hover:underline" %> tab<% if @project.roles.any? %> (<%= safe_join(@project.roles.ordered.limit(4).map { |role| tag.code(role.key) }, ", ") %><%= ", …" if @project.roles.count > 4 %>)<% end %>.
+    </p>
+    <%= render "code_tabs", name: "identify", label: "Identify users", snippets: { "HTML" => @guide.identify } %>
+    <p class="text-sm text-gray-600">
+      Compute <code>userHash</code> on your server, never in the browser: an HMAC-SHA256 of the user ID, or of
+      <code>"&lt;user ID&gt;|&lt;role keys&gt;"</code> with the keys lowercased, de-duplicated, sorted and joined with commas, using the identity secret.
+      Without a valid hash the visitor gets no roles<%= @project.require_verified_identity? ? " and is treated as anonymous" : ", and their name and email are marked unverified" %>.
+    </p>
+    <%= render "code_tabs", name: "user_hash", label: "Compute userHash", snippets: @guide.user_hash %>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="commands_title">
+    <h2 id="commands_title" class="flex items-center gap-3 text-base font-semibold"><span class="<%= step %>">3</span> Control the widget (optional)</h2>
+    <div class="card divide-y divide-gray-100 text-sm">
+      <p class="px-5 py-3"><code class="font-semibold">HelpCenter("open")</code> <span class="text-gray-600">opens the messenger, for a "Help" link of your own.</span></p>
+      <p class="px-5 py-3"><code class="font-semibold">HelpCenter("close")</code> <span class="text-gray-600">closes it.</span></p>
+      <p class="px-5 py-3"><code class="font-semibold">HelpCenter("identify", {…})</code> <span class="text-gray-600">changes who the visitor is, e.g. after they sign in.</span></p>
+      <p class="px-5 py-3"><span class="font-semibold">Popups</span> <span class="text-gray-600">need no code: the loader checks for one on every page view. Write them in the <%= link_to "Popups", project_popups_path(@project), class: "text-indigo-600 hover:underline" %> tab.</span></p>
+    </div>
+  </section>
+
+  <section class="space-y-3" aria-labelledby="api_title">
+    <h2 id="api_title" class="flex items-center gap-3 text-base font-semibold"><span class="<%= step %>">4</span> Use the REST API (optional)</h2>
+    <p class="text-sm text-gray-600">
+      Read articles and collections, search like the bot, send contact requests and manage popups from your servers.
+      Every request sends the API key as <code>Authorization: Bearer &lt;API key&gt;</code> to <code><%= request.base_url %>/api/v1</code>.
+      Responses are JSON: <code>{ "data": … }</code>, with <code>meta</code> for paged lists, or <code>{ "error": { "status", "message" } }</code>.
+      The limit is 300 requests a minute.
+    </p>
+    <%= render "code_tabs", name: "api", label: "Call the REST API", snippets: @guide.api %>
+
+    <h3 class="pt-2 text-sm font-semibold">Endpoints</h3>
+    <div class="card divide-y divide-gray-100">
+      <% @guide.endpoints.each do |endpoint| %>
+        <details class="group">
+          <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 text-sm [&::-webkit-details-marker]:hidden">
+            <span class="w-16 shrink-0 font-mono text-xs font-semibold <%= { "GET" => "text-emerald-700", "POST" => "text-indigo-700", "PATCH" => "text-amber-700", "DELETE" => "text-red-700" }.fetch(endpoint.verb) %>"><%= endpoint.verb %></span>
+            <code class="font-medium"><%= endpoint.path %></code>
+            <span class="ml-auto text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
+          </summary>
+          <div class="space-y-2 px-5 pb-4">
+            <p class="text-sm text-gray-600"><%= endpoint.summary %></p>
+            <%= render "code_tabs", name: "endpoint_#{endpoint.verb}_#{endpoint.path.parameterize}", label: "#{endpoint.verb} #{endpoint.path}", snippets: { "curl" => endpoint.curl } %>
+          </div>
+        </details>
+      <% end %>
+    </div>
+  </section>
+</div>

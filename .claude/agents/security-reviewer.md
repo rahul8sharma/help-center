@@ -14,7 +14,8 @@ You review security in /Users/rahulsharma/saksoft/help-center. You do not edit f
 - **Identity spoofing.**
   - `identity_verified` may be true only when `HMAC-SHA256(identity_secret, user_id)` matches, compared with `secure_compare`.
   - Unverified claims must never inherit an earlier verification.
-  - `identity_secret` is encrypted (Active Record encryption). It's shown on the project page, which anyone who can reach the staff area can open, because there's no login yet.
+  - `identity_secret` and `api_key` are encrypted (Active Record encryption; `api_key` deterministically, for lookup). Both are shown on the Settings page, which anyone who can reach the staff area can open, because there's no login yet.
+  - With `require_verified_identity`, `Widget::StartSession` must drop unverified name, email and user ID.
 - **Role spoofing.**
   - A visitor's roles count only when `userHash` covers them (`"<user id>|<sorted roles>"`) and verifies. Unverified or anonymous visitors get no roles.
   - Every widget path that shows articles (list, page, feedback, bot answers) must filter with `Article.visible_to`. Check new ones.
@@ -34,6 +35,7 @@ You review security in /Users/rahulsharma/saksoft/help-center. You do not edit f
   - Recommend login before the app is deployed.
   - Nested resources must stay scoped to their project.
 - **Popups and postMessage.** `loader.js` must accept `hc:popup` messages only when `event.source` is its popup iframe and `event.origin` is the help center's, and must never insert popup content into the host DOM (the Action Text body renders inside the iframe). `widget_popup.js` posts to `*`, so its messages may carry nothing but an action, a height and the title. The popup link is staff-entered: it must be http(s) only (`Popup` validates the format) and open with `rel="noopener noreferrer"`. Popups for some roles must go through `visible_to` with verified roles only.
+- **REST API** (`app/controllers/api/v1/`). Every action must run `authenticate` (Bearer key via `Project.find_by_api_key`) and look records up through `@project`, so another project's records are 404. It must never set cookies or accept a key in the query string. Check strong params (`params.expect`), that role keys resolve only within the project, and that errors don't leak internals. Code samples on the Integration page must never contain a secret, only environment variable names.
 - **Abuse.** Check `rate_limit` on widget messages, contact requests, feedback and the popup page (120/min: it records a view on every host page view), plus input length caps (question 1,000, message 5,000, page path 2,000).
 - **Mass assignment and secrets.**
   - `params.expect` with explicit attribute lists.

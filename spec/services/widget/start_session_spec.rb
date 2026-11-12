@@ -83,6 +83,39 @@ RSpec.describe Widget::StartSession do
     end
   end
 
+  describe "with verified identity required" do
+    let(:project) { create(:project, require_verified_identity: true) }
+    let(:params) { { visitor:, user_id: "42", name: "Ada", email: "ada@example.com", user_hash: "abc", roles: "exhibitor" } }
+
+    it "keeps a verified visitor's identity and roles" do
+      allow(verifier).to receive(:call).and_return(true)
+
+      expect(start(params)).to have_attributes(user_id: "42", name: "Ada", email: "ada@example.com", verified?: true, roles: [ "exhibitor" ])
+    end
+
+    it "makes an unverified visitor anonymous", :aggregate_failures do
+      session = start(params)
+
+      expect(session).to have_attributes(visitor_token: visitor, user_id: nil, name: nil, email: nil, verified?: false, roles: [])
+      expect(verifier).to have_received(:call).with(project:, user_id: "42", user_hash: "abc", roles: [ "exhibitor" ])
+    end
+
+    it "uses the real verifier", :aggregate_failures do
+      user_hash = Widget::VerifyIdentity.user_hash(project:, user_id: "42")
+      verified = described_class.call(project:, params: { visitor:, user_id: "42", name: "Ada", user_hash: })
+      forged = described_class.call(project:, params: { visitor:, user_id: "43", name: "Eve", user_hash: })
+
+      expect(verified).to have_attributes(user_id: "42", name: "Ada", verified?: true)
+      expect(forged).to have_attributes(user_id: nil, name: nil, verified?: false)
+    end
+  end
+
+  it "keeps an unverified visitor's claims when verified identity isn't required" do
+    session = start({ visitor:, user_id: "42", name: "Ada", email: "ada@example.com", user_hash: "abc" })
+
+    expect(session).to have_attributes(user_id: "42", name: "Ada", email: "ada@example.com", verified?: false)
+  end
+
   it "verifies identity with the real verifier" do
     user_hash = OpenSSL::HMAC.hexdigest("SHA256", project.identity_secret, "42")
 

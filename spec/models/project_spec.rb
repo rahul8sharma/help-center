@@ -136,6 +136,149 @@ RSpec.describe Project do
     end
   end
 
+  describe "API key" do
+    it "is generated when blank" do
+      project.validate
+      expect(project.api_key).to match(/\Ahc_sk_[1-9A-HJ-NP-Za-km-z]{40}\z/)
+    end
+
+    it "keeps a key that was given" do
+      project.api_key = "hc_sk_kept"
+      project.validate
+      expect(project.api_key).to eq("hc_sk_kept")
+    end
+
+    it "is encrypted deterministically at rest", :aggregate_failures do
+      project.save!
+      expect(described_class.encrypted_attributes).to include(:api_key)
+      expect(described_class.type_for_attribute(:api_key)).to be_deterministic
+      expect(project.ciphertext_for(:api_key)).not_to eq(project.api_key)
+      expect(project.reload.api_key).to start_with("hc_sk_")
+    end
+
+    it "must be unique", :aggregate_failures do
+      taken = create(:project)
+      project.api_key = taken.api_key
+      expect(project).not_to be_valid
+      expect(project.errors[:api_key]).to include("has already been taken")
+    end
+
+    it "is unique in the database too" do
+      taken = create(:project)
+      other = create(:project)
+      expect { other.update_column(:api_key, taken.api_key) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "has not been used when the project is new", :aggregate_failures do
+      expect(project.api_key_last_used_at).to be_nil
+      expect(project).not_to be_require_verified_identity
+    end
+  end
+
+  describe ".generate_api_key" do
+    it "returns a fresh prefixed base58 key each time", :aggregate_failures do
+      key = described_class.generate_api_key
+      expect(key).to match(/\Ahc_sk_[1-9A-HJ-NP-Za-km-z]{40}\z/)
+      expect(described_class.generate_api_key).not_to eq(key)
+    end
+  end
+
+  describe ".find_by_api_key" do
+    let!(:saved) { create(:project) }
+
+    it "finds the project the key belongs to" do
+      expect(described_class.find_by_api_key(saved.api_key)).to eq(saved)
+    end
+
+    it "is nil for an unknown key with the prefix" do
+      expect(described_class.find_by_api_key("hc_sk_#{"x" * 40}")).to be_nil
+    end
+
+    it "is nil, without a query, for a key without the prefix", :aggregate_failures do
+      queries = []
+      callback = ->(*, payload) { queries << payload[:sql] unless payload[:name] == "SCHEMA" }
+      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+        expect(described_class.find_by_api_key(saved.api_key.delete_prefix("hc_sk_"))).to be_nil
+        expect(described_class.find_by_api_key(saved.widget_key)).to be_nil
+      end
+      expect(queries).to be_empty
+    end
+
+    it "is nil for a nil or empty key", :aggregate_failures do
+      expect(described_class.find_by_api_key(nil)).to be_nil
+      expect(described_class.find_by_api_key("")).to be_nil
+    end
+  end
+
+  describe "#public_id" do
+    it "is the slug" do
+      expect(create(:project, name: "One View").public_id).to eq("one-view")
+    end
+  end
+
+  describe "#regenerate_credential!" do
+    let(:saved) { create(:project, api_key_last_used_at: 1.day.ago) }
+    let!(:before) { saved.slice(:widget_key, :identity_secret, :api_key, :api_key_last_used_at) }
+
+    it "replaces the widget key only", :aggregate_failures do
+      saved.regenerate_credential!("widget_key")
+      saved.reload
+      expect(saved.widget_key).to match(/\A\w{32}\z/)
+      expect(saved.widget_key).not_to eq(before["widget_key"])
+      expect(saved.slice(:identity_secret, :api_key, :api_key_last_used_at)).to eq(before.except("widget_key"))
+    end
+
+    it "replaces the identity secret only", :aggregate_failures do
+      saved.regenerate_credential!(:identity_secret)
+      saved.reload
+      expect(saved.identity_secret).to match(/\A\h{64}\z/)
+      expect(saved.identity_secret).not_to eq(before["identity_secret"])
+      expect(saved.slice(:widget_key, :api_key, :api_key_last_used_at)).to eq(before.except("identity_secret"))
+    end
+
+    it "replaces the API key and forgets when the old one was used", :aggregate_failures do
+      saved.regenerate_credential!("api_key")
+      saved.reload
+      expect(saved.api_key).to start_with("hc_sk_")
+      expect(saved.api_key).not_to eq(before["api_key"])
+      expect(saved.api_key_last_used_at).to be_nil
+      expect(saved.slice(:widget_key, :identity_secret)).to eq(before.slice("widget_key", "identity_secret"))
+    end
+
+    it "refuses anything else", :aggregate_failures do
+      expect { saved.regenerate_credential!("slug") }.to raise_error(ArgumentError, 'unknown credential "slug"')
+      expect { saved.regenerate_credential!(nil) }.to raise_error(ArgumentError, "unknown credential nil")
+      expect(saved.reload.slice(*before.keys)).to eq(before)
+    end
+  end
+
+  describe "#record_api_use!" do
+    let(:saved) { create(:project) }
+    let(:now) { Time.zone.local(2026, 11, 12, 10, 0, 0) }
+
+    it "notes the first use" do
+      saved.record_api_use!(now)
+      expect(saved.reload.api_key_last_used_at).to eq(now)
+    end
+
+    it "defaults to the current time" do
+      travel_to(now) { saved.record_api_use! }
+      expect(saved.reload.api_key_last_used_at).to eq(now)
+    end
+
+    it "doesn't write again within a minute", :aggregate_failures do
+      saved.update_column(:api_key_last_used_at, now - 59.seconds)
+      expect(saved.record_api_use!(now)).to be_nil
+      expect(saved.reload.api_key_last_used_at).to eq(now - 59.seconds)
+    end
+
+    it "writes again once a minute has passed, without touching updated_at", :aggregate_failures do
+      saved.update_column(:api_key_last_used_at, now - 1.minute)
+      expect { saved.record_api_use!(now) }.not_to(change { saved.reload.updated_at })
+      expect(saved.reload.api_key_last_used_at).to eq(now)
+    end
+  end
+
   it "generates a 32-character widget key on create" do
     project.save!
     expect(project.widget_key.length).to eq(32)

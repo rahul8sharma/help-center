@@ -1,0 +1,37 @@
+<%# locals: (project:, name:, value:, description:, secret: false, credential: nil, confirm: nil, note: nil) %>
+<%# One key or ID on the Settings page. A secret shows masked until "Show" is opened (a <details>, no JS); Copy always copies the whole value. %>
+<div class="grid gap-3 px-6 py-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+  <div>
+    <p class="flex items-center gap-2 text-sm font-semibold">
+      <%= name %>
+      <% if secret %>
+        <span class="chip bg-amber-50 text-amber-700 ring-amber-600/20">Secret</span>
+      <% else %>
+        <span class="chip bg-gray-50 text-gray-600 ring-gray-500/15">Public</span>
+      <% end %>
+    </p>
+    <p class="hint"><%= description %></p>
+  </div>
+  <div class="min-w-0" data-controller="clipboard" data-clipboard-text-value="<%= value %>">
+    <div class="flex flex-wrap items-center gap-2">
+      <% if secret %>
+        <details class="group min-w-0 flex-1">
+          <summary class="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+            <code class="truncate rounded-md bg-gray-50 px-2.5 py-1.5 font-mono text-sm text-gray-700 ring-1 ring-gray-200 group-open:hidden"><%= "#{value.first(6)}#{"•" * 16}#{value.last(4)}" %></code>
+            <span class="text-xs font-medium text-indigo-600 group-open:hidden">Show</span>
+            <span class="hidden text-xs font-medium text-indigo-600 group-open:inline">Hide</span>
+          </summary>
+          <code class="mt-2 block rounded-md bg-gray-50 px-2.5 py-1.5 font-mono text-sm break-all text-gray-900 ring-1 ring-gray-200 select-all"><%= value %></code>
+        </details>
+      <% else %>
+        <code class="min-w-0 flex-1 truncate rounded-md bg-gray-50 px-2.5 py-1.5 font-mono text-sm text-gray-900 ring-1 ring-gray-200 select-all"><%= value %></code>
+      <% end %>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="clipboard#copy" aria-label="Copy <%= name %>">Copy</button>
+      <% if credential %>
+        <%= button_to "Regenerate", project_credential_path(project, credential), method: :patch, class: "btn btn-danger btn-sm",
+              form: { class: "inline", data: { turbo_confirm: confirm } }, aria: { label: "Regenerate #{name}" } %>
+      <% end %>
+    </div>
+    <% if note %><p class="hint"><%= note %></p><% end %>
+  </div>
+</div>

@@ -5,7 +5,9 @@ Rails.application.routes.draw do
   root "projects#index"
   resources :projects, param: :slug, except: :destroy do
     scope module: :projects do
-      resource :credentials, only: :update
+      resources :credentials, only: :update
+      resource :settings, only: %i[show update]
+      resource :integration, only: :show
       resource :copy, only: %i[new create]
       resource :enablement, only: %i[create destroy]
       resource :report, only: :show
@@ -18,6 +20,21 @@ Rails.application.routes.draw do
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles
       end
+    end
+  end
+
+  # The REST API, for the servers of sites that use a project: authenticated by the project's
+  # API key as a Bearer token (Api::V1::BaseController).
+  namespace :api, defaults: { format: :json } do
+    namespace :v1 do
+      resource :project, only: :show
+      resources :collections, only: :index
+      get "articles/search", to: "searches#show", as: :article_search
+      resources :articles, only: %i[index show], param: :slug
+      resources :contact_requests, only: :create
+      resources :popups, except: %i[new edit]
+      # Anything else under /api/v1 is a JSON 404, not Rails' HTML page.
+      match "*path", to: "missing#show", via: :all
     end
   end
 
