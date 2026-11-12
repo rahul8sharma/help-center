@@ -94,7 +94,7 @@ Hooks (`.claude/hooks/`, wired in `.claude/settings.json`):
 
 ## Exhibitor portal integration
 
-The OneView portal (`/Users/rahulsharma/saksoft/exhibitor-portal`, :5000) embeds the widget on every V2 page and the profile page: `layouts/_help_center.html.erb` there, rendered by `layouts/v2` and `layouts/profile`, with `HelpCenterHelper` signing the user id. It is configured by `HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY` and `HELP_CENTER_IDENTITY_SECRET` in the portal's ENV. Changing the identify payload, the loader URL or the HMAC here breaks the portal; see the `portal-integration` skill.
+The OneView portal (`/Users/rahulsharma/saksoft/exhibitor-portal`, :5000) embeds the widget on every V2 page and the profile page: `layouts/_help_center.html.erb` there, rendered by `layouts/v2` and `layouts/profile`, with `HelpCenterHelper` signing the user id. For now (the user's choice) the help center URL, the OneView widget key and the identity secret are **hardcoded** as constants in that helper, not read from ENV, so reseeding this app or rotating the key breaks the portal until the constants are updated. Changing the identify payload, the loader URL or the HMAC here breaks the portal; see the `portal-integration` skill.
 
 ## Gotchas
 

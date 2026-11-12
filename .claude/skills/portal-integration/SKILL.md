@@ -1,6 +1,6 @@
 ---
 name: portal-integration
-description: How the exhibitor portal (separate repo at /Users/rahulsharma/saksoft/exhibitor-portal) embeds the help-center widget - ENV config, the layout partial, HMAC identity - and what to check when changing either side. Only when the user asks about the portal integration or a change touches the identify payload, loader URL or HMAC.
+description: How the exhibitor portal (separate repo at /Users/rahulsharma/saksoft/exhibitor-portal) embeds the help-center widget - hardcoded settings in HelpCenterHelper, the layout partial, HMAC identity - and what to check when changing either side. Only when the user asks about the portal integration or a change touches the identify payload, loader URL or HMAC.
 disable-model-invocation: true
 ---
 
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The portal is **another repository** (`/Users/rahulsharma/saksoft/exhibitor-portal`, Rails 7.2, Ruby 3.3.10, runs on :5000). Read its `.claude/CLAUDE.md` before touching it; its rules win inside it:
 - 100% coverage of every file you touch
-- ENV only for config
+- ENV only for config, except that the user has had the help-center settings hardcoded for now
 - CSS before JavaScript
 - never commit without the user's explicit yes
 
@@ -18,11 +18,13 @@ The user asked that portal changes stay on the branch that is checked out there,
 
 | Piece | What it does |
 |---|---|
-| `app/helpers/help_center_helper.rb` | `help_center_enabled?` (URL and key set), `help_center_loader_url`, `help_center_identity(user)` → `{ userId, name, email, userHash }`, where `userHash = OpenSSL::HMAC.hexdigest("SHA256", secret, user.id.to_s)`. With no secret it leaves `userHash` out, so the user shows as unverified. |
-| `app/views/layouts/_help_center.html.erb` | The `HelpCenter` queue stub, `HelpCenter("identify", …)` for `current_user` (`json_escape`d), and the async loader `<script data-key data-color>`. Renders nothing when not configured. |
+| `app/helpers/help_center_helper.rb` | Hardcoded constants `HELP_CENTER_URL` (`http://localhost:3100`), `WIDGET_KEY` and `IDENTITY_SECRET`, from this app's OneView project (the user asked for no ENV for now). `help_center_loader_url`, `help_center_widget_key`, and `help_center_identity(user)` → `{ userId, name, email, userHash }`, where `userHash = OpenSSL::HMAC.hexdigest("SHA256", IDENTITY_SECRET, user.id.to_s)`. |
+| `app/views/layouts/_help_center.html.erb` | The `HelpCenter` queue stub, `HelpCenter("identify", …)` for `current_user` (`json_escape`d), and the async loader `<script data-key data-color>`. Always renders. |
 | `layouts/v2.html.erb`, `layouts/profile.html.erb` | Render the partial just before `</body>`. V2 passes the event's `primary_color` as the launcher colour; profile passes the default green. |
-| Specs | `spec/helpers/help_center_helper_spec.rb`, `spec/views/layouts/_help_center.html.erb_spec.rb`, `spec/requests/v2/help_center_widget_spec.rb`, and the shared context `"with help center ENV"` in `spec/support/help_center_env.rb`. |
-| Config | `HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY`, `HELP_CENTER_IDENTITY_SECRET` in the portal's `.env` (git-ignored), documented in its README under "Environment configuration". dotenv reads them at boot, so restart the portal after changing them. |
+| Specs | `spec/helpers/help_center_helper_spec.rb`, `spec/views/layouts/_help_center.html.erb_spec.rb`, `spec/requests/v2/help_center_widget_spec.rb`. |
+| Docs | The portal README, under "Environment configuration". |
+
+The identity secret is in the portal's source, and that repo has a remote, so it must not be pushed. Moving the three values back to ENV (`HELP_CENTER_URL`, `HELP_CENTER_WIDGET_KEY`, `HELP_CENTER_IDENTITY_SECRET`) is the fix before any shared or deployed use. When this app is reseeded or the key is rotated, copy the new values into the constants: helpers reload in development, so no restart is needed.
 
 Things that were checked and need no change:
 - The portal sends no CSP: `config/initializers/content_security_policy.rb` is all comments. If one is added, `script-src` and `frame-src` must allow `HELP_CENTER_URL`.
@@ -31,11 +33,11 @@ Things that were checked and need no change:
 
 ## Help-center side
 - The OneView project's **Allowed origins** must include the portal's origin. `http://localhost:5000` is seeded; production origins get added when it's deployed.
-- Rotating the widget key and secret on the project page breaks the portal until its `.env` gets the new values.
+- Rotating the widget key and secret on the project page, or rebuilding and reseeding the dev database, breaks the portal until the helper's constants get the new values.
 - Changing the identify payload, the HMAC or the loader path here means changing `HelpCenterHelper` and its specs in the portal too.
 
 ## Verifying
-1. Both apps running: `bin/dev` here, the portal on :5000, restarted after any `.env` change.
+1. Both apps running: `bin/dev` here and the portal on :5000.
 2. Sign in to the portal and open any V2 page. The launcher shows bottom-right in the event colour.
 3. Ask a question. In the help center, open OneView → Report → the conversation. It should name the user and show **Verified**.
 4. Portal specs:
