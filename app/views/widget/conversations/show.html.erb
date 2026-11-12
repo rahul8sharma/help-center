@@ -1,12 +1,14 @@
 <% content_for :title, "Ask AI" %>
+<% content_for :heading, "Ask AI" %>
 
 <%# flex-col-reverse pins the scroll position to the bottom: the thread opens on the
     newest message and stays there as Turbo appends replies, with no JS. Keep one child. %>
 <div class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
-  <ol id="messages" class="flex flex-col gap-3">
+  <ol id="messages" class="flex flex-col gap-4">
     <% if @messages.empty? %>
-      <li id="greeting" class="max-w-[85%] self-start">
-        <p class="rounded-2xl rounded-bl-sm bg-gray-100 px-3.5 py-2.5 dark:bg-gray-800">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
+      <li id="greeting" class="flex max-w-[88%] items-end gap-2 self-start">
+        <%= render "widget/messages/avatar" %>
+        <p class="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/10">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
       </li>
     <% end %>
     <%= render partial: "widget/messages/message", collection: @messages, locals: { last_message: @messages.last } %>

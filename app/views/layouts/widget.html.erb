@@ -11,26 +11,40 @@
     <%= javascript_importmap_tags "widget" %>
   </head>
 
-  <body class="h-full bg-white text-[15px] text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100" style="<%= brand_style(@project) %>">
-    <%# Header, scrolling content and tab bar fill the iframe exactly. %>
+  <body class="h-full bg-gray-50 text-[15px] text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100" style="<%= brand_style(@project) %>">
+    <%# Header, scrolling content and tab bar fill the iframe exactly. Home draws its own
+        brand hero (content_for :hero) in place of the title bar, and it scrolls with the page. %>
     <div class="flex h-dvh flex-col">
-      <header class="flex min-h-13 items-center gap-2 bg-brand px-4 py-2 text-white">
-        <% if content_for?(:back) %>
-          <%= link_to yield(:back), class: "-ml-2 grid size-8 place-items-center rounded-full text-2xl leading-none hover:bg-white/15", aria: { label: "Back" } do %><span aria-hidden="true">‹</span><% end %>
-        <% end %>
-        <span class="font-semibold"><%= @project.name %></span>
-      </header>
+      <% unless content_for?(:hero) %>
+        <header class="flex h-14 shrink-0 items-center gap-1 border-b border-gray-200/80 bg-white px-2 dark:border-gray-800 dark:bg-gray-900">
+          <% if content_for?(:back) %>
+            <%= link_to yield(:back), class: "grid size-9 place-items-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10", aria: { label: "Back" } do %><%= widget_icon "back" %><% end %>
+          <% else %>
+            <span class="size-9" aria-hidden="true"></span>
+          <% end %>
+          <p class="flex-1 truncate text-center font-semibold"><%= content_for(:heading) || @project.name %></p>
+          <%# Balances the back button, and leaves room for the loader's close button on phones. %>
+          <span class="size-9" aria-hidden="true"></span>
+        </header>
+      <% end %>
 
       <main class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
+        <%= yield :hero %>
         <%= yield %>
       </main>
 
       <%# The project's enabled tabs (Project#widget_tabs); a single tab needs no bar. %>
       <% if @project.enabled? && @project.widget_tabs.many? %>
-        <nav class="flex border-t border-gray-200 dark:border-gray-700" aria-label="Widget">
+        <nav class="grid shrink-0 auto-cols-fr grid-flow-col border-t border-gray-200/80 bg-white px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] dark:border-gray-800 dark:bg-gray-900" aria-label="Widget">
           <% @project.widget_tabs.each do |tab| %>
-            <%= link_to Project::WIDGET_TABS.fetch(tab), widget_tab_path(tab), aria: { current: (current_widget_tab == tab ? "page" : nil) },
-                  class: "flex-1 px-1 py-3 text-center text-sm font-medium text-gray-500 aria-[current=page]:text-brand-ink aria-[current=page]:shadow-[inset_0_2px_0_var(--brand)] dark:text-gray-400" %>
+            <%= link_to widget_tab_path(tab), aria: { current: (current_widget_tab == tab ? "page" : nil) },
+                  class: "group flex flex-col items-center gap-0.5 text-[11px] font-medium text-gray-500 aria-[current=page]:text-brand-ink dark:text-gray-400" do %>
+              <%# The active tab's icon sits in a tinted pill. %>
+              <span class="grid h-7 w-12 place-items-center rounded-full transition-colors group-hover:bg-gray-100 group-aria-[current=page]:bg-brand/10 motion-reduce:transition-none dark:group-hover:bg-white/10">
+                <%= widget_icon tab, "size-[22px]" %>
+              </span>
+              <%= Project::WIDGET_TABS.fetch(tab) %>
+            <% end %>
           <% end %>
         </nav>
       <% end %>

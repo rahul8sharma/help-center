@@ -1,21 +1,29 @@
 <% content_for :title, "Contact the team" %>
+<% content_for :heading, "Support" %>
 
-<div id="contact_request">
-  <h1 class="text-xl font-semibold">Contact the <%= @project.name %> team</h1>
-  <p class="text-gray-500 dark:text-gray-400">We'll reply by email.</p>
+<div id="contact_request" class="flex flex-col gap-4">
+  <section class="flex items-center gap-3">
+    <span class="widget-tile size-12"><%= widget_icon "support", "size-6" %></span>
+    <div>
+      <h1 class="text-lg leading-snug font-bold">Contact the <%= @project.name %> team</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400">We'll reply by email.</p>
+    </div>
+  </section>
 
-  <%= form_with model: @contact_request, url: widget_contact_request_path, class: "mt-4 flex flex-col gap-1.5" do |form| %>
+  <%= form_with model: @contact_request, url: widget_contact_request_path, class: "widget-card flex flex-col gap-1.5 p-4" do |form| %>
     <% if @contact_request.errors.any? %>
-      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300" role="alert">
+      <div class="mb-2 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300" role="alert">
         <% @contact_request.errors.full_messages.each do |message| %><p><%= message %></p><% end %>
       </div>
     <% end %>
-    <%= form.label :name, "Your name", class: "mt-2 text-sm font-semibold" %>
+    <%= form.label :name, "Your name", class: "text-sm font-medium" %>
     <%= form.text_field :name, required: true, maxlength: 120, autocomplete: "name", class: "widget-input" %>
-    <%= form.label :email, "Your email", class: "mt-2 text-sm font-semibold" %>
+    <%= form.label :email, "Your email", class: "mt-2 text-sm font-medium" %>
     <%= form.email_field :email, required: true, autocomplete: "email", class: "widget-input" %>
-    <%= form.label :message, "How can we help?", class: "mt-2 text-sm font-semibold" %>
+    <%= form.label :message, "How can we help?", class: "mt-2 text-sm font-medium" %>
     <%= form.text_area :message, required: true, maxlength: 5000, rows: 5, class: "widget-input resize-y" %>
-    <%= form.button "Send", class: "btn btn-brand mt-4" %>
+    <%= form.button class: "btn btn-brand mt-4 rounded-xl py-2.5" do %>
+      Send <%= widget_icon "send", "size-4 rotate-90" %>
+    <% end %>
   <% end %>
 </div>

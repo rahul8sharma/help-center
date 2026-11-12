@@ -1,29 +1,41 @@
 <% with_articles = message.bot? && message.article_ids.any? %>
-<li data-role="<%= message.role %>" class="<%= if message.visitor? then "max-w-[85%] self-end" elsif with_articles then "w-full" else "max-w-[85%] self-start" end %>">
-  <p class="break-words rounded-2xl px-3.5 py-2.5 <%= message.visitor? ? "rounded-br-sm bg-brand text-white" : "rounded-bl-sm bg-gray-100 dark:bg-gray-800" %>"><%= message.body %></p>
+<li data-role="<%= message.role %>" class="<%= if message.visitor? then "max-w-[85%] self-end" elsif with_articles then "flex w-full items-start gap-2" else "flex max-w-[88%] items-end gap-2 self-start" end %>">
+  <% if message.visitor? %>
+    <p class="rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 break-words text-white shadow-sm"><%= message.body %></p>
+  <% else %>
+    <%= render "widget/messages/avatar" %>
+    <div class="min-w-0 flex-1">
+      <p class="w-fit rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 break-words shadow-sm ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/10"><%= message.body %></p>
 
-  <% if with_articles %>
-    <ul class="mt-2 grid gap-1.5">
-      <% message.articles.each do |article| %>
-        <li><%= link_to widget_article_path(article), class: "block rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 hover:border-brand dark:border-gray-700 dark:bg-gray-900" do %>
-          <span class="block font-semibold text-brand-ink"><%= article.title %></span>
-          <% if article.summary.present? %><span class="line-clamp-2 text-sm text-gray-500 dark:text-gray-400"><%= article.summary %></span><% end %>
-        <% end %></li>
-      <% end %>
-    </ul>
-    <% if message == last_message && !message.conversation.resolved? %>
-      <div id="resolution_prompt" class="mt-3 rounded-lg bg-brand/10 p-3">
-        <p class="mb-2 font-semibold">Did that help?</p>
-        <%# display: contents on button_to's form lets its button sit in the flex row. %>
-        <div class="flex flex-wrap gap-2 [&_form]:contents">
-          <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "btn btn-sm btn-brand" %>
-          <% if @project.widget_tab?("support") %>
-            <%= link_to "No, contact the team", new_widget_contact_request_path, class: "btn btn-sm bg-white text-brand-ink ring-1 ring-gray-300 ring-inset dark:bg-gray-900 dark:ring-gray-700" %>
+      <% if with_articles %>
+        <ul class="widget-card mt-2 divide-y divide-gray-100 overflow-hidden dark:divide-gray-800">
+          <% message.articles.each do |article| %>
+            <li><%= link_to widget_article_path(article), class: "widget-row items-start py-2.5" do %>
+              <span class="mt-0.5 text-brand-ink"><%= widget_icon "articles", "size-[18px]" %></span>
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold"><%= article.title %></span>
+                <% if article.summary.present? %><span class="line-clamp-2 text-xs text-gray-500 dark:text-gray-400"><%= article.summary %></span><% end %>
+              </span>
+              <span class="mt-0.5 text-gray-400"><%= widget_icon "chevron", "size-4" %></span>
+            <% end %></li>
           <% end %>
-        </div>
-      </div>
-    <% end %>
-  <% elsif message.bot? && message.body == Widget::AnswerQuestion::NOT_FOUND && @project.widget_tab?("support") %>
-    <p class="mt-1.5">Would you like to <%= link_to "contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink hover:underline" %>?</p>
+        </ul>
+        <% if message == last_message && !message.conversation.resolved? %>
+          <div id="resolution_prompt" class="mt-3">
+            <p class="mb-2 text-sm font-semibold">Did that help?</p>
+            <%# display: contents on button_to's form lets its button sit in the flex row. %>
+            <div class="flex flex-wrap gap-2 [&_form]:contents">
+              <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "btn btn-sm btn-brand rounded-full px-3.5" %>
+              <% if @project.widget_tab?("support") %>
+                <%= link_to "No, contact the team", new_widget_contact_request_path,
+                      class: "btn btn-sm rounded-full bg-white px-3.5 text-brand-ink ring-1 ring-gray-200 ring-inset hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-700" %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      <% elsif message.body == Widget::AnswerQuestion::NOT_FOUND && @project.widget_tab?("support") %>
+        <p class="mt-1.5 text-sm">Would you like to <%= link_to "contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink underline-offset-2 hover:underline" %>?</p>
+      <% end %>
+    </div>
   <% end %>
 </li>

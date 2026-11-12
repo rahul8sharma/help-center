@@ -37,7 +37,9 @@ description: Rules and checklist for changing the help-center embeddable widget 
 - Thread layout: the scroller is `flex flex-col-reverse overflow-y-auto`, so it stays scrolled to the bottom without JS. Keep a single child `<ol id="messages">`. Messages carry `data-role="visitor|bot"`; specs select on that, not on classes.
 - Styles are Tailwind utilities in `app/views/widget/` and `layouts/widget.html.erb`, built from `app/assets/tailwind/application.css`:
   - Use the brand colours: `bg-brand`, `text-brand-ink` (higher-contrast text, lifted in dark mode), and `bg-brand/10` for tints. They read the inline `--brand` that `brand_style` puts on `body`.
-  - Shared controls are `btn btn-brand` and `widget-input`.
+  - Shared controls are `btn btn-brand` and `widget-input`. Surfaces are `widget-card` (white panel on the grey page), `widget-row` (a tappable row inside one, split with `divide-y`) and `widget-tile` (the tinted icon square).
+  - Icons are inline SVGs from `widget_icon(name, classes)` (`WidgetHelper::WIDGET_ICONS`); each widget tab needs one, as the tab bar shows it.
+  - The layout's title bar shows `content_for :heading` (default: the project name) and a back button when a view sets `content_for :back`. Home sets `content_for :hero` instead: its brand-gradient greeting replaces the title bar, and its cards overlap the fade.
   - Every surface needs a `dark:` variant.
   - Add `motion-reduce:` to transitions.
   - Use CSS before JS (e.g. `<details>` with `group-open:` for collections).

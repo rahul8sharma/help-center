@@ -1,35 +1,55 @@
-<section>
-  <h1 class="text-2xl font-semibold">Hi<%= " #{@widget_session.name}" if @widget_session.name %> 👋</h1>
-  <p class="text-gray-500 dark:text-gray-400">How can we help?</p>
-</section>
-
-<% if @project.widget_tab?("ask") %>
-  <%# The .html format makes the controller redirect to the thread, which Turbo then visits. %>
-  <%= form_with url: widget_conversation_messages_path(format: :html), scope: :message, class: "flex gap-2" do |form| %>
-    <%= form.label :body, "Ask a question", class: "sr-only" %>
-    <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", class: "widget-input flex-1" %>
-    <%= form.button "Send", class: "btn btn-brand" %>
-  <% end %>
-
-  <% if @conversation %>
-    <p><%= link_to "Continue your conversation ›", widget_conversation_path, class: "font-medium text-brand-ink hover:underline" %></p>
-  <% end %>
+<% content_for :hero do %>
+  <%# The brand fades into the page grey, and the cards below overlap the fade (-mt-24). %>
+  <section class="-mx-4 -mt-4 bg-linear-to-b from-brand from-45% to-brand/0 px-6 pt-6 pb-32 text-white">
+    <span class="grid size-10 place-items-center rounded-xl bg-white/20 text-lg font-bold ring-1 ring-white/30" aria-hidden="true"><%= @project.name.first.upcase %></span>
+    <h1 class="mt-8 text-[28px] leading-tight font-bold">
+      <span class="block text-white/75">Hi<%= " #{@widget_session.name}" if @widget_session.name %> 👋</span>
+      <span class="block">How can we help?</span>
+    </h1>
+  </section>
 <% end %>
 
-<% shortcuts = [
-     ([ "articles", "Browse articles", "Guides for every part of #{@project.name}." ] if @project.widget_tab?("articles")),
-     ([ "support", "Contact support", "Send us a message and we'll reply by email." ] if @project.widget_tab?("support"))
-   ].compact %>
-<% if shortcuts.any? %>
-  <ul class="grid gap-2">
-    <% shortcuts.each do |tab, title, text| %>
-      <li><%= link_to widget_tab_path(tab), class: "flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 hover:border-brand dark:border-gray-700" do %>
-        <span class="flex-1">
-          <span class="block font-semibold"><%= title %></span>
-          <span class="block text-sm text-gray-500 dark:text-gray-400"><%= text %></span>
-        </span>
-        <span class="text-gray-400" aria-hidden="true">›</span>
-      <% end %></li>
-    <% end %>
-  </ul>
-<% end %>
+<div class="-mt-28 flex flex-col gap-3">
+  <% if @project.widget_tab?("ask") %>
+    <section class="widget-card p-4">
+      <%# The .html format makes the controller redirect to the thread, which Turbo then visits. %>
+      <%= form_with url: widget_conversation_messages_path(format: :html), scope: :message do |form| %>
+        <%= form.label :body, "Ask a question", class: "mb-2 flex items-center gap-1.5 font-semibold" do %>
+          <span class="text-brand-ink"><%= widget_icon "ask", "size-4" %></span> Ask a question
+        <% end %>
+        <div class="relative">
+          <%= form.text_field :body, placeholder: "Type your question…", required: true, maxlength: 1000, autocomplete: "off",
+                class: "widget-input rounded-full bg-gray-50 py-3 pr-14 pl-4 dark:bg-gray-800" %>
+          <%= form.button class: "absolute inset-y-1.5 right-1.5 grid aspect-square cursor-pointer place-items-center rounded-full bg-brand text-white hover:opacity-90" do %>
+            <%= widget_icon "send", "size-4" %><span class="sr-only">Send</span>
+          <% end %>
+        </div>
+        <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">Instant answers from our help articles.</p>
+      <% end %>
+      <% if @conversation %>
+        <%= link_to widget_conversation_path, class: "-mx-4 -mb-4 mt-3 flex items-center gap-2 border-t border-gray-100 px-4 py-3 text-sm font-medium text-brand-ink hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-white/5" do %>
+          <span class="flex-1">Continue your conversation</span><%= widget_icon "chevron", "size-4" %>
+        <% end %>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% shortcuts = [
+       ([ "articles", "Browse articles", "Guides for every part of #{@project.name}." ] if @project.widget_tab?("articles")),
+       ([ "support", "Contact support", "Send us a message and we'll reply by email." ] if @project.widget_tab?("support"))
+     ].compact %>
+  <% if shortcuts.any? %>
+    <ul class="widget-card divide-y divide-gray-100 overflow-hidden dark:divide-gray-800">
+      <% shortcuts.each do |tab, title, text| %>
+        <li><%= link_to widget_tab_path(tab), class: "widget-row" do %>
+          <span class="widget-tile"><%= widget_icon tab %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold"><%= title %></span>
+            <span class="block text-sm text-gray-500 dark:text-gray-400"><%= text %></span>
+          </span>
+          <span class="text-gray-400"><%= widget_icon "chevron", "size-4" %></span>
+        <% end %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

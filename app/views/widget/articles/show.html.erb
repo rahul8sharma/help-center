@@ -1,14 +1,22 @@
 <% content_for :title, @article.title %>
+<% content_for :heading, "Articles" %>
 <% content_for :back, widget_tab_path(@project.widget_tab?("articles") ? "articles" : "home") %>
 
-<article>
-  <h1 class="text-xl font-semibold leading-snug"><%= @article.title %></h1>
+<article class="widget-card p-5">
+  <h1 class="text-xl leading-snug font-bold"><%= @article.title %></h1>
   <% if @article.summary.present? %><p class="mt-1 text-gray-500 dark:text-gray-400"><%= @article.summary %></p><% end %>
-  <div class="prose prose-sm mt-4 max-w-none dark:prose-invert"><%= @article.body %></div>
+  <div class="prose prose-sm mt-4 max-w-none border-t border-gray-100 pt-4 dark:border-gray-800 dark:prose-invert"><%= @article.body %></div>
 </article>
 
 <%= render "widget/articles/feedback", article: @article, selected: @feedback&.reaction %>
 
 <% if @project.widget_tab?("support") %>
-  <p class="text-center text-gray-500 dark:text-gray-400">Still need help? <%= link_to "Contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink hover:underline" %></p>
+  <%= link_to new_widget_contact_request_path, class: "widget-card widget-row" do %>
+    <span class="widget-tile"><%= widget_icon "support" %></span>
+    <span class="flex-1">
+      <span class="block text-sm text-gray-500 dark:text-gray-400">Still need help?</span>
+      <span class="block font-semibold">Contact the team</span>
+    </span>
+    <span class="text-gray-400"><%= widget_icon "chevron", "size-4" %></span>
+  <% end %>
 <% end %>

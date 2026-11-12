@@ -1,27 +1,40 @@
 <% content_for :title, "Articles" %>
+<% content_for :heading, "Articles" %>
 
-<h1 class="text-xl font-semibold">Browse articles</h1>
+<h1 class="sr-only">Browse articles</h1>
 
 <% collections = @collections.select { |collection| @articles_by_collection.key?(collection.id) } %>
 <% if collections.any? %>
-  <section class="rounded-xl bg-gray-50 px-4 py-2 dark:bg-gray-800">
+  <div class="flex flex-col gap-2.5">
     <% collections.each do |collection| %>
-      <details class="group border-b border-gray-200 last:border-b-0 dark:border-gray-700">
+      <% articles = @articles_by_collection[collection.id] %>
+      <details class="group widget-card overflow-hidden">
         <%# list-none plus the webkit marker rule hide the default triangle in every browser. %>
-        <summary class="flex cursor-pointer list-none items-center gap-2 py-2.5 font-semibold [&::-webkit-details-marker]:hidden">
-          <% if collection.icon.present? %><span aria-hidden="true"><%= collection.icon %></span><% end %>
-          <span class="flex-1"><%= collection.name %></span>
-          <span class="text-sm font-normal text-gray-500"><%= @articles_by_collection[collection.id].size %></span>
-          <span class="text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
+        <summary class="widget-row cursor-pointer list-none py-3.5 [&::-webkit-details-marker]:hidden">
+          <span class="widget-tile" aria-hidden="true"><%= collection.icon.presence || widget_icon("articles") %></span>
+          <span class="min-w-0 flex-1">
+            <span class="block font-semibold"><%= collection.name %></span>
+            <span class="block truncate text-sm text-gray-500 dark:text-gray-400">
+              <%= pluralize(articles.size, "article") %><% if collection.description.present? %> · <%= collection.description %><% end %>
+            </span>
+          </span>
+          <span class="text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none"><%= widget_icon "chevron", "size-4" %></span>
         </summary>
-        <ul class="pb-2 pl-1">
-          <% @articles_by_collection[collection.id].each do |article| %>
-            <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
+        <ul class="divide-y divide-gray-100 border-t border-gray-100 dark:divide-gray-800 dark:border-gray-800">
+          <% articles.each do |article| %>
+            <li><%= link_to widget_article_path(article), class: "widget-row py-2.5 pl-[4.25rem] text-sm" do %>
+              <span class="flex-1"><%= article.title %></span>
+              <span class="text-gray-400"><%= widget_icon "chevron", "size-4" %></span>
+            <% end %></li>
           <% end %>
         </ul>
       </details>
     <% end %>
-  </section>
+  </div>
 <% else %>
-  <p class="text-gray-500 dark:text-gray-400">No articles yet.</p>
+  <div class="m-auto max-w-xs text-center">
+    <span class="widget-tile mx-auto size-14"><%= widget_icon "articles", "size-7" %></span>
+    <p class="mt-3 font-semibold">No articles yet.</p>
+    <p class="text-sm text-gray-500 dark:text-gray-400">Check back soon.</p>
+  </div>
 <% end %>

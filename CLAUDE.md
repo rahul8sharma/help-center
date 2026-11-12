@@ -34,7 +34,8 @@ Follow the `change-workflow` skill for any change request. In short:
 - `public/widget/v1/loader.js` — the one-line embed script host sites include. Vanilla JS; launcher and panel live in a shadow root.
 - `app/assets/tailwind/application.css`: the single Tailwind entry, built to `app/assets/builds/tailwind.css` and used by both layouts (`application` for staff, `widget` for the iframe). It defines:
   - the `brand` and `brand-ink` colours, which read the inline `--brand` that `brand_style` puts on `<body>`
-  - a few `@layer components` classes (`btn*`, `card`, `input`, `label`, `hint`, `badge` (rounded-full status pill), `chip` (rounded-md tag, e.g. widget tabs and websites), `btn-brand`, `widget-input`)
+  - a few `@layer components` classes (`btn*`, `card`, `input`, `label`, `hint`, `badge` (rounded-full status pill), `chip` (rounded-md tag, e.g. widget tabs and websites), `btn-brand`, `widget-input`, `widget-card`, `widget-row`, `widget-tile`)
+  - widget icons are inline SVGs from `WidgetHelper#widget_icon`
   - `text_color_on(hex)` (ApplicationHelper) picks dark or white text for a brand-coloured surface, such as the project initial tiles
   - the Trix styles (actiontext.css is imported)
 
