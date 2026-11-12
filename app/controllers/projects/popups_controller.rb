@@ -13,7 +13,7 @@ module Projects
     end
 
     def show
-      @people, @views = @popup.views.pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(views_count), 0)"))
+      @views = @popup.view_counts
     end
 
     def new

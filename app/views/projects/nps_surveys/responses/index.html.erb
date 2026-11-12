@@ -1,0 +1,49 @@
+<% content_for :title, "Responses · #{@survey.name} · #{@project.name}" %>
+<%= render "projects/nps_surveys/tabs", project: @project, survey: @survey %>
+<% filters = params.permit(:group, :comments).to_h.compact_blank %>
+
+<div class="mb-4 flex flex-wrap items-end gap-3">
+  <%= form_with url: project_nps_survey_responses_path(@project, @survey), method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+    <div>
+      <%= form.label :group, "Group", class: "label" %>
+      <%= form.select :group, [ [ "Promoters (9–10)", "promoter" ], [ "Passives (7–8)", "passive" ], [ "Detractors (0–6)", "detractor" ] ],
+            { include_blank: "Everyone", selected: params[:group] }, class: "input" %>
+    </div>
+    <%= form.label :comments, class: "flex items-center gap-2 pb-2 text-sm" do %>
+      <%= form.check_box :comments, { checked: params[:comments] == "1" }, "1", nil %> With a comment
+    <% end %>
+    <%= form.submit "Filter", name: nil, class: "btn btn-primary" %>
+    <% if filters.any? %><%= link_to "Clear", project_nps_survey_responses_path(@project, @survey), class: "btn btn-secondary" %><% end %>
+  <% end %>
+  <%= link_to "Download CSV", project_nps_survey_responses_path(@project, @survey, format: :csv, **filters), class: "btn btn-secondary ml-auto" %>
+</div>
+
+<% if @responses.any? %>
+  <ol class="card divide-y divide-gray-100">
+    <% @responses.each do |response| %>
+      <li class="flex gap-4 px-5 py-4">
+        <%# The score in a group-coloured tile; the group is also written beside it, so it never relies on colour. %>
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-nps-<%= response.group %> text-base font-semibold text-white"><%= response.score %></span>
+        <div class="min-w-0 flex-1">
+          <p class="flex flex-wrap items-center gap-x-2 text-sm">
+            <span class="font-medium"><%= response.respondent_name %></span>
+            <% if response.user_name && response.user_email %><span class="text-gray-500"><%= response.user_email %></span><% end %>
+            <% if response.external_user_id %><span class="chip bg-emerald-50 text-emerald-700 ring-emerald-600/20">Verified</span><% end %>
+            <span class="text-xs text-gray-500"><%= response.group.capitalize %> · <time datetime="<%= response.created_at.iso8601 %>" title="<%= l(response.created_at.utc, format: :long) %> UTC"><%= time_ago_in_words(response.created_at) %> ago</time><% if response.page_url %> · on <code><%= response.page_url %></code><% end %></span>
+          </p>
+          <% if response.comment %>
+            <p class="mt-1 text-sm whitespace-pre-line text-gray-800"><%= response.comment %></p>
+          <% else %>
+            <p class="mt-1 text-sm text-gray-400">No comment</p>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ol>
+  <%= render "shared/pagination", pagination: @pagination, noun: "response",
+        path: ->(page) { project_nps_survey_responses_path(@project, @survey, **filters, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium"><%= filters.any? ? "No responses match these filters" : "No responses yet" %></p>
+  </div>
+<% end %>

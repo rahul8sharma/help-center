@@ -10,6 +10,8 @@ class Role < ApplicationRecord
   has_many :articles, through: :article_roles
   has_many :popup_roles, dependent: :delete_all
   has_many :popups, through: :popup_roles
+  has_many :nps_survey_roles, dependent: :delete_all
+  has_many :nps_surveys, through: :nps_survey_roles
 
   normalizes :name, with: ->(name) { name.squish }
   normalizes :key, with: ->(key) { key.strip.downcase }

@@ -297,7 +297,10 @@ class IntegrationGuide
     [ "GET", "/api/v1/popups/:id", "One popup.", "" ],
     [ "POST", "/api/v1/popups", "A new popup. Fields: title, body (HTML), footer_text, link_url, link_label, audience (everyone or restricted), roles (role keys), frequency (once, limited or always), max_views, starts_at, ends_at, active.", %( #{JSON_BODY} -d '{"popup":{"title":"Show closes at 5pm","body":"<p>Pack up by 7pm.</p>","frequency":"once","active":true}}') ],
     [ "PATCH", "/api/v1/popups/:id", "Changes a popup. Send only the fields to change; {\"active\": false} switches it off.", %( #{JSON_BODY} -d '{"popup":{"active":false}}') ],
-    [ "DELETE", "/api/v1/popups/:id", "Deletes a popup.", "" ]
+    [ "DELETE", "/api/v1/popups/:id", "Deletes a popup.", "" ],
+    [ "GET", "/api/v1/nps_surveys", "A page of NPS surveys, newest first, each with its results: nps, responses, people_shown, response_rate and the group counts.", "" ],
+    [ "GET", "/api/v1/nps_surveys/:id", "One NPS survey with its results.", "" ],
+    [ "GET", "/api/v1/nps_surveys/:nps_survey_id/responses", "A page of a survey's answers, newest first. Filters: group (detractor, passive or promoter), comments=1 (only answers with a comment).", "?group=detractor&comments=1" ]
   ].freeze
 
   attr_reader :project, :base_url
@@ -317,7 +320,7 @@ class IntegrationGuide
 
   def endpoints
     ENDPOINTS.map do |verb, path, summary, extra|
-      url = "#{base_url}#{path.sub(":id", "ID")}"
+      url = "#{base_url}#{path.gsub(/:\w+/, "ID")}"
       query, flags = extra.start_with?("?") ? [ extra, "" ] : [ "", extra ]
       curl = %(curl#{" -X #{verb}" unless verb == "GET"} "#{url}#{query}" #{AUTH}#{flags})
       Endpoint.new(verb:, path:, summary:, curl:)

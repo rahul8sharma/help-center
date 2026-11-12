@@ -1,0 +1,65 @@
+<% content_for :title, "NPS surveys · #{@project.name}" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Ask the people using your sites how likely they are to recommend you, then a follow-up question that depends on their answer.
+    Surveys appear in a corner card; someone who has answered is never asked again.
+  </p>
+  <%= link_to "New survey", new_project_nps_survey_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @surveys.any? %>
+  <div class="card relative overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th scope="col" class="px-4 py-3">Name</th>
+          <th scope="col" class="px-4 py-3">Roles</th>
+          <th scope="col" class="px-4 py-3">Shown</th>
+          <th scope="col" class="px-4 py-3">Answers</th>
+          <th scope="col" class="px-4 py-3">NPS</th>
+          <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @surveys.each do |survey| %>
+          <% results = @results.fetch(survey.id) %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3">
+              <p class="flex items-center gap-2">
+                <%= link_to survey.name, project_nps_survey_path(@project, survey), class: "font-medium text-gray-900 hover:text-indigo-600" %>
+                <%= render "projects/display_state", record: survey %>
+              </p>
+              <p class="mt-0.5 max-w-44 truncate text-xs text-gray-500" title="<%= survey.question %>"><%= survey.question %></p>
+            </td>
+            <td class="px-4 py-3"><div class="w-28"><%= render "projects/audience", record: survey, role_count: @role_count %></div></td>
+            <td class="whitespace-nowrap px-4 py-3 text-gray-600"><%= survey.frequency_text %></td>
+            <td class="whitespace-nowrap px-4 py-3">
+              <span class="font-medium tabular-nums"><%= pluralize(results.responses, "person", plural: "people") %></span>
+              <p class="text-xs text-gray-500">
+                <% if results.response_rate %><%= results.response_rate %>% of <%= number_with_delimiter(results.people_shown) %> shown<% else %>Not shown yet<% end %>
+              </p>
+            </td>
+            <td class="px-4 py-3"><%= render "nps", results: results %></td>
+            <td class="whitespace-nowrap px-4 py-3 text-right">
+              <%= link_to "Results", project_nps_survey_path(@project, survey), class: "btn btn-secondary btn-sm", aria: { label: "Results of #{survey.name}" } %>
+              <%= link_to "Edit", edit_project_nps_survey_path(@project, survey), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{survey.name}" } %>
+              <%= button_to "Delete", project_nps_survey_path(@project, survey), method: :delete, class: "btn btn-danger btn-sm",
+                    form: { class: "inline", data: { turbo_confirm: "Delete #{survey.name} and all its responses?" } }, aria: { label: "Delete #{survey.name}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+    <%= render "legend" %>
+  </div>
+  <%= render "shared/pagination", pagination: @pagination, noun: "survey",
+        path: ->(page) { project_nps_surveys_path(@project, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No surveys yet</p>
+    <p class="mt-1 text-sm text-gray-500">Create one to measure how likely people are to recommend you.</p>
+  </div>
+<% end %>

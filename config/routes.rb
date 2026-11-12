@@ -17,6 +17,10 @@ Rails.application.routes.draw do
       resources :popups do
         resource :activation, only: %i[create destroy], module: :popups
       end
+      resources :nps_surveys do
+        resources :responses, only: :index, module: :nps_surveys
+        resource :activation, only: %i[create destroy], module: :nps_surveys
+      end
       resources :conversations, only: :show
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles
@@ -34,6 +38,9 @@ Rails.application.routes.draw do
       resources :articles, only: %i[index show], param: :slug
       resources :contact_requests, only: :create
       resources :popups, except: %i[new edit]
+      resources :nps_surveys, only: %i[index show] do
+        resources :responses, only: :index, module: :nps_surveys
+      end
       # Anything else under /api/v1 is a JSON 404, not Rails' HTML page.
       match "*path", to: "missing#show", via: :all
     end
@@ -51,5 +58,8 @@ Rails.application.routes.draw do
     end
     resource :contact_request, only: %i[new create]
     resource :popup, only: :show
+    resources :nps_surveys, only: [] do
+      resource :response, only: %i[create update], controller: "nps_responses"
+    end
   end
 end

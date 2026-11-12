@@ -17,6 +17,9 @@ description: How the help-center REST API (/api/v1, Bearer API key per project) 
 - Writes take a root key (`{ "popup": { … } }`, `{ "contact_request": { … } }`), read with `params.expect`, except popups: there `popup_attributes` checks the root is a non-empty object and `permit`s, so a change of roles alone is accepted. Roles are given by key, as an array or a comma-separated string, and must exist in the project (unknown keys are a 422).
 - Routes are `except: %i[new edit]`, and a catch-all (`Api::V1::MissingController`) answers any other `/api/v1` path with a JSON 404 after the key check. Updates go through `update`, one transaction, so a rejected update leaves join rows alone.
 
+## Endpoints today
+project, collections, articles (index, show, search), contact_requests (create), popups (CRUD), nps_surveys (index, show, with results from `NpsSurveys::ResultsQuery`) and their responses (index). Inside `Api::V1`, refer to the query namespace as `::NpsSurveys`, since `Api::V1::NpsSurveys` is the responses controller's module (the same holds in `Projects`).
+
 ## Adding or changing an endpoint
 1. Route under `namespace :api … namespace :v1` in `config/routes.rb`; controller in `app/controllers/api/v1/` inheriting `BaseController`; reuse services (`ContactRequests::Create`, `Articles::SearchQuery`).
 2. A serializer for any new shape.

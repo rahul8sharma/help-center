@@ -155,14 +155,64 @@ RSpec.describe "Widget popup" do
     end
   end
 
+  describe "with an NPS survey due" do
+    let!(:survey) do
+      create(:nps_survey, :active, :worded, project: project, name: "Q4 NPS", question: "How likely are you to recommend OneView?")
+    end
+
+    it "asks the survey's score question in a corner card when no popup is due", :aggregate_failures do
+      expect { get_popup(**visitor_params) }.to change(NpsSurveyView, :count).by(1)
+
+      expect(response).to have_http_status(:ok)
+      assert_select "title", text: "Q4 NPS · OneView"
+      assert_select "#popup[data-placement=corner]:not([data-auto-close])" do
+        assert_select "h1", text: "How likely are you to recommend OneView?"
+        assert_select "button[data-popup-close][aria-label=Close]:not([disabled])"
+        assert_select "form[method=post][data-turbo=false]" do |forms|
+          action = forms.first["action"]
+          expect(action).to start_with(widget_nps_survey_response_path(project.widget_key, survey, token: nil, path: nil))
+          expect(action).to include("token=")
+        end
+        assert_select "[role=group][aria-label='Score from 0 to 10'] button[type=submit][name=score]", count: 11
+        assert_select "button[name=score][value='0'][aria-label='0 out of 10']", text: "0"
+        assert_select "button[name=score][value='10'][aria-label='10 out of 10']", text: "10"
+        assert_select "span", text: "Not likely"
+        assert_select "span", text: "Very likely"
+        assert_select "textarea", count: 0
+        assert_select "[data-survey-step]", count: 0
+      end
+      expect(survey.views.sole.viewer).to eq("visitor:#{WidgetHelpers::VISITOR}")
+    end
+
+    it "shows a due popup instead, never both on one page, and asks the survey on the next page", :aggregate_failures do
+      popup = create(:popup, :active, project: project, title: "Hall B is open")
+
+      expect { get_popup(**visitor_params) }.not_to change(NpsSurveyView, :count)
+      assert_select "#popup h1", text: "Hall B is open"
+      assert_select "button[name=score]", count: 0
+      expect(popup.views.count).to eq(1)
+
+      get_popup(**visitor_params)
+      assert_select "#popup h1", text: "How likely are you to recommend OneView?"
+    end
+
+    it "doesn't ask someone who has answered" do
+      create(:nps_response, nps_survey: survey, viewer: "visitor:#{WidgetHelpers::VISITOR}")
+      get_popup(**visitor_params)
+
+      assert_select "#popup", count: 0
+    end
+  end
+
   describe "a disabled project" do
     before do
       create(:popup, :active, project: project, frequency: :always)
+      create(:nps_survey, :active, project: project, frequency: :always)
       project.update!(enabled: false)
     end
 
-    it "shows no popup, rather than the unavailable page, and counts nothing", :aggregate_failures do
-      expect { get_popup(**visitor_params) }.not_to change(PopupView, :count)
+    it "shows no popup or survey, rather than the unavailable page, and counts nothing", :aggregate_failures do
+      expect { get_popup(**visitor_params) }.not_to change { [ PopupView.count, NpsSurveyView.count ] }
 
       expect(response).to have_http_status(:ok)
       assert_select "#popup", count: 0

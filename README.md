@@ -15,7 +15,7 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) and a "new OneView" release popup; prints the widget key
+bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) a "new OneView" release popup and the "OneView NPS" survey; prints the widget key
 bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 
@@ -93,6 +93,14 @@ Staff write **popups** in a project's Popups tab: announcements that appear over
 
 On each page view the loader asks the help center, in a hidden iframe, whether a popup is due. If one is, it shows it centred over a dimmed page; the X, Escape or a click on the backdrop closes it. One popup shows at a time, the newest first. Call `identify` before the loader script, so popups for some roles are shown to the right people. The popup's page in the staff area previews it and shows how many people have seen it.
 
+### NPS surveys
+
+Staff create **NPS surveys** in a project's NPS surveys tab: "How likely are you to recommend us?" on a 0–10 scale, then a follow-up question that depends on the answer (one each for detractors 0–6, passives 7–8 and promoters 9–10; leave one empty to thank that group straight away), then a thank-you message. Who sees a survey, how often and when work as for popups, and someone who has answered is never asked again. The form has a live preview of each step.
+
+On the host site a survey appears as a card in the corner, above the launcher, without dimming the page. A page shows at most one thing: a due popup first, otherwise a due survey. The score is saved as soon as it's picked, so a visitor who closes the card still counts.
+
+The list shows each survey's roles, how often it's shown, how many people answered and its NPS (% promoters − % detractors, from −100 to 100). Its results page has an **Overview** tab (NPS, response rate, the group split, every score's count and the NPS week by week) and a **Responses** tab (each answer and comment, filterable by group and to those with comments, and downloadable as CSV). The seeded OneView project has an active "OneView NPS" survey, asked once of everyone.
+
 ### Trying it locally
 
 The seeded OneView project allows `http://localhost:3100` and `http://localhost:5000` (the portal) to embed the widget. To try it:
@@ -131,6 +139,8 @@ For your servers, never browsers. Base URL `https://HELP_CENTER_HOST/api/v1`, wi
 | `GET /articles/:id` | One article with `body_html` and `body_text` |
 | `GET /articles/search?q=` | The bot's search; `roles` adds role-only articles |
 | `POST /contact_requests` | `{ "contact_request": { name, email, message, page_url } }`, emailed like the widget's form |
+| `GET /nps_surveys`, `GET /nps_surveys/:id` | NPS surveys with their results |
+| `GET /nps_surveys/:id/responses` | A survey's answers; `group`, `comments=1` |
 | `GET/POST /popups`, `GET/PATCH/DELETE /popups/:id` | `{ "popup": { title, body, footer_text, link_url, link_label, audience, roles, frequency, max_views, starts_at, ends_at, active } }` |
 
 The Integration page has examples in curl, JavaScript, Python, Ruby, PHP, Java, C# and Go.

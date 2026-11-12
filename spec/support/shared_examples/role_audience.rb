@@ -1,6 +1,7 @@
-# Behaviour of the RoleAudience concern (Article, Popup): a record is for everyone,
-# or only for widget visitors with one of its roles.
-RSpec.shared_examples "a role audience" do
+# Behaviour of the RoleAudience concern (Article, Popup, NpsSurvey): a record is for everyone,
+# or only for widget visitors with one of its roles. `label` is the required text attribute
+# the log names the record by (title, or name).
+RSpec.shared_examples "a role audience" do |label: :title|
   let(:factory) { described_class.model_name.singular.to_sym }
   let(:noun) { described_class.model_name.human.downcase }
   let(:audience_project) { create(:project) }
@@ -47,7 +48,7 @@ RSpec.shared_examples "a role audience" do
 
     it "keeps its roles when another change is invalid", :aggregate_failures do
       record = create(factory, project: audience_project, audience: :restricted, roles: [ role ])
-      expect(record.update(title: "", role_ids: [])).to be(false)
+      expect(record.update(label => "", role_ids: [])).to be(false)
       expect(record.reload.roles).to eq([ role ])
     end
 
@@ -117,9 +118,9 @@ RSpec.shared_examples "a role audience" do
 
     it "logs no roles when they weren't touched" do
       record = restricted_to(exhibitor)
-      as_staff { record.update!(title: "Renamed") }
+      as_staff { record.update!(label => "Renamed") }
 
-      expect(AuditEvent.last.changeset).to eq("title" => [ record.title_previously_was, "Renamed" ])
+      expect(AuditEvent.last.changeset).to eq(label.to_s => [ record.attribute_previously_was(label), "Renamed" ])
     end
 
     it "logs nothing when the roles end up as they started" do
@@ -146,7 +147,7 @@ RSpec.shared_examples "a role audience" do
 
     it "doesn't log roles changed while no one was credited (seeds, the console) with a later change" do
       record = create(factory, project: audience_project, audience: :restricted, roles: [ exhibitor ])
-      as_staff { record.update!(title: "Renamed") }
+      as_staff { record.update!(label => "Renamed") }
 
       expect(AuditEvent.last.changeset).not_to have_key("roles")
     end

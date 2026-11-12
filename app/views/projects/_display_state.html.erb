@@ -1,8 +1,9 @@
-<%# locals: (popup:) %>
+<%# locals: (record:) %>
+<%# A popup's or survey's DisplayRules#state as a badge. %>
 <% css, dot, label = {
      "live" => [ "bg-emerald-50 text-emerald-700 ring-emerald-600/20", "bg-emerald-500", "Live" ],
      "scheduled" => [ "bg-sky-50 text-sky-700 ring-sky-600/20", "bg-sky-500", "Scheduled" ],
      "ended" => [ "bg-amber-50 text-amber-700 ring-amber-600/20", "bg-amber-500", "Ended" ],
      "inactive" => [ "bg-gray-100 text-gray-600 ring-gray-500/20", "bg-gray-400", "Inactive" ]
-   }.fetch(popup.state) %>
+   }.fetch(record.state) %>
 <span class="badge gap-1.5 <%= css %>"><span class="size-1.5 rounded-full <%= dot %>" aria-hidden="true"></span><%= label %></span>

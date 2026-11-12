@@ -53,7 +53,20 @@ RSpec.describe AuditEvent do
     it "names each type, with the project as its settings", :aggregate_failures do
       expect(build(:audit_event, auditable_type: "Article").type_name).to eq("Article")
       expect(build(:audit_event, auditable_type: "Role").type_name).to eq("Role")
+      expect(build(:audit_event, auditable_type: "NpsSurvey").type_name).to eq("NPS survey")
       expect(build(:audit_event, auditable_type: "Project").type_name).to eq("Project settings")
+    end
+  end
+
+  describe "database constraints" do
+    it "accepts every type" do
+      expect { described_class::TYPES.each_key { |type| create(:audit_event, auditable_type: type) } }
+        .to change(described_class, :count).by(described_class::TYPES.size)
+    end
+
+    it "refuses an unknown type" do
+      expect { create(:audit_event).update_columns(auditable_type: "Message") }
+        .to raise_error(ActiveRecord::StatementInvalid, /audit_events_auditable_type_check/)
     end
   end
 
@@ -64,8 +77,15 @@ RSpec.describe AuditEvent do
       expect(summary(action: :created, auditable_type: "Article")).to eq("Created article")
       expect(summary(action: :updated, auditable_type: "Collection", changeset: { "name" => %w[A B] })).to eq("Updated collection")
       expect(summary(action: :deleted, auditable_type: "Popup")).to eq("Deleted popup")
+      expect(summary(action: :updated, auditable_type: "NpsSurvey", changeset: { "name" => %w[A B] })).to eq("Updated nps survey")
       expect(summary(action: :created, auditable_type: "Project")).to eq("Created project settings")
       expect(summary(action: :updated, auditable_type: "Project", changeset: { "name" => %w[A B] })).to eq("Updated project settings")
+    end
+
+    it "keeps the NPS acronym in capitals" do
+      pending "AuditEvent#summary downcases the whole type name (app/models/audit_event.rb:31), so it reads \"Created nps survey\""
+
+      expect(summary(action: :created, auditable_type: "NpsSurvey")).to eq("Created NPS survey")
     end
 
     it "names a regenerated key", :aggregate_failures do

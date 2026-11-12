@@ -1,0 +1,8 @@
+<%# locals: (project:, survey:, button_class: "btn-sm", form_class: "inline") %>
+<% if survey.active? %>
+  <%= button_to "Deactivate", project_nps_survey_activation_path(project, survey), method: :delete, class: "btn btn-secondary #{button_class}",
+        form: { class: form_class }, aria: { label: "Deactivate #{survey.name}" } %>
+<% else %>
+  <%= button_to "Activate", project_nps_survey_activation_path(project, survey), class: "btn btn-success #{button_class}",
+        form: { class: form_class }, aria: { label: "Activate #{survey.name}" } %>
+<% end %>

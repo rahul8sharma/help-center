@@ -9,11 +9,11 @@ module Api
 
       def index
         popups = @project.popups.newest_first.includes(:roles, :rich_text_body)
-        render_page(popups) { |popup| PopupSerializer.call(popup, views: views_of(popup)) }
+        render_page(popups) { |popup| PopupSerializer.call(popup, views: popup.view_counts) }
       end
 
       def show
-        render json: { data: PopupSerializer.call(@popup, views: views_of(@popup)) }
+        render json: { data: PopupSerializer.call(@popup, views: @popup.view_counts) }
       end
 
       def create
@@ -46,7 +46,7 @@ module Api
           popup.errors.add(:roles, "include unknown keys: #{unknown.join(", ")}")
           render_invalid(popup)
         elsif popup.update(keys ? attributes.merge(roles: roles) : attributes)
-          render json: { data: PopupSerializer.call(popup, views: views_of(popup)) }, status: status
+          render json: { data: PopupSerializer.call(popup, views: popup.view_counts) }, status: status
         else
           render_invalid(popup)
         end
@@ -66,11 +66,6 @@ module Api
       def requested_role_keys
         value = params[:popup][:roles]
         role_keys(value) unless value.nil?
-      end
-
-      def views_of(popup)
-        people, views = popup.views.pick(Arel.sql("COUNT(*)"), Arel.sql("COALESCE(SUM(views_count), 0)"))
-        { people: people, views: views }
       end
     end
   end

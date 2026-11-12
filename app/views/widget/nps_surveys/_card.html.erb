@@ -1,0 +1,58 @@
+<%# locals: (survey:, step: "score", response: nil, live: false) %>
+<%# An NPS survey as the host page shows it, in a corner card (data-placement): step "score" asks the 0-10 question,
+    "follow_up" the question for the score's group, "thanks" thanks them and closes itself (data-auto-close).
+    With live: true (the staff form's preview) every step is drawn and nothing submits; the preview controller fills it in. %>
+<% close_button = "absolute top-3 right-3 grid size-7 cursor-pointer place-items-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:cursor-default dark:text-gray-400 dark:hover:bg-white/10" %>
+<%= tag.div id: (live ? nil : "popup"), class: "relative px-5 pt-4 pb-5", data: { placement: "corner", auto_close: (4000 if step == "thanks" && !live) } do %>
+  <%= tag.button type: "button", class: close_button, disabled: live, data: { popup_close: (true unless live) }, aria: { label: "Close" } do %>
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+  <% end %>
+
+  <% if live || step == "score" %>
+    <%= tag.div data: { survey_step: ("score" if live) } do %>
+      <h1 class="pr-8 text-[15px] leading-snug font-semibold" data-survey-preview-target="question"><%= survey.question %></h1>
+      <%= form_with url: (live ? nil : widget_nps_survey_response_path(survey)), method: :post, data: { turbo: false }, class: "mt-3" do %>
+        <div class="grid grid-cols-11 gap-1" role="group" aria-label="Score from 0 to 10">
+          <% (0..10).each do |score| %>
+            <%= tag.button score, type: (live ? "button" : "submit"), name: "score", value: score, disabled: live,
+                  class: "h-9 cursor-pointer rounded-md bg-gray-100 text-sm font-semibold tabular-nums text-gray-700 transition-colors hover:bg-brand hover:text-white disabled:cursor-default disabled:hover:bg-gray-100 disabled:hover:text-gray-700 motion-reduce:transition-none dark:bg-gray-800 dark:text-gray-200",
+                  aria: { label: "#{score} out of 10" } %>
+          <% end %>
+        </div>
+      <% end %>
+      <p class="mt-1.5 flex justify-between text-xs text-gray-500 dark:text-gray-400">
+        <span data-survey-preview-target="lowLabel"><%= survey.low_label %></span>
+        <span data-survey-preview-target="highLabel"><%= survey.high_label %></span>
+      </p>
+    <% end %>
+  <% end %>
+
+  <% if live || step == "follow_up" %>
+    <%= tag.div data: { survey_step: ("follow_up" if live) } do %>
+      <% score = response&.score || 9 %>
+      <p class="pr-8 text-xs font-medium text-gray-500 dark:text-gray-400">You answered <span class="rounded bg-brand/10 px-1.5 py-0.5 font-semibold text-brand-ink" data-survey-preview-target="score"><%= score %></span></p>
+      <%= form_with url: (live ? nil : widget_nps_survey_response_path(survey)), method: :patch, data: { turbo: false }, class: "mt-2" do |form| %>
+        <%= form.label :comment, (live ? survey.promoter_follow_up : survey.follow_up_for(score)), for: "nps_comment",
+              class: "block text-[15px] leading-snug font-semibold", data: { survey_preview_target: "followUp" } %>
+        <% if response&.errors&.any? %><p class="mt-1 text-xs text-red-700" role="alert"><%= response.errors.full_messages.to_sentence %></p><% end %>
+        <%= form.text_area :comment, id: "nps_comment", rows: 3, maxlength: NpsResponse::COMMENT_LIMIT, disabled: live, class: "widget-input mt-2 resize-none", placeholder: "Your answer (optional)" %>
+        <div class="mt-3 flex justify-end gap-2">
+          <%= form.button "Skip", type: (live ? "button" : "submit"), name: "comment", value: "", disabled: live, class: "btn btn-sm cursor-pointer bg-transparent text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/10" %>
+          <%= form.button "Send", type: (live ? "button" : "submit"), disabled: live, class: "btn btn-sm btn-brand" %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if live || step == "thanks" %>
+    <%# The step wrapper carries no display utility of its own: the preview's step CSS shows and hides it. %>
+    <%= tag.div data: { survey_step: ("thanks" if live) } do %>
+      <div class="flex items-center gap-3 pr-8">
+        <span class="grid size-9 shrink-0 place-items-center rounded-full bg-brand/10 text-brand-ink">
+          <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <p class="text-[15px] font-semibold" data-survey-preview-target="thanks"><%= survey.thank_you_message || NpsSurvey::DEFAULTS[:thank_you_message] %></p>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

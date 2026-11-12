@@ -14,7 +14,8 @@
  * Other commands: HelpCenter("open"), HelpCenter("close").
  *
  * On every page view it also asks the help center, in a hidden iframe, whether a popup
- * (an announcement staff wrote) is due for this visitor, and shows it over the page if so.
+ * (an announcement staff wrote) or an NPS survey is due for this visitor: a popup shows
+ * centred over a dimmed page, a survey in a card in the corner above the launcher.
  * Call identify before this script runs, so popups meant for some roles find their people.
  */
 (function () {
@@ -79,6 +80,9 @@
     "  background: #fff; box-shadow: 0 24px 64px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s; }",
     ".popup-layer.visible .popup-card { transform: none; }",
     ".popup-card iframe { height: 0; max-height: calc(100vh - 32px); }",
+    // A survey: a card in the corner above the launcher, no backdrop, the page stays usable.
+    ".popup-layer.corner { inset: auto 20px 88px auto; display: block; width: min(360px, calc(100vw - 32px)); padding: 0; background: none; }",
+    ".popup-layer.corner .popup-card { width: 100%; box-shadow: 0 12px 40px rgba(0,0,0,.22); }",
     "@media (prefers-reduced-motion: reduce) { .launcher, .icon, .popup-layer, .popup-card { transition: none; } }"
   ].join("\n");
 
@@ -126,8 +130,9 @@
     popupLayer.innerHTML = '<div class="popup-card"></div>';
     popupFrame = document.createElement("iframe");
     popupFrame.title = "Announcement";
-    // No top navigation or form posts from the popup; its link opens a normal new tab.
-    popupFrame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox");
+    // No top navigation; forms only for the NPS survey's answers (posted to the help center itself);
+    // a popup's link opens a normal new tab.
+    popupFrame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
     popupFrame.src = widgetUrl("/popup");
     popupLayer.firstChild.appendChild(popupFrame);
     // A click on the backdrop, outside the card, closes it.
@@ -151,9 +156,19 @@
     if (typeof data.height === "number") popupFrame.style.height = Math.max(0, Math.ceil(data.height)) + "px";
     if (data.action === "show") {
       popupLayer.setAttribute("aria-label", String(data.title || "Announcement"));
+      var corner = data.placement === "corner";
+      popupLayer.classList.toggle("corner", corner);
+      // A centred popup is modal and takes focus; a corner survey leaves the visitor where they were.
+      if (corner) {
+        popupLayer.removeAttribute("aria-modal");
+        popupReturnFocus = null;
+      }
+      var wasVisible = popupLayer.classList.contains("visible");
       popupLayer.classList.add("visible");
-      popupReturnFocus = document.activeElement;
-      popupFrame.focus();
+      if (!corner && !wasVisible) {
+        popupReturnFocus = document.activeElement;
+        popupFrame.focus();
+      }
     }
   }
 

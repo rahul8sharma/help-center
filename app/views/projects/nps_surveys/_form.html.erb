@@ -1,0 +1,73 @@
+<%# The form beside a live preview: the survey-preview Stimulus controller copies what's typed into the card, and the
+    Score / Follow-up / Thanks radios pick which step of the card shows (:has(), no JS). %>
+<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]" data-controller="survey-preview">
+<%= form_with model: [ project, survey ], class: "card", data: { action: "input->survey-preview#update" } do |form| %>
+  <%= render "shared/errors", record: survey %>
+  <div class="grid gap-5 p-6 sm:grid-cols-3">
+    <div class="sm:col-span-3">
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, maxlength: NpsSurvey::NAME_LIMIT, class: "input" %>
+      <p class="hint">For you and your team; visitors never see it.</p>
+    </div>
+    <div class="sm:col-span-3">
+      <%= form.label :question, class: "label" %>
+      <%= form.text_field :question, required: true, maxlength: NpsSurvey::QUESTION_LIMIT, class: "input" %>
+      <p class="hint">Answered on a scale from 0 to 10. Up to <%= NpsSurvey::QUESTION_LIMIT %> characters.</p>
+    </div>
+    <div>
+      <%= form.label :low_label, "Label under 0", class: "label" %>
+      <%= form.text_field :low_label, maxlength: NpsSurvey::LABEL_LIMIT, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :high_label, "Label under 10", class: "label" %>
+      <%= form.text_field :high_label, maxlength: NpsSurvey::LABEL_LIMIT, class: "input" %>
+    </div>
+
+    <fieldset class="sm:col-span-3">
+      <legend class="label">Follow-up questions</legend>
+      <p class="hint mt-0 mb-3">Asked after the score, depending on it. Leave one empty to thank that group straight away.</p>
+      <div class="grid gap-3">
+        <% { "detractor" => "Detractors (0–6)", "passive" => "Passives (7–8)", "promoter" => "Promoters (9–10)" }.each do |group, label| %>
+          <div class="grid items-center gap-1 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-3">
+            <%= form.label :"#{group}_follow_up", class: "flex items-center gap-2 text-sm font-medium" do %>
+              <span class="size-2.5 rounded-sm bg-nps-<%= group %>" aria-hidden="true"></span><%= label %>
+            <% end %>
+            <%= form.text_field :"#{group}_follow_up", maxlength: NpsSurvey::QUESTION_LIMIT, class: "input", data: { group: group } %>
+          </div>
+        <% end %>
+      </div>
+    </fieldset>
+    <div class="sm:col-span-3">
+      <%= form.label :thank_you_message, "Thank-you message", class: "label" %>
+      <%= form.text_field :thank_you_message, maxlength: NpsSurvey::QUESTION_LIMIT, class: "input", placeholder: NpsSurvey::DEFAULTS[:thank_you_message] %>
+    </div>
+
+    <%= render "projects/audience_fields", form: form, project: project, noun: "survey" %>
+    <%= render "projects/display_rules_fields", form: form, noun: "survey", extra_hint: "Nobody is asked again once they've answered." %>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit survey.persisted? ? "Save survey" : "Create survey", class: "btn btn-primary" %>
+    <%= link_to "Cancel", survey.persisted? ? project_nps_survey_path(project, survey) : project_nps_surveys_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>
+
+<section class="xl:sticky xl:top-6" aria-labelledby="live_preview_title">
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <h2 id="live_preview_title" class="text-sm font-medium text-gray-500">Live preview</h2>
+    <div class="survey-steps flex gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-medium" role="radiogroup" aria-label="Preview step">
+      <% { "score" => "Score", "follow_up" => "Follow-up", "thanks" => "Thanks" }.each_with_index do |(step, label), index| %>
+        <label class="cursor-pointer rounded-md px-2.5 py-1 text-gray-600 has-checked:bg-white has-checked:text-gray-900 has-checked:shadow-sm">
+          <input type="radio" name="preview_step" value="<%= step %>" class="sr-only" <%= "checked" if index.zero? %>> <%= label %>
+        </label>
+      <% end %>
+    </div>
+  </div>
+  <%# A page with a dimmed corner, as on your site: the card sits bottom-right. %>
+  <div class="survey-preview relative h-80 overflow-hidden rounded-xl bg-gray-100 ring-1 ring-gray-900/5">
+    <div class="absolute right-4 bottom-4 w-[22rem] max-w-[calc(100%-2rem)] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-gray-900/5" style="<%= brand_style(project) %>">
+      <%= render "widget/nps_surveys/card", survey: survey, live: true %>
+    </div>
+  </div>
+  <p class="hint">How the survey looks on your sites. It updates as you type.</p>
+</section>
+</div>

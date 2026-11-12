@@ -12,7 +12,7 @@ module Widget
     def call
       now = @clock.current
       popup = @project.popups.live(now).visible_to(@session.roles).due_for(@session.viewer_key).newest_first.first
-      PopupView.record(popup: popup, viewer: @session.viewer_key, at: now) if popup
+      PopupView.record(popup, viewer: @session.viewer_key, at: now) if popup
       popup
     end
   end

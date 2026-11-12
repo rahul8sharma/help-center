@@ -26,12 +26,12 @@
           <tr class="hover:bg-gray-50/60">
             <td class="px-5 py-3">
               <%= link_to popup.title, project_popup_path(@project, popup), class: "font-medium text-gray-900 hover:text-indigo-600" %>
-              <p class="mt-0.5 text-xs text-gray-500"><%= render "schedule", popup: popup %></p>
+              <p class="mt-0.5 text-xs text-gray-500"><%= render "projects/schedule", record: popup %></p>
             </td>
             <td class="px-5 py-3"><div class="w-44"><%= render "projects/audience", record: popup, role_count: @role_count %></div></td>
             <td class="whitespace-nowrap px-5 py-3 text-gray-600"><%= popup.frequency_text %></td>
             <td class="whitespace-nowrap px-5 py-3 text-right tabular-nums" title="<%= pluralize(views, "view") %>"><%= pluralize(people, "person", plural: "people") %></td>
-            <td class="px-5 py-3"><%= render "state", popup: popup %></td>
+            <td class="px-5 py-3"><%= render "projects/display_state", record: popup %></td>
             <td class="whitespace-nowrap px-5 py-3 text-right">
               <%= render "activation_button", project: @project, popup: popup %>
               <%= link_to "Edit", edit_project_popup_path(@project, popup), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{popup.title}" } %>

@@ -48,6 +48,17 @@ release.update!(
   link_url: "https://example.com/oneview/whats-new", audience: :everyone, frequency: :once, active: true
 )
 
+# The default NPS survey: asked once of everyone, after the release popup (a page shows one or the other).
+survey = oneview.nps_surveys.find_or_initialize_by(name: "OneView NPS")
+survey.update!(
+  NpsSurvey::DEFAULTS.merge(
+    question: "How likely are you to recommend OneView to a colleague at another exhibiting company?",
+    detractor_follow_up: "Sorry to hear that. What's the one thing we should fix first?",
+    passive_follow_up: "Thanks! What would make OneView a 10 for you?",
+    promoter_follow_up: "Great to hear! What do you like most about OneView?"
+  ).merge(audience: :everyone, frequency: :once, active: true)
+)
+
 puts <<~TEXT
   Seeded.
     Staff area:  http://localhost:3100

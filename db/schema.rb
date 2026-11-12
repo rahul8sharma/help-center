@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_131500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -109,7 +109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131500) do
     t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
     t.index ["project_id", "created_at"], name: "index_audit_events_on_project_id_and_created_at"
     t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying]::text[])", name: "audit_events_action_check"
-    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
+    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
     t.check_constraint "source::text = ANY (ARRAY['staff'::character varying, 'api'::character varying]::text[])", name: "audit_events_source_check"
   end
 
@@ -162,6 +162,72 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131500) do
     t.datetime "updated_at", null: false
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
     t.check_constraint "role::text = ANY (ARRAY['visitor'::character varying, 'bot'::character varying]::text[])", name: "messages_role_check"
+  end
+
+  create_table "nps_responses", force: :cascade do |t|
+    t.bigint "nps_survey_id", null: false
+    t.string "viewer", null: false
+    t.integer "score", null: false
+    t.text "comment"
+    t.string "external_user_id"
+    t.string "user_name"
+    t.string "user_email"
+    t.string "page_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nps_survey_id", "created_at"], name: "index_nps_responses_on_nps_survey_id_and_created_at"
+    t.index ["nps_survey_id", "viewer"], name: "index_nps_responses_on_nps_survey_id_and_viewer", unique: true
+    t.check_constraint "char_length(comment) <= 2000", name: "nps_responses_comment_length"
+    t.check_constraint "score >= 0 AND score <= 10", name: "nps_responses_score_check"
+  end
+
+  create_table "nps_survey_roles", force: :cascade do |t|
+    t.bigint "nps_survey_id", null: false
+    t.bigint "role_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nps_survey_id", "role_id"], name: "index_nps_survey_roles_on_nps_survey_id_and_role_id", unique: true
+    t.index ["role_id"], name: "index_nps_survey_roles_on_role_id"
+  end
+
+  create_table "nps_survey_views", force: :cascade do |t|
+    t.bigint "nps_survey_id", null: false
+    t.string "viewer", null: false
+    t.integer "views_count", default: 0, null: false
+    t.datetime "last_viewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["nps_survey_id", "viewer"], name: "index_nps_survey_views_on_nps_survey_id_and_viewer", unique: true
+    t.check_constraint "views_count >= 0", name: "nps_survey_views_views_count_check"
+  end
+
+  create_table "nps_surveys", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "question", null: false
+    t.string "low_label"
+    t.string "high_label"
+    t.string "detractor_follow_up"
+    t.string "passive_follow_up"
+    t.string "promoter_follow_up"
+    t.string "thank_you_message"
+    t.string "audience", default: "everyone", null: false
+    t.string "frequency", default: "once", null: false
+    t.integer "max_views"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_nps_surveys_on_project_id"
+    t.check_constraint "(frequency::text = 'limited'::text) = (max_views IS NOT NULL) AND (max_views IS NULL OR max_views >= 2 AND max_views <= 50)", name: "nps_surveys_max_views_check"
+    t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "nps_surveys_audience_check"
+    t.check_constraint "char_length(detractor_follow_up::text) <= 160 AND char_length(passive_follow_up::text) <= 160 AND char_length(promoter_follow_up::text) <= 160 AND char_length(thank_you_message::text) <= 160", name: "nps_surveys_text_length"
+    t.check_constraint "char_length(low_label::text) <= 40 AND char_length(high_label::text) <= 40", name: "nps_surveys_label_length"
+    t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 80", name: "nps_surveys_name_length"
+    t.check_constraint "char_length(question::text) >= 1 AND char_length(question::text) <= 160", name: "nps_surveys_question_length"
+    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying, 'limited'::character varying, 'always'::character varying]::text[])", name: "nps_surveys_frequency_check"
+    t.check_constraint "starts_at IS NULL OR ends_at IS NULL OR ends_at > starts_at", name: "nps_surveys_schedule_check"
   end
 
   create_table "popup_roles", force: :cascade do |t|
@@ -264,6 +330,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131500) do
   add_foreign_key "contact_requests", "projects"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations", on_delete: :cascade
+  add_foreign_key "nps_responses", "nps_surveys", on_delete: :cascade
+  add_foreign_key "nps_survey_roles", "nps_surveys", on_delete: :cascade
+  add_foreign_key "nps_survey_roles", "roles", on_delete: :cascade
+  add_foreign_key "nps_survey_views", "nps_surveys", on_delete: :cascade
+  add_foreign_key "nps_surveys", "projects"
   add_foreign_key "popup_roles", "popups", on_delete: :cascade
   add_foreign_key "popup_roles", "roles", on_delete: :cascade
   add_foreign_key "popup_views", "popups", on_delete: :cascade

@@ -1,0 +1,18 @@
+<%# locals: (results:, size: "sm") %>
+<%# An NPS score (-100 to 100) in ink, signed, with the promoter/passive/detractor split as a thin segmented bar. %>
+<% if results.nps %>
+  <div class="<%= size == "lg" ? "w-full" : "w-28" %>">
+    <p class="<%= size == "lg" ? "text-5xl font-semibold tracking-tight" : "text-base font-semibold" %>"><%= format("%+d", results.nps).sub("+0", "0") %></p>
+    <%# Thin segmented bar: detractors | passives | promoters, 2px surface gaps, no text (the figures sit beside it). %>
+    <div class="mt-1 flex h-1.5 gap-0.5 overflow-hidden rounded-full" role="img"
+         aria-label="<%= results.share(:promoter) %>% promoters, <%= results.share(:passive) %>% passives, <%= results.share(:detractor) %>% detractors">
+      <% %w[detractor passive promoter].each do |group| %>
+        <% if results.share(group).positive? %>
+          <span class="bg-nps-<%= group %>" style="flex: <%= results.share(group) %> 1 0%"></span>
+        <% end %>
+      <% end %>
+    </div>
+  </div>
+<% else %>
+  <span class="text-sm text-gray-400">No answers yet</span>
+<% end %>

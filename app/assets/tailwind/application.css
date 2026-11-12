@@ -12,6 +12,16 @@
   --color-brand-ink: var(--brand-ink, var(--brand, #2563eb));
 }
 
+/* NPS groups, a diverging scale: detractors and promoters at the red and blue poles, passives the
+   neutral gray midpoint (validated with the dataviz skill's checker against the white card: CVD and
+   contrast pass; the gray fails only the chroma floor, which a neutral midpoint must). Always shown
+   with a legend or a written group, never colour alone. */
+@theme {
+  --color-nps-detractor: #e34948;
+  --color-nps-passive: #898781;
+  --color-nps-promoter: #2a78d6;
+}
+
 /* Brand-coloured text needs more contrast than the raw brand colour gives: darker on
    light surfaces, lighter in dark mode. Declared on body, next to the inline --brand. */
 @layer base {
@@ -54,6 +64,13 @@
   .code-tabs:has(.code-tab:nth-child(6) :checked) .code-panel:nth-child(6),
   .code-tabs:has(.code-tab:nth-child(7) :checked) .code-panel:nth-child(7),
   .code-tabs:has(.code-tab:nth-child(8) :checked) .code-panel:nth-child(8) { display: block; }
+
+  /* The NPS form's live preview shows one step of the survey card, the one picked by the
+     Score / Follow-up / Thanks radios above it (projects/nps_surveys/_form). */
+  .survey-preview [data-survey-step] { display: none; }
+  [data-controller~="survey-preview"]:has(input[name="preview_step"][value="score"]:checked) .survey-preview [data-survey-step="score"],
+  [data-controller~="survey-preview"]:has(input[name="preview_step"][value="follow_up"]:checked) .survey-preview [data-survey-step="follow_up"],
+  [data-controller~="survey-preview"]:has(input[name="preview_step"][value="thanks"]:checked) .survey-preview [data-survey-step="thanks"] { display: block; }
 
   /* Widget (iframe) controls follow the project's brand and dark mode. */
   .btn-brand { @apply bg-brand font-semibold text-white shadow-sm hover:opacity-90; }

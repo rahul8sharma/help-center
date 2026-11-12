@@ -31,40 +31,7 @@
 
     <%= render "projects/audience_fields", form: form, project: project, noun: "popup" %>
 
-    <%# The view limit shows only while "A set number of times" is checked (group-has-[], no JS). %>
-    <fieldset class="group sm:col-span-3">
-      <legend class="label">Show it</legend>
-      <div class="mt-1 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <% { "once" => "Once per person", "limited" => "A set number of times", "always" => "On every page view" }.each do |frequency, text| %>
-          <%= form.label :"frequency_#{frequency}", class: "flex items-center gap-2 text-sm" do %>
-            <%= form.radio_button :frequency, frequency, class: "border-gray-300 text-indigo-600 focus:ring-indigo-500" %> <%= text %>
-          <% end %>
-        <% end %>
-      </div>
-      <div class="mt-3 hidden items-center gap-2 rounded-lg bg-gray-50 p-3 text-sm group-has-[input[value=limited]:checked]:flex">
-        <%= form.label :max_views, "Up to", class: "text-sm" %>
-        <%= form.number_field :max_views, min: Popup::MAX_VIEWS.min, max: Popup::MAX_VIEWS.max, class: "input w-20" %>
-        times per person
-      </div>
-      <p class="hint">Each time it appears counts as one view. A signed-in person is counted across devices; anyone else per browser.</p>
-    </fieldset>
-
-    <div>
-      <%= form.label :starts_at, "Starts", class: "label" %>
-      <%= form.datetime_field :starts_at, class: "input" %>
-    </div>
-    <div>
-      <%= form.label :ends_at, "Ends", class: "label" %>
-      <%= form.datetime_field :ends_at, class: "input" %>
-    </div>
-    <p class="hint self-end sm:pb-2">Optional, in UTC. Leave both empty to show it whenever it's active.</p>
-
-    <div class="sm:col-span-3">
-      <%= form.label :active, class: "flex items-center gap-2 text-sm font-medium" do %>
-        <%= form.check_box :active, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Active
-      <% end %>
-      <p class="hint ml-6">Only active popups are shown. You can switch it on or off at any time.</p>
-    </div>
+    <%= render "projects/display_rules_fields", form: form, noun: "popup" %>
   </div>
   <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
     <%= form.submit class: "btn btn-primary" %>

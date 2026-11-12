@@ -20,11 +20,11 @@
     </div>
 
     <dl class="space-y-3 text-sm">
-      <div><dt class="mb-1 font-medium text-gray-500">Status</dt><dd><%= render "state", popup: @popup %></dd></div>
+      <div><dt class="mb-1 font-medium text-gray-500">Status</dt><dd><%= render "projects/display_state", record: @popup %></dd></div>
       <div><dt class="mb-1 font-medium text-gray-500">Visible to</dt><dd><%= render "projects/audience", record: @popup, role_count: @project.roles.count %></dd></div>
       <div><dt class="font-medium text-gray-500">Shown</dt><dd><%= @popup.frequency_text %></dd></div>
-      <div><dt class="font-medium text-gray-500">Schedule</dt><dd><%= render "schedule", popup: @popup %></dd></div>
-      <div><dt class="font-medium text-gray-500">Seen by</dt><dd><%= pluralize(@people, "person", plural: "people") %>, <%= pluralize(@views, "view") %></dd></div>
+      <div><dt class="font-medium text-gray-500">Schedule</dt><dd><%= render "projects/schedule", record: @popup %></dd></div>
+      <div><dt class="font-medium text-gray-500">Seen by</dt><dd><%= pluralize(@views[:people], "person", plural: "people") %>, <%= pluralize(@views[:views], "view") %></dd></div>
     </dl>
   </aside>
 </div>

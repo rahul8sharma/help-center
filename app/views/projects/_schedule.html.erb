@@ -1,0 +1,7 @@
+<%# locals: (record:) %>
+<%# When a popup or survey runs (DisplayRules). %>
+<% if record.starts_at || record.ends_at %>
+  <%= [ ("From #{l(record.starts_at, format: :short)}" if record.starts_at), ("until #{l(record.ends_at, format: :short)}" if record.ends_at) ].compact.join(" ").upcase_first %> UTC
+<% else %>
+  Any time
+<% end %>

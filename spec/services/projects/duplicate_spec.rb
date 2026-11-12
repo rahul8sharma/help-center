@@ -80,6 +80,36 @@ RSpec.describe Projects::Duplicate do
     expect(copy.popups.sole).to be_audience_restricted
   end
 
+  it "copies the NPS surveys with their wording, display rules and roles", :aggregate_failures do
+    role = create(:role, project: project, name: "Exhibitor", key: "exhibitor")
+    create(:role, project: project, name: "Buyer", key: "buyer")
+    starts_at = Time.zone.local(2026, 12, 1, 9, 0)
+    survey = create(:nps_survey, :active, :limited, :worded, project: project, name: "Exhibitor NPS", question: "Recommend us?",
+                                                             max_views: 4, audience: :restricted, roles: [ role ],
+                                                             starts_at: starts_at, ends_at: starts_at + 1.day)
+    create(:nps_survey, project: project, name: "For everyone", frequency: :always)
+
+    copied = copy.nps_surveys.find_by!(name: "Exhibitor NPS")
+    expect(copied.id).not_to eq(survey.id)
+    expect(copied).to have_attributes(
+      question: "Recommend us?", low_label: "Not likely", high_label: "Very likely", detractor_follow_up: survey.detractor_follow_up,
+      passive_follow_up: survey.passive_follow_up, promoter_follow_up: survey.promoter_follow_up,
+      thank_you_message: "Thank you for your feedback!", audience: "restricted", frequency: "limited", max_views: 4, active: true,
+      starts_at: starts_at, ends_at: starts_at + 1.day
+    )
+    expect(copied.roles).to eq([ copy.roles.find_by!(key: "exhibitor") ])
+    expect(copy.nps_surveys.find_by!(name: "For everyone")).to have_attributes(audience: "everyone", frequency: "always", active: false,
+                                                                               roles: [])
+    expect(survey.reload.roles).to eq([ role ])
+  end
+
+  it "copies a restricted survey whose roles have all been deleted" do
+    survey = create(:nps_survey, :restricted, project: project)
+    survey.roles.sole.destroy!
+
+    expect(copy.nps_surveys.sole).to have_attributes(audience: "restricted", roles: [])
+  end
+
   it "copies a restricted article whose roles have all been deleted" do
     article = create(:article, :restricted, project: project, title: "Hidden now")
     article.roles.sole.destroy!
@@ -90,6 +120,9 @@ RSpec.describe Projects::Duplicate do
   it "leaves the original untouched and copies no visitor data", :aggregate_failures do
     create(:conversation, project: project)
     create(:popup_view, popup: create(:popup, project: project))
+    survey = create(:nps_survey, project: project)
+    create(:nps_survey_view, nps_survey: survey)
+    create(:nps_response, nps_survey: survey)
     copy
 
     expect(project.reload.articles.count).to eq(2)
@@ -98,6 +131,9 @@ RSpec.describe Projects::Duplicate do
     expect(copy.conversations).to be_empty
     expect(PopupView.where(popup: copy.popups)).to be_empty
     expect(PopupView.count).to eq(1)
+    expect(copy.nps_surveys.sole.views).to be_empty
+    expect(copy.nps_surveys.sole.responses).to be_empty
+    expect([ NpsSurveyView.count, NpsResponse.count ]).to eq([ 1, 1 ])
   end
 
   it "saves the form's changes" do
@@ -109,7 +145,7 @@ RSpec.describe Projects::Duplicate do
   it "returns the unsaved copy with errors, copying nothing, when the attributes are invalid", :aggregate_failures do
     copy = nil
     expect { copy = described_class.call(project: project, attributes: { name: "" }) }
-      .not_to change { [ Project.count, Collection.count, Article.count, Popup.count ] }
+      .not_to change { [ Project.count, Collection.count, Article.count, Popup.count, NpsSurvey.count ] }
 
     expect(copy).to be_new_record
     expect(copy.errors[:name]).to include("can't be blank")

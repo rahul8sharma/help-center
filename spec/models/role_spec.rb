@@ -11,12 +11,21 @@ RSpec.describe Role do
     it { is_expected.to have_many(:articles).through(:article_roles) }
     it { is_expected.to have_many(:popup_roles).dependent(:delete_all) }
     it { is_expected.to have_many(:popups).through(:popup_roles) }
+    it { is_expected.to have_many(:nps_survey_roles).dependent(:delete_all) }
+    it { is_expected.to have_many(:nps_surveys).through(:nps_survey_roles) }
 
     it "unlinks its popups when deleted, keeping the popups", :aggregate_failures do
       popup = create(:popup, project: project, audience: :restricted, roles: [ role ])
 
       expect { role.destroy! }.to change(PopupRole, :count).by(-1)
       expect(popup.reload.roles).to be_empty
+    end
+
+    it "unlinks its NPS surveys when deleted, keeping the surveys", :aggregate_failures do
+      survey = create(:nps_survey, project: project, audience: :restricted, roles: [ role ])
+
+      expect { role.destroy! }.to change(NpsSurveyRole, :count).by(-1)
+      expect(survey.reload.roles).to be_empty
     end
   end
 

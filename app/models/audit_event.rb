@@ -3,7 +3,7 @@
 # record, as it was named then) and, for an update, each changed field before and after.
 # Written by Audited; never edited afterwards.
 class AuditEvent < ApplicationRecord
-  TYPES = { "Article" => "Article", "Collection" => "Collection", "Popup" => "Popup", "Role" => "Role", "Project" => "Project settings" }.freeze
+  TYPES = { "Article" => "Article", "Collection" => "Collection", "Popup" => "Popup", "NpsSurvey" => "NPS survey", "Role" => "Role", "Project" => "Project settings" }.freeze
   # Fields whose values are never stored, only that they changed.
   REDACTED = "[hidden]"
   # Fields shown as plain on and off, and keys shown by name.

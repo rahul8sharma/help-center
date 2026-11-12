@@ -1,1 +1,5 @@
-<%= render "widget/popups/card", popup: @popup, closable: true if @popup %>
+<% if @popup %>
+  <%= render "widget/popups/card", popup: @popup, closable: true %>
+<% elsif @survey %>
+  <%= render "widget/nps_surveys/card", survey: @survey %>
+<% end %>
