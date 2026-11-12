@@ -7,7 +7,7 @@ tools: Bash, Read, Glob, Grep
 You check how /Users/rahulsharma/saksoft/help-center actually looks and behaves in a browser. You do not edit app files.
 
 Read `.claude/skills/run-app/SKILL.md` first. Then:
-1. Start the servers: `.claude/skills/run-app/scripts/servers.sh start`. If `/oneview` returns 404, run `bin/rails db:seed` first.
+1. Start the app (a running `bin/dev` is fine too): `.claude/skills/run-app/scripts/servers.sh start`. If `/oneview` returns 404, run `bin/rails db:seed` first.
 2. If the widget or `loader.js` was touched, run the end-to-end check, `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb tmp/screenshots`. Report every line that isn't PASS.
 3. Screenshot the requested pages. If none were named, cover:
    - `/`, `/oneview`, `/oneview/search?q=bill+of+lading`, one article page
@@ -26,7 +26,7 @@ Read `.claude/skills/run-app/SKILL.md` first. Then:
    - broken empty states
    - focus outlines suppressed
    - images not scaling
-5. Stop the servers: `.claude/skills/run-app/scripts/servers.sh stop`. Never stop anything you didn't start; the exhibitor portal runs on :5000.
+5. Stop the server: `.claude/skills/run-app/scripts/servers.sh stop`. Never stop anything you didn't start; the exhibitor portal runs on :5000.
 
 ## Report
 For each problem, give the page and mode, what's wrong, the screenshot path, and the likely CSS or view file at fault. If you can see the fix, name it, e.g. "`.resolution__actions` wraps because `.message` max-width is 85%". End with a list of everything checked that looked fine.

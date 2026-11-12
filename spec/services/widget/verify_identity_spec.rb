@@ -46,4 +46,11 @@ RSpec.describe Widget::VerifyIdentity do
       it_behaves_like "unverified"
     end
   end
+
+  describe ".user_hash" do
+    it "is the lowercase hex HMAC-SHA256 of the user id under the project's identity secret" do
+      expect(described_class.user_hash(project: project, user_id: 42))
+        .to eq(OpenSSL::HMAC.hexdigest("SHA256", project.identity_secret, "42"))
+    end
+  end
 end

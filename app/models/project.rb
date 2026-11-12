@@ -2,7 +2,7 @@ class Project < ApplicationRecord
   include Sluggable
 
   # These paths are taken by the app's own routes, so a project can't own them.
-  RESERVED_SLUGS = %w[admin session passwords widget up rails assets rails-active-storage].freeze
+  RESERVED_SLUGS = %w[admin session passwords widget demo up rails assets rails-active-storage].freeze
   HEX_COLOR = /\A#\h{6}\z/
   ORIGIN = %r{\Ahttps?://[a-z0-9.-]+(:\d+)?\z}
 

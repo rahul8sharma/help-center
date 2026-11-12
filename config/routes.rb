@@ -33,6 +33,9 @@ Rails.application.routes.draw do
     resource :contact_request, only: %i[new create]
   end
 
+  # A fake host page that embeds the widget, for trying it on the same port (never in production).
+  get "demo", to: "demos#show", as: :demo if Rails.application.config.x.demo_tools
+
   # Public help centers live at /<project-slug>, so these routes come last.
   root "help_center/projects#index"
   scope ":project_slug", module: :help_center, as: :help_center, constraints: { project_slug: /[a-z0-9]+(?:-[a-z0-9]+)*/ } do

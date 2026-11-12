@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [ content_for(:title), "Widget demo" ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%# A plain host page: Bootstrap like the portal, no Turbo, so the loader is tried as most sites run it. %>
+    <%= stylesheet_link_tag "application" %>
+  </head>
+
+  <body class="bg-body-tertiary">
+    <%= render "shared/dev_nav" %>
+    <%= yield %>
+  </body>
+</html>

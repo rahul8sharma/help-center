@@ -1,6 +1,7 @@
 // Admin and sign-in pages: Bootstrap from the bootstrap gem (on the Sass load path) plus the Trix editor styles.
 @import "bootstrap";
 @import "actiontext";
+@import "dev_nav";
 
 trix-editor.form-control {
   min-height: 16rem;

@@ -13,7 +13,7 @@ Intercom-style help center we own. Staff create **projects** (OneView first), gr
 | Auth | Rails 8 authentication generator (`Authentication` concern, `Current.user`) |
 | Authz | CanCanCan (`app/abilities/ability.rb`), roles `admin` / `editor` |
 | Tests | RSpec, FactoryBot, shoulda-matchers, Capybara + Cuprite, SimpleCov (line **and** branch) |
-| Dev server | `bin/dev` on port **3100** (the exhibitor portal owns 5000); widget demo host on **3101** (`bundle exec puma -p 3101 script/widget_demo/config.ru`) |
+| Dev server | `bin/dev` on port **3100** (the exhibitor portal owns 5000). One port: the widget demo is at `/demo` |
 | Status | **Local only**: never deployed, no git remote |
 
 ## Standing rules for every change (from the user)
@@ -31,7 +31,7 @@ Follow the `change-workflow` skill for any change request. In short:
 - `app/controllers/help_center/` — public site, anonymous, published content only.
 - `app/controllers/widget/` — the iframe messenger at `/widget/:widget_key`. **Cookie-less by design**: browsers block third-party cookies in iframes, so there is no session/CSRF; the visitor travels in a signed `token` param (`WidgetSession`) added to every widget URL by `default_url_options`. CSP `frame-ancestors` comes from `project.allowed_origins`; `X-Frame-Options` is removed.
 - `public/widget/v1/loader.js` — the one-line embed script host sites include. Vanilla JS; launcher and panel live in a shadow root.
-- `script/widget_demo/` — a cross-origin host page (:3101) for trying the embed locally.
+- `DemosController` (`/demo`) and `shared/_dev_nav` (the top bar: Public site · Admin · Widget demo) exist only when `config.x.demo_tools` is on, which is development and test, never production. `/demo` is a pretend host page that embeds the widget via the real loader snippet and can fake portal paths and a verified identity.
 - `app/services/` — single-purpose service objects (`ApplicationService.call`), one public method each.
 - `app/queries/` — query objects (`Articles::SearchQuery`, `Articles::SuggestedForPageQuery`, `Articles::FeedbackScoresQuery`, `SearchQueries::TopTermsQuery`).
 
@@ -63,7 +63,7 @@ Skills (invoke as `/name`):
 | `change-workflow` | Any change request; covers the standing rules above |
 | `rewrite-migrations` | Schema changes while local-only |
 | `coverage-check` | 100% per-file coverage |
-| `run-app` | Start :3100/:3101, widget end-to-end smoke test, screenshots (desktop, mobile, dark) |
+| `run-app` | Start :3100, widget end-to-end smoke test via `/demo`, screenshots (desktop, mobile, dark) |
 | `add-admin-resource` | New admin CRUD |
 | `widget-work` | Widget, bot, loader rules |
 | `search-tuning` | Postgres FTS and trigram search |

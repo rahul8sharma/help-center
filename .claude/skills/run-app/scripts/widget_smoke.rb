@@ -1,22 +1,21 @@
-# Drives the real embed path in headless Chrome: demo host page (:3101) -> loader.js ->
-# iframe (:3100). Needs servers.sh start and seeded data.
+# Drives the real embed path in headless Chrome: the demo host page (/demo) -> loader.js ->
+# iframe -> bot. Needs a running app (servers.sh start or bin/dev) and seeded data.
 # Usage: bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb [OUT_DIR] [QUESTION]
 require "ferrum"
 require "fileutils"
-require "cgi"
 
 out = ARGV[0] || "tmp/screenshots"
 question = ARGV[1] || "how do I download bill of lading"
 FileUtils.mkdir_p(out)
 slug = ENV.fetch("SLUG", "oneview")
-key, color = `bin/rails runner 'p = Project.find_by!(slug: "#{slug}"); print p.widget_key, " ", p.brand_color'`.split
+key = `bin/rails runner 'print Project.find_by!(slug: "#{slug}").widget_key'`
 abort "No widget key for #{slug} (run bin/rails db:seed)" if key.to_s.empty?
 
 root = "document.getElementById('help-center-widget')?.shadowRoot"
 results = {}
 browser = Ferrum::Browser.new(timeout: 15, window_size: [ 1280, 900 ])
 begin
-  browser.go_to("http://localhost:3101/?key=#{key}&color=#{CGI.escape(color)}&as=/v2/shop")
+  browser.go_to("http://localhost:3100/demo?project=#{slug}&as=/v2/shop")
   sleep 1
   results["launcher mounted"] = browser.evaluate("!!#{root}?.querySelector('.launcher')")
   browser.evaluate("#{root}.querySelector('.launcher').click()")

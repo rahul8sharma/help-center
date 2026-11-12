@@ -39,6 +39,8 @@ description: Rules and checklist for changing the help-center embeddable widget 
    - a bad token or another project's token starts a new session
    - a 404 for an unpublished project
    - turbo_stream and html variants
-2. System specs: `spec/system/widget_spec.rb`.
-3. **The real embed path:** `servers.sh start`, then `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. All checks must PASS. Then look at `tmp/screenshots/widget_desktop.png` and `widget_mobile.png`.
+2. System specs:
+   - `spec/system/widget_spec.rb`: the iframe app.
+   - `spec/system/widget_embed_spec.rb`: the real loader on `/demo`, using the shadow root and `within_frame`.
+3. **The real embed path:** run `servers.sh start` (or use your running `bin/dev`), then `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It drives `/demo`. All checks must PASS. Then look at `tmp/screenshots/widget_desktop.png` and `widget_mobile.png`.
 4. For security-sensitive changes (token, CSP, identity, HMAC, contact form), ask the `security-reviewer` agent to review the diff.

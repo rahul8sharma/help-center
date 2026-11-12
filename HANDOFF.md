@@ -40,7 +40,7 @@ Temporary file: delete it once the portal integration (step 18) is finished. The
     - The iframe reloads when its URL (path or identity) changes.
     - Supported commands are `identify`, `open` and `close`.
     - Phones get a full-screen panel with a close button.
-13. **`script/widget_demo`.** Serve it with `bundle exec puma -p 3101 script/widget_demo/config.ru`. Ruby 4 has no webrick, so `ruby -run -e httpd` doesn't work. The page accepts `?key=…&color=…`.
+13. **Widget demo.** It's at `/demo` on the app's own port, alongside a development top bar (Public site · Admin · Widget demo). Both are behind `config.x.demo_tools`, which is development and test only. This replaced the earlier cross-origin `script/widget_demo` page on :3101.
 14. **Seeds.** They are idempotent and print the demo URL.
 15. **Spec setup.**
     - SimpleCov enforces 100% line and branch coverage per file on full runs.

@@ -70,15 +70,13 @@ Other commands: `HelpCenter("open")` and `HelpCenter("close")`.
 
 ### Trying it locally
 
-`script/widget_demo` is a host page on a different origin, for testing the widget the way a real site would embed it:
+With `bin/dev` running, open **http://localhost:3100/demo**. In development, a bar at the top of every page links the **Public site**, **Admin** and the **Widget demo**.
 
-```sh
-bin/dev
-bundle exec puma -p 3101 script/widget_demo/config.ru
-open "http://localhost:3101/?key=WIDGET_KEY"     # db:seed prints the full URL
-```
+The demo page is a pretend host site that embeds the widget with the real snippet. It lets you:
+- pick a portal page (e.g. `/v2/shop`) to see "Suggested for this page" change
+- identify a visitor, with or without a valid `userHash`, to see the conversation marked Verified in the admin
 
-The seeded OneView project already allows `http://localhost:3101`. The demo page's links change the path it reports, e.g. `/v2/shop` or `/v2/bill_of_lading`, so you can watch the suggestions change.
+The seeded OneView project already allows `http://localhost:3100`. The demo page and the top bar are enabled only in development and test (`config.x.demo_tools`).
 
 ## How search works
 
@@ -113,7 +111,7 @@ There are also hooks: one runs rubocop on edited Ruby files, and another flags c
 Useful scripts:
 
 ```sh
-.claude/skills/run-app/scripts/servers.sh start|stop|status             # :3100 app + :3101 widget demo host
+.claude/skills/run-app/scripts/servers.sh start|stop|status             # app on :3100 (leaves a running bin/dev alone)
 bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb          # real embed path in headless Chrome
 bundle exec ruby .claude/skills/run-app/scripts/screenshots.rb --login --dark /oneview /admin
 ruby .claude/skills/coverage-check/scripts/uncovered.rb app/services     # uncovered lines/branches

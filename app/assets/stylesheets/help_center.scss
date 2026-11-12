@@ -1,5 +1,6 @@
 // The public help center at /<project-slug>.
 @use "tokens";
+@use "dev_nav";
 
 .wrap {
   width: min(100% - 2rem, 56rem);

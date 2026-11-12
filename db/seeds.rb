@@ -11,7 +11,7 @@ oneview = Project.find_or_create_by!(slug: "oneview") do |project|
   project.description = "Everything you need to run your exhibition in the OneView portal."
   project.brand_color = "#0f766e"
   project.support_email = "support@example.com"
-  project.allowed_origins = %w[http://localhost:3101 http://localhost:5000]
+  project.allowed_origins = %w[http://localhost:3100 http://localhost:5000]
   project.published = true
 end
 
@@ -87,5 +87,5 @@ puts <<~TEXT
     Admin:        #{admin.email_address} (password: #{ENV.fetch("SEED_ADMIN_PASSWORD", "password")} unless you changed it)
     Help center:  http://localhost:3100/#{oneview.slug}
     Widget key:   #{oneview.widget_key}
-    Widget demo:  bundle exec puma -p 3101 script/widget_demo/config.ru, then http://localhost:3101/?key=#{oneview.widget_key}&color=#{CGI.escape(oneview.brand_color)}
+    Widget demo:  http://localhost:3100/demo
 TEXT
