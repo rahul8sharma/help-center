@@ -6,7 +6,6 @@ oneview = Project.find_or_create_by!(slug: "oneview") do |project|
   project.brand_color = "#0f766e"
   project.support_email = "support@example.com"
   project.allowed_origins = %w[http://localhost:3100 http://localhost:5000]
-  project.published = true
 end
 
 collections = [

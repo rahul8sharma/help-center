@@ -45,6 +45,6 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.expect(project: [ :name, :slug, :description, :brand_color, :support_email, :allowed_origins_text, :published, :logo ])
+    params.expect(project: [ :name, :description, :brand_color, :support_email, :allowed_origins_text, :logo ])
   end
 end

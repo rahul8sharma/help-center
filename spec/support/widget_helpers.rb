@@ -7,7 +7,7 @@ module WidgetHelpers
   end
 end
 
-RSpec.shared_context "a published widget project" do
+RSpec.shared_context "a widget project" do
   let(:project) { create(:project, name: "OneView") }
   let(:token) { widget_token(project) }
 end

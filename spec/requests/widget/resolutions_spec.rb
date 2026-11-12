@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Widget resolution" do
-  include_context "a published widget project"
+  include_context "a widget project"
 
   let!(:conversation) { create(:conversation, project: project, visitor_token: WidgetHelpers::VISITOR) }
 

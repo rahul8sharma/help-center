@@ -74,6 +74,7 @@ The user's decisions on 2026-11-12 replace parts of the history below:
 - **The widget demo (`/demo`) and the dev top bar are removed.** The loader is tested by injecting the snippet into an app page, in `spec/system/widget_embed_spec.rb` and the run-app `widget_smoke.rb`.
 - **Tailwind CSS v4** (tailwindcss-rails) replaces Bootstrap and dartsass/SCSS. Its entry point is `app/assets/tailwind/application.css`, and `Procfile.dev` runs `tailwindcss:watch`.
 - **The embeddable widget is unchanged** apart from its styling.
+- **Projects have no "published" flag and no editable slug** (later on 2026-11-12). Every project's widget is live, limited by `allowed_origins`. The slug is made from the name on create and never changes. `projects.published` is gone from `create_projects`.
 
 Mentions of admin, login, users, the public site, the demo, Bootstrap or SCSS further down this file are historical.
 

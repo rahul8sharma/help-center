@@ -2,18 +2,18 @@ require "rails_helper"
 
 RSpec.describe "Projects" do
   let!(:project) { create(:project, name: "OneView") }
-  let(:valid_params) { { project: { name: "Analytics", brand_color: "#112233", allowed_origins_text: "https://a.example.com\nhttps://b.example.com", published: "1" } } }
+  let(:valid_params) { { project: { name: "Analytics", brand_color: "#112233", allowed_origins_text: "https://a.example.com\nhttps://b.example.com" } } }
   let(:invalid_params) { { project: { name: "", brand_color: "red" } } }
 
   describe "GET /" do
     it "lists projects alphabetically, with no sign-in" do
-      create(:project, :unpublished, name: "Analytics", description: "Numbers")
+      create(:project, name: "Analytics", description: "Numbers")
       get root_path
 
       aggregate_failures do
         expect(response).to have_http_status(:ok)
         expect(response.body.index("Analytics")).to be < response.body.index("OneView")
-        expect(response.body).to include("New project", "Numbers", "Draft", "Published")
+        expect(response.body).to include("New project", "Numbers")
       end
     end
 
@@ -34,18 +34,14 @@ RSpec.describe "Projects" do
         expect(response).to have_http_status(:ok)
         expect(response.body).to include(project.widget_key, "/widget/v1/loader.js", project.identity_secret)
         expect(response.body).to include("Rotate widget key and secret", "1 draft", "https://portal.example.com")
-        expect(response.body).not_to include("Publish the project first")
       end
     end
 
-    it "explains what is missing on an unpublished, unconfigured project" do
-      bare = create(:project, :unpublished, support_email: nil, allowed_origins: [], description: "About it")
+    it "explains what is missing on an unconfigured project" do
+      bare = create(:project, support_email: nil, allowed_origins: [], description: "About it")
       get project_path(bare)
 
-      aggregate_failures do
-        expect(response.body).to include("Publish the project first", "contact requests are saved but not emailed")
-        expect(response.body).to include("browsers will refuse to show the widget", "About it", "Not published")
-      end
+      expect(response.body).to include("contact requests are saved but not emailed", "browsers will refuse to show the widget", "About it")
     end
 
     it "is a 404 for an unknown project" do
@@ -69,7 +65,6 @@ RSpec.describe "Projects" do
       aggregate_failures do
         expect(response).to redirect_to(project_path(created))
         expect(created.allowed_origins).to eq([ "https://a.example.com", "https://b.example.com" ])
-        expect(created).to be_published
       end
     end
 
@@ -96,6 +91,15 @@ RSpec.describe "Projects" do
       aggregate_failures do
         expect(response).to redirect_to(project_path(project))
         expect(project.reload.description).to eq("New words")
+      end
+    end
+
+    it "keeps the slug, and so the URL, when the project is renamed" do
+      patch project_path(project), params: { project: { name: "OneView Portal", slug: "hacked" } }
+
+      aggregate_failures do
+        expect(response).to redirect_to("/projects/oneview")
+        expect(project.reload).to have_attributes(name: "OneView Portal", slug: "oneview")
       end
     end
 

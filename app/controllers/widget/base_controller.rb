@@ -17,7 +17,7 @@ module Widget
     private
 
     def set_project
-      @project = Project.published.find_by!(widget_key: params[:widget_key])
+      @project = Project.find_by!(widget_key: params[:widget_key])
     end
 
     def set_widget_session

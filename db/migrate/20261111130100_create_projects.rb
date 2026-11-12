@@ -9,7 +9,6 @@ class CreateProjects < ActiveRecord::Migration[8.1]
       t.string :widget_key, null: false, index: { unique: true }
       t.string :identity_secret, null: false
       t.string :allowed_origins, array: true, null: false, default: []
-      t.boolean :published, null: false, default: false
 
       t.timestamps
     end

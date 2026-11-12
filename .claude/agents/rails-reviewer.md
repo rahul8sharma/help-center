@@ -16,7 +16,7 @@ If there's no HEAD yet, review the paths the caller names.
 1. **Correctness.** Logic errors, nil paths, wrong scoping (e.g. a record from another project reachable through a nested route), race conditions, N+1 queries in loops, Turbo forms that return 200 HTML (silently dropped), and missing `status: :see_other` on destroy redirects.
 2. **Security.**
    - There is no login yet. Every staff lookup must still go through `@project` (`@project.articles.find_by!`), so another project's record is a 404. Flag anything that would make the open staff area more dangerous, such as file paths, shell or eval.
-   - Widget controllers only expose published content of published projects.
+   - Widget controllers only expose published articles, and find the project by `widget_key` (every project's widget is live).
    - `params.expect`, never `permit!`.
    - No `html_safe` or `raw` on user content.
    - Widget code sets no cookie, session or CSRF.

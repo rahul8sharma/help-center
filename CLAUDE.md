@@ -1,6 +1,6 @@
 # Help Center — Claude Code Instructions
 
-Intercom-style help center we own. Staff create **projects** (OneView first) and group **articles** into **collections** in the staff area at the root URL. Each published project gets an embeddable chat widget. The widget's "bot" answers by searching published articles (Postgres full-text, **no AI/LLM**) and falls back to a "contact the team" form. There is no public help-center site.
+Intercom-style help center we own. Staff create **projects** (OneView first) and group **articles** into **collections** in the staff area at the root URL. Every project gets an embeddable chat widget; it loads only on the sites in its allowed origins. A project's URL slug is made from its name when it is created and never changes. The widget's "bot" answers by searching published articles (Postgres full-text, **no AI/LLM**) and falls back to a "contact the team" form. There is no public help-center site.
 
 | Attribute | Value |
 |---|---|

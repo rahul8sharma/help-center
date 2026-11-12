@@ -153,7 +153,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.string "widget_key", null: false
     t.string "identity_secret", null: false
     t.string "allowed_origins", default: [], null: false, array: true
-    t.boolean "published", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["slug"], name: "index_projects_on_slug", unique: true

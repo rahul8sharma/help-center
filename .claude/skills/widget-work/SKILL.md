@@ -38,7 +38,7 @@ description: Rules and checklist for changing the help-center embeddable widget 
 1. Request specs under `spec/requests/widget/`:
    - CSP, no X-Frame-Options and no cookies
    - a bad token or another project's token starts a new session
-   - a 404 for an unpublished project
+   - a 404 for an unknown widget key
    - turbo_stream and html variants
 2. System specs:
    - `spec/system/widget_spec.rb`: the iframe app.

@@ -164,12 +164,6 @@ RSpec.describe Project do
   end
 
   describe "scopes" do
-    it ".published returns only published projects" do
-      published = create(:project)
-      create(:project, :unpublished)
-      expect(described_class.published).to contain_exactly(published)
-    end
-
     it ".alphabetical orders by name" do
       zulu = create(:project, name: "Zulu")
       alpha = create(:project, name: "Alpha")

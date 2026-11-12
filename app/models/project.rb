@@ -27,7 +27,6 @@ class Project < ApplicationRecord
   validates :logo, content_type: %w[image/png image/jpeg image/svg+xml image/webp], size: { less_than: 2.megabytes }, if: -> { logo.attached? }
   validate :allowed_origins_are_origins
 
-  scope :published, -> { where(published: true) }
   scope :alphabetical, -> { order(:name) }
 
   def self.generate_identity_secret = SecureRandom.hex(32)

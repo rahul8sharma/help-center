@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Widget home" do
-  include_context "a published widget project"
+  include_context "a widget project"
 
   describe "framing and cookies" do
     it "may only be framed by the project's allowed origins" do
@@ -96,8 +96,8 @@ RSpec.describe "Widget home" do
     end
   end
 
-  it "is a 404 for an unpublished project" do
-    get widget_home_path(create(:project, :unpublished).widget_key)
+  it "is a 404 for an unknown widget key" do
+    get widget_home_path("missing")
 
     expect(response).to have_http_status(:not_found)
   end

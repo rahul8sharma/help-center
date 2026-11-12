@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Widget article feedback" do
-  include_context "a published widget project"
+  include_context "a widget project"
 
   let(:article) { create(:article, :published, project: project) }
 

@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Widget conversation" do
-  include_context "a published widget project"
+  include_context "a widget project"
 
   it "greets a visitor with no conversation yet" do
     get widget_conversation_path(project.widget_key, token: token)

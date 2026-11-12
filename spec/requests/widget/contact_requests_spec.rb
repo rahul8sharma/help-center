@@ -1,7 +1,7 @@
 require "rails_helper"
 
 RSpec.describe "Widget contact requests" do
-  include_context "a published widget project"
+  include_context "a widget project"
 
   let(:token) { widget_token(project, name: "Ada", email: "ada@example.com") }
   let(:params) { { contact_request: { name: "Ada", email: "ada@example.com", message: "Help!" } } }

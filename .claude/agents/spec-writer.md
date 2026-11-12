@@ -12,7 +12,7 @@ Read CLAUDE.md and `.claude/skills/coverage-check/SKILL.md` first. The bar is **
 - Use `described_class`. Every record comes from FactoryBot (`spec/factories/`); never call `Model.create` or `Model.new(...).save`. You may add traits, but don't change existing factory defaults.
 - Use `aggregate_failures` for multi-expectation examples.
 - Shared contexts and examples live in `spec/support/`:
-  - `"a published widget project"`, plus `widget_token(project, ...)` and `WidgetHelpers::VISITOR`
+  - `"a widget project"`, plus `widget_token(project, ...)` and `WidgetHelpers::VISITOR`
   - `"sluggable"`
 
   Reuse them, and add new shared ones there.

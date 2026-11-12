@@ -1,13 +1,9 @@
 <%= form_with model: project, class: "card" do |form| %>
   <%= render "shared/errors", record: project %>
   <div class="grid gap-5 p-6 sm:grid-cols-2">
-    <div>
+    <div class="sm:col-span-2">
       <%= form.label :name, class: "label" %>
       <%= form.text_field :name, required: true, class: "input" %>
-    </div>
-    <div>
-      <%= form.label :slug, "URL slug", class: "label" %>
-      <%= form.text_field :slug, class: "input", placeholder: "made from the name", pattern: "[a-z0-9]+(-[a-z0-9]+)*" %>
     </div>
     <div class="sm:col-span-2">
       <%= form.label :description, class: "label" %>
@@ -30,12 +26,6 @@
     <div>
       <%= form.label :logo, class: "label" %>
       <%= form.file_field :logo, accept: "image/png,image/jpeg,image/svg+xml,image/webp", class: "block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-200" %>
-    </div>
-    <div class="flex items-end">
-      <label class="flex items-center gap-2 text-sm">
-        <%= form.check_box :published, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %>
-        Published (the widget is live)
-      </label>
     </div>
   </div>
   <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
