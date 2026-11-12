@@ -12,7 +12,7 @@ RSpec.describe NpsSurveys::ResultsQuery do
 
   def result(**attributes)
     NpsSurveys::ResultsQuery::Result.new(responses: 0, detractors: 0, passives: 0, promoters: 0, people_shown: 0, by_score: {}, weekly: [],
-                                **attributes)
+                                         **attributes)
   end
 
   describe "Result" do
