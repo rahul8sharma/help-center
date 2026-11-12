@@ -6,7 +6,7 @@ argument-hint: "<query that misbehaves or desired change>"
 
 # Search tuning
 
-Search uses no AI or LLM. Everything lives in Postgres.
+Search itself uses no AI: everything lives in Postgres. The AI agent (`ai-agent` skill) uses this search to find what it answers from.
 
 ## Pieces
 - **`articles.search_vector`** is a stored generated `tsvector`. Its expression is defined in `db/migrate/*_create_articles.rb`:
@@ -19,9 +19,10 @@ Search uses no AI or LLM. Everything lives in Postgres.
 - **`Articles::SearchQuery`** (`app/queries/articles/search_query.rb`) runs three passes and returns the first non-empty one:
   1. `ALL_TERMS`: `websearch_to_tsquery('english', q)`, ranked by `ts_rank_cd`.
   2. `ANY_TERMS`: `plainto_tsquery` with `&` replaced by `|`, wrapped in `to_tsquery('simple', …)`. Postgres rejects a `::tsquery` cast as a FROM item, so the wrap is needed.
-  3. Fuzzy: `word_similarity(q, title) >= FUZZY_THRESHOLD` (0.4), only when the query has at least `FUZZY_MIN_LETTERS` (4) letters.
+  3. Fuzzy: `word_similarity(q, title) >= FUZZY_THRESHOLD` (0.4), only when the query has at least `FUZZY_MIN_LETTERS` (4) letters. The whole condition is sanitized in one `sanitize_sql_array`: interpolating the sanitized query and then binding the threshold made a `?` in the question a placeholder (it raised).
 - **Callers:**
-  - `Widget::AnswerQuestion`, the bot, is the only caller (limit 3). It logs every question as a `search_queries` row through `SearchQueries::Record`.
+  - `Widget::SuggestArticles` (the reply when the AI agent is off or fails, limit 3) and `Ai::Retrieve` (the AI agent's articles, limit 3). Both log the question as a `search_queries` row through `SearchQueries::Record` (the AI's count includes doc sections).
+  - `KnowledgeChunks::SearchQuery` searches synced GitHub docs (`knowledge_chunks.search_vector`: heading A, content C) with the same every-term then any-term passes, no fuzzy pass.
   - The report's "Questions with no answer" comes from `SearchQueries::TopTermsQuery` and lists the articles worth writing next.
 
 ## Debugging a query

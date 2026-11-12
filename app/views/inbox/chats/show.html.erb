@@ -1,0 +1,147 @@
+<% content_for :title, @chat.display_name %>
+<% list_params = { view: @view, project: @project_filter&.slug, q: params[:q].presence }.compact %>
+<% mine = @chat.assignee == current_teammate %>
+<% can_reply = @chat.repliable_by?(current_teammate) %>
+<% others = @teammates.reject { |teammate| teammate == current_teammate } %>
+<%= render "sidebar", list_params: list_params %>
+<%= render "list", list_params: list_params, selected: @chat %>
+
+<section id="chat" class="flex min-w-0 flex-1 flex-col" aria-labelledby="chat_title"
+         data-typing-token="<%= TypingChannel.token(@chat, "team", name: current_teammate.first_name) %>">
+  <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-200 px-4 py-3">
+    <%= link_to inbox_chats_path(list_params), class: "text-sm text-gray-500 md:hidden" do %>‹ Chats<% end %>
+    <div class="mr-auto min-w-0">
+      <h2 id="chat_title" class="flex items-center gap-2 truncate font-semibold">
+        <%= @chat.display_name %>
+        <% if @chat.identity_verified? %><span class="chip bg-emerald-50 text-emerald-700 ring-emerald-600/20">Verified</span><% end %>
+        <% if @chat.closed? %><span class="chip bg-gray-100 text-gray-600 ring-gray-500/20">Closed</span><% end %>
+      </h2>
+      <p class="truncate text-xs text-gray-500"><%= @chat.project.name %><%= " · #{@chat.email}" if @chat.email && @chat.name %></p>
+    </div>
+
+    <% star = @chat.priority? ? [ "Remove priority", :delete, "text-amber-500" ] : [ "Mark as priority", :post, "text-gray-400 hover:text-amber-500" ] %>
+    <%= button_to inbox_chat_priority_path(@chat), method: star[1], class: "cursor-pointer rounded-md px-1.5 text-xl leading-none #{star[2]}", title: star[0], aria: { label: star[0] } do %>★<% end %>
+
+    <%# Assignment: take it, hand it on or let it go; someone else's is locked. %>
+    <% if @chat.open? %>
+      <% if @chat.assignee.nil? %>
+        <%= button_to "Assign to me", inbox_chat_assignment_path(@chat), class: "btn btn-primary btn-sm" %>
+      <% elsif !mine %>
+        <span class="flex items-center gap-1.5 rounded-md bg-gray-100 px-2.5 py-1 text-sm text-gray-700" title="Only <%= @chat.assignee.name %> can reply, hand it on or close it">
+          🔒 <%= @chat.assignee.name %>
+        </span>
+      <% end %>
+      <% if can_reply && (others.any? || mine) %>
+        <details class="relative">
+          <summary class="btn btn-secondary btn-sm cursor-pointer list-none"><%= mine ? "Yours ▾" : "Assign to… ▾" %></summary>
+          <div class="absolute right-0 z-20 mt-1 w-56 rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-gray-900/10">
+            <% others.each do |teammate| %>
+              <%= button_to inbox_chat_assignment_path(@chat), params: { teammate_id: teammate.id },
+                    class: "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-gray-100" do %>
+                <span class="grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white" style="background: <%= teammate.color %>" aria-hidden="true"><%= teammate.initials %></span>
+                <span class="flex-1"><%= teammate.name %></span>
+                <span class="size-2 rounded-full <%= teammate.online? ? "bg-emerald-500" : "bg-gray-300" %>" title="<%= teammate.online? ? "Online" : "Offline or away" %>"></span>
+              <% end %>
+            <% end %>
+            <% if mine %>
+              <%= button_to "Unassign", inbox_chat_assignment_path(@chat), method: :delete, class: "w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-sm text-gray-600 hover:bg-gray-100" %>
+            <% end %>
+          </div>
+        </details>
+      <% end %>
+      <% if can_reply %>
+        <%= button_to "Close", inbox_chat_closure_path(@chat), class: "btn btn-secondary btn-sm",
+              form: { data: { turbo_confirm: "Close this chat with #{@chat.display_name}? They can rate it, and start a new one if they need more help." } } %>
+      <% end %>
+    <% else %>
+      <%= button_to "Reopen", inbox_chat_closure_path(@chat), method: :delete, class: "btn btn-secondary btn-sm" %>
+    <% end %>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+    <div class="flex min-w-0 flex-1 flex-col">
+      <%# flex-col-reverse keeps the newest message in view, with no JS. Keep one child. %>
+      <div class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto bg-gray-50/40 px-4 py-4">
+        <div>
+          <ol class="flex flex-col gap-3" aria-label="Messages" aria-live="polite">
+            <%= render partial: "inbox/chats/message", collection: @messages, as: :message, locals: { chat: @chat } %>
+          </ol>
+          <% if @chat.last_agent_message_at && !@chat.unread_by_visitor? && @messages.reverse.find { |m| m.by_visitor? || m.by_teammate? }&.by_teammate? %>
+            <p class="mt-1 text-right text-xs text-gray-400">Seen by <%= @chat.display_name %></p>
+          <% end %>
+          <p id="typing" class="mt-3 flex items-center gap-2 text-xs text-gray-500" hidden>
+            <span class="flex gap-0.5" aria-hidden="true"><% 3.times do |i| %><span class="size-1.5 animate-bounce rounded-full bg-gray-400 motion-reduce:animate-none" style="animation-delay: <%= i * 150 %>ms"></span><% end %></span>
+            <span><span data-typing-name></span> is typing…</span>
+          </p>
+          <% if @chat.closed? %>
+            <p class="mt-4 rounded-lg bg-gray-100 px-3 py-2 text-center text-sm text-gray-600">
+              <%= @chat.closed_by_visitor? ? "#{@chat.display_name} ended the chat" : "Closed" %> <%= time_ago_in_words(@chat.closed_at) %> ago.
+              <% if @chat.rating %>Rated <%= Chat::RATINGS.fetch(@chat.rating).join(" ") %>.<% end %>
+            </p>
+          <% end %>
+        </div>
+      </div>
+
+      <%# The composer. Its text box is permanent per chat, so a live refresh never wipes a half-written reply;
+          the rest (Reply or Note, suggestions) follows the chat's state. %>
+      <%= form_with url: inbox_chat_messages_path(@chat), scope: :message, id: "composer",
+            data: { chat_placeholder: can_reply ? "Reply to #{@chat.display_name}…" : "Add a note for the team…" },
+            class: "group/composer border-t border-gray-200 bg-white p-3" do |form| %>
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+          <div class="flex gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-medium" role="radiogroup" aria-label="Message type">
+            <% if can_reply %>
+              <label class="cursor-pointer rounded-md px-2.5 py-1 text-gray-600 has-checked:bg-white has-checked:text-gray-900 has-checked:shadow-sm">
+                <%= radio_button_tag :kind, "reply", true, class: "sr-only" %> Reply
+              </label>
+            <% end %>
+            <label class="cursor-pointer rounded-md px-2.5 py-1 text-gray-600 has-checked:bg-amber-100 has-checked:text-amber-900 has-checked:shadow-sm">
+              <%= radio_button_tag :kind, "note", !can_reply, class: "sr-only" %> Note
+            </label>
+          </div>
+          <% unless can_reply %>
+            <p class="text-xs text-gray-500"><%= @chat.closed? ? "Closed: reopen it to reply." : "#{@chat.assignee.first_name} has this chat; you can add a note for the team." %></p>
+          <% end %>
+          <% if @saved_replies.any? %>
+            <details class="relative ml-auto">
+              <summary class="cursor-pointer list-none rounded-md px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50">Saved replies ▾</summary>
+              <div class="absolute right-0 bottom-full z-20 mb-1 w-80 rounded-xl bg-white p-2 shadow-lg ring-1 ring-gray-900/10">
+                <label class="sr-only" for="saved_reply_filter_<%= @chat.id %>">Filter saved replies</label>
+                <input id="saved_reply_filter_<%= @chat.id %>" type="search" placeholder="Filter…" data-chat-filter class="input mb-1 py-1 text-sm">
+                <ul class="max-h-72 overflow-y-auto">
+                  <% @saved_replies.each do |reply| %>
+                    <li>
+                      <button type="button" data-chat-insert="<%= reply.text_for(@chat, current_teammate) %>" class="w-full cursor-pointer rounded-lg px-2.5 py-2 text-left hover:bg-gray-100">
+                        <span class="block text-sm font-medium"><%= reply.title %></span>
+                        <span class="line-clamp-2 block text-xs text-gray-500"><%= reply.text_for(@chat, current_teammate) %></span>
+                      </button>
+                    </li>
+                  <% end %>
+                </ul>
+                <%= link_to "Manage saved replies", inbox_saved_replies_path(project: @chat.project.slug), class: "mt-1 block border-t border-gray-100 px-2.5 pt-2 text-xs text-gray-500 hover:text-gray-900" %>
+              </div>
+            </details>
+          <% end %>
+        </div>
+        <% if can_reply && @saved_replies.any? %>
+          <%# Quick suggestions: a greeting before the first reply, then the next replies in order. %>
+          <% suggestions = @chat.last_agent_message_at ? @saved_replies.drop(1).first(3) : @saved_replies.first(3) %>
+          <div class="mb-2 flex flex-wrap gap-1.5 group-has-[input[value=note]:checked]/composer:hidden" aria-label="Suggested replies">
+            <% suggestions.each do |reply| %>
+              <button type="button" data-chat-insert="<%= reply.text_for(@chat, current_teammate) %>" class="chip cursor-pointer bg-white text-gray-700 ring-gray-300 hover:bg-indigo-50 hover:text-indigo-700"><%= reply.title %></button>
+            <% end %>
+          </div>
+        <% end %>
+        <div class="flex items-end gap-2">
+          <%= form.label :body, "Message", for: "composer_body_#{@chat.id}", class: "sr-only" %>
+          <%= form.text_area :body, id: "composer_body_#{@chat.id}", rows: 2, required: true, maxlength: ChatMessage::BODY_LIMIT, data: { chat_input: true, turbo_permanent: true },
+                placeholder: can_reply ? "Reply to #{@chat.display_name}…" : "Add a note for the team…",
+                class: "input field-sizing-content max-h-48 min-h-16 flex-1 resize-none group-has-[input[value=note]:checked]/composer:bg-amber-50 group-has-[input[value=note]:checked]/composer:ring-amber-300" %>
+          <%= form.submit "Send", class: "btn btn-primary group-has-[input[value=note]:checked]/composer:bg-amber-500" %>
+        </div>
+        <p class="mt-1 text-xs text-gray-400">Enter to send · Shift+Enter for a new line<%= " · replying assigns it to you" if can_reply && @chat.assignee.nil? %></p>
+      <% end %>
+    </div>
+
+    <%= render "details" %>
+  </div>
+</section>

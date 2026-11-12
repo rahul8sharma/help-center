@@ -9,6 +9,7 @@
     <%= csp_meta_tag %>
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags "widget" %>
+    <%= yield :head %>
   </head>
 
   <body class="h-full bg-gray-50 text-[15px] text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100" style="<%= brand_style(@project) %>">

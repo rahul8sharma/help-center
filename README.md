@@ -2,11 +2,11 @@
 
 A help center we own, in the style of Intercom. Staff write **articles** in Action Text and group them into **collections** inside a **project** (OneView first).
 
-Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI** (the bot), **Articles** (collections to browse) and **Support** (the contact form). The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
+Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI**, **Articles** (collections to browse) and **Support** (a live chat with the support team, answered in the **Inbox**). Ask AI is the project's **AI agent** (like Intercom's Fin) when staff switch it on: a free Microsoft model running on this machine answers from the articles, synced GitHub docs and, for a signed-in visitor, their own data, read only. Otherwise it suggests articles found with Postgres full-text search. Either way, when nothing helps it offers a chat with the team, with the question filled in.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, popups, NPS surveys, emails, contacts, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, its AI agent, roles, popups, NPS surveys, emails, contacts, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
-> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret, can put a popup over every page of the sites that embed the widget, and can email every contact. Keep it on your machine (`bin/dev` listens on localhost only) until login is added; it must not be deployed without one.
+> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret, can put a popup over every page of the sites that embed the widget, can email every contact, can answer chats as any teammate, and can point the AI agent at any database and read any user's data in its Test tab. Keep it on your machine (`bin/dev` listens on localhost only) until login is added; it must not be deployed without one.
 
 ## Setup
 
@@ -15,7 +15,7 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) a "new OneView" release popup, the "OneView NPS" survey and a draft "New OneView launch" email; prints the widget key
+bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) a "new OneView" release popup, the "OneView NPS" survey and a draft "New OneView launch" email, eight saved replies and three Inbox teammates; prints the widget key
 bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 
@@ -103,6 +103,28 @@ On the host site a survey appears as a card in the corner, above the launcher, w
 
 The list shows each survey's roles, how often it's shown, how many people answered and its NPS (% promoters − % detractors, from −100 to 100). Its results page has an **Overview** tab (NPS, response rate, the group split, every score's count and the NPS week by week) and a **Responses** tab (each answer and comment, filterable by group and to those with comments, and downloadable as CSV). The seeded OneView project has an active "OneView NPS" survey, asked once of everyone.
 
+### Live chat and the Inbox
+
+The widget's **Support** tab is a live chat with your team, like Intercom's messenger:
+- **Starting:** the start screen shows up to three teammates and whether anyone is online ("typically replies in a few minutes") or away ("we'll reply by email"). Signed-in users just type; anyone else leaves their name and email so the team can reply after they've gone.
+- **Chatting:** messages appear on both sides as they're sent, with "… is typing" both ways and "Seen" receipts. Enter sends, Shift+Enter starts a new line.
+- **Ending:** either side can end the chat. The visitor can then rate it 😞 😐 😃 and start a new one.
+- **Email:** the project's support email hears about each new chat, and a visitor who hasn't seen a reply after 3 minutes gets it by email.
+
+Support teammates answer in the **Inbox** (`/inbox`), which the staff header's "Inbox" link opens in a new browser tab, with the unread count. It has three panes:
+- **Views and projects:** Your inbox, Unassigned, All open and Closed, each with a count, a filter per project, and search across names, emails and messages.
+- **The chat list:** unread dots, priority stars, who has each chat, and the project.
+- **The chat:** the thread, plus the visitor's details (name, email, signed-in or not, roles, contact profile, the page they started on, earlier chats, and what they asked the bot).
+
+How assignment works:
+- **Assign to me** takes a chat. Replying to an unassigned chat takes it too. Once a teammate has a chat, nobody else can reply to it, hand it on, close it or reopen it; they can only add **internal notes** (yellow, never shown to the visitor). The assignee can hand it to a teammate or unassign it.
+- **Close** and **Reopen**, a **priority** star, and the chat's history (assigned, closed, reopened) as lines in the thread.
+- **Saved replies** (Inbox → Saved replies, per project) fill the reply box from a filterable picker. The first three show as one-click suggestions above it: a greeting before the first reply, then the next ones. They take the email variables plus `{{teammate_name}}`, filled in for the chat.
+- **Active/Away** in the header. When everyone is away or has closed the Inbox for 5 minutes, the widget says the team will reply by email.
+- **Desktop notifications** (in the sidebar), and the unread count in the browser tab's title.
+
+**There is no login yet.** The Inbox's "You are" menu picks which teammate you act as (Inbox → Teammates manages the list). The seeds add Rahul Sharma and two sample teammates, so assigning can be tried by switching.
+
 ### Contacts and emails
 
 Like Intercom, the help center keeps a **contact** for each signed-in user your site tells it about, and staff can **email** them.
@@ -130,11 +152,74 @@ The seeded OneView project allows `http://localhost:3100` and `http://localhost:
 - **The full embed path** (a host page, then `loader.js`, then the iframe): run `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It also runs as `spec/system/widget_embed_spec.rb`.
 - **In the exhibitor portal:** the portal renders the snippet on every V2 page and the profile page. For now the help center URL, widget key and identity secret are hardcoded in its `HelpCenterHelper`. Update them there if you reseed this app or rotate the key. Conversations from signed-in portal users show as **Verified**.
 
+## AI agent (Ask AI)
+
+Each project has an **AI agent** tab, like Intercom's Fin, with five sub-tabs:
+
+- **Settings:** on or off, the model server and model, an API key if the server needs one, the agent's name, tone and **guidance** (instructions it follows in every answer), and whether it answers from the project's articles. **Test connection** checks the server has the model.
+- **Knowledge:** what it may tell *every* visitor. That's the published articles (each visitor only gets those their roles allow), plus **GitHub repositories**: owner/name, branch and paths (default `README.md` and `docs/**`). Only Markdown and text files are read, never code. Private repositories need a fine-grained, read-only "Contents" token. Saving or "Sync now" downloads the branch and splits each doc into searchable sections.
+- **Data:** what it may read about a **signed-in visitor's own account**, like Fin's data connectors. A connector is a Postgres database or the site's HTTP API, and each holds **lookups** that staff write: a name, a description and either one `SELECT … WHERE user_id = :user_id` or a GET path with `{user_id}`. The AI only picks lookups by their description. It never writes SQL or chooses whose data is read: the user id comes from the verified identity (userHash), never from the chat. Lookups run only for verified visitors.
+- **Test:** ask a question, optionally as a user id and roles, and see the answer plus every article, doc section, lookup and row it used. Nothing is saved.
+- **Answers:** every answer it gave, with the question, sources and whether it fell back to articles.
+
+A signed-in visitor's Ask AI thread is theirs alone: it follows their verified identity, so whoever uses the same browser next (or knows its visitor id) never sees it. Answers only link to the project's own websites and GitHub; any other address the model writes stays plain text.
+
+**Read only, at every layer.** Nothing the model says can change data anywhere:
+
+1. The model only writes text. It has no tools or actions, and only picks lookup names from a fixed list.
+2. A database connector must use a role that can only read. Every connection checks this and is refused if the role is a superuser, owns or may change any table or column, or may create objects.
+3. Each lookup runs in a `READ ONLY` transaction with a 2-second timeout and at most 20 rows, and is always rolled back. It runs as a single statement wrapped in a subquery, with the user id bound as a parameter.
+4. Lookups are checked when saved: one `SELECT` only, no writing words or functions, and `:user_id` required.
+
+API lookups are GET only, and the GitHub sync only downloads. The help center itself saves just the chat transcript, as it always has.
+
+**What the role can read is the real limit** on what any lookup can show, so grant it only the columns your lookups need, never tables holding credentials (such as the portal's `users`). This is the local portal's demo role:
+
+```sql
+CREATE ROLE help_center_ai LOGIN PASSWORD '…';
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE "exhibitor-portal_development" TO help_center_ai;
+GRANT USAGE ON SCHEMA public TO help_center_ai;
+GRANT SELECT (id, company, booth_number, booth_size, event_id, deleted_at) ON booth_teams TO help_center_ai;
+GRANT SELECT (user_id, booth_team_id) ON booth_team_members TO help_center_ai;
+GRANT SELECT (id, name, start_date, end_date, facility, city) ON events TO help_center_ai;
+GRANT SELECT (user_id, number, state, payment_state, shipment_state, total, completed_at) ON spree_orders TO help_center_ai;
+GRANT SELECT (booth_team_id, ship_company, ship_city, freight_company, del_date, del_time, pro_number, turned_in, printed_at,
+              deleted_at, created_at) ON bill_of_ladings TO help_center_ai;
+ALTER ROLE help_center_ai SET default_transaction_read_only = on;
+```
+
+Its password is in `db/seeds.rb` (hardcoded, as everything is for now): it is a local demo role only.
+
+An API connector signs each GET with `X-Help-Center-User`, `X-Help-Center-Timestamp` and `X-Help-Center-Signature` (hex HMAC-SHA256 of `"<timestamp>.<user id>.GET <path?query>"` with the signing secret). The site should check the signature and that the timestamp is recent. Moving a connector's address, or the model server's, to another host clears its saved secret or API key, so a secret is never sent somewhere new without being typed again.
+
+**In the widget,** the answer streams in word by word (`AiAnswerJob` → `Ai::ReplyToMessage`, over Turbo Streams), then shows related articles and "Did that help?" with "No, chat with the team". If the model can't be reached, the visitor gets article suggestions instead.
+
+### The model: free and local
+
+The default is **Microsoft Phi-4-mini** (3.8B parameters, MIT licence, about 2.5 GB), served by **Ollama** on this Mac:
+
+```sh
+brew install ollama
+brew services start ollama          # serves http://localhost:11434
+ollama pull phi4-mini
+```
+
+Any OpenAI-compatible server works: change the address and model in Settings. Alternatives:
+- `qwen2.5:7b` gives better answers, especially to questions that ask two things at once.
+- `phi4` (14B) is better still, but slow on 16 GB.
+- Microsoft Foundry Local serves the same models.
+- A hosted model works too (Azure OpenAI, or another provider's API, with an API key).
+
+A local answer takes about 5–15 seconds.
+
+The seeded OneView agent is on. It uses Ollama's `phi4-mini` and reads the portal's local database as `help_center_ai`, with three lookups: "My booth", "My recent orders" and "My bills of lading".
+
 ## Activity (audit log)
 
-Each project's **Activity** page lists every change to its articles, collections, roles, popups, NPS surveys, emails (including sending and scheduling), contacts and settings, newest first: who made it, when, whether in the staff area or through the REST API, and each changed field before and after. Keys are never shown, only that they were regenerated. It can be filtered by type, action and source, and downloaded as CSV.
+Each project's **Activity** page lists every change to its articles, collections, roles, popups, NPS surveys, emails (including sending and scheduling), contacts, saved replies, the AI agent (settings, repositories, connectors and lookups) and settings, newest first: who made it, when, whether in the staff area or through the REST API, and each changed field before and after. Keys, tokens, connections and signing secrets are never shown, only that they changed. It can be filtered by type, action and source, and downloaded as CSV.
 
-There is no login yet, so every staff change is credited to one placeholder person, Rahul Sharma (rahul.sharma@saksoft.com), set in `app/models/actor.rb`. Changes through the API are credited to "REST API". Seeds, console changes, contacts recorded by the widget and unsubscribes from an email's link aren't logged.
+There is no login yet, so every staff change is credited to one placeholder person, Rahul Sharma (rahul.sharma@saksoft.com), set in `app/models/actor.rb`. Changes through the API are credited to "REST API". Seeds, console changes, contacts recorded by the widget and unsubscribes from an email's link aren't logged. Chats keep their own history in the thread instead.
 
 ## Keys and settings
 
@@ -178,7 +263,7 @@ The Integration page has examples in curl, JavaScript, Python, Ruby, PHP, Java, 
 2. **Any term**, because questions contain words no article does ("how do I…").
 3. **Trigram similarity on titles**, so a typo still finds something. This pass needs at least 4 letters.
 
-The widget bot uses it, and every question is logged. Questions that found nothing appear in the project report as "articles worth writing next".
+The widget's article suggestions and the AI agent both use it, and every question is logged. Questions that found nothing appear in the project report as "articles worth writing next". Synced GitHub docs are searched the same way (`KnowledgeChunks::SearchQuery`: section headings weighted above text, every term, then any term).
 
 ## Development
 
@@ -196,7 +281,7 @@ Conventions are in `CLAUDE.md`.
 
 ### Claude Code tooling
 
-`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-resource`, `/widget-work`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`, `/rest-api`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
+`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-resource`, `/widget-work`, `/ai-agent`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`, `/rest-api`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
 
 There are also hooks: one runs rubocop on edited Ruby files, and another flags code changes made without a matching docs update.
 

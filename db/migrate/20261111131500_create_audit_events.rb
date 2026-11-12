@@ -17,6 +17,6 @@ class CreateAuditEvents < ActiveRecord::Migration[8.1]
     add_index :audit_events, [ :auditable_type, :auditable_id ]
     add_check_constraint :audit_events, "action IN ('created', 'updated', 'deleted')", name: "audit_events_action_check"
     add_check_constraint :audit_events, "source IN ('staff', 'api')", name: "audit_events_source_check"
-    add_check_constraint :audit_events, "auditable_type IN ('Article', 'Collection', 'Popup', 'NpsSurvey', 'EmailCampaign', 'Contact', 'Role', 'Project')", name: "audit_events_auditable_type_check"
+    add_check_constraint :audit_events, "auditable_type IN ('Article', 'Collection', 'Popup', 'NpsSurvey', 'EmailCampaign', 'Contact', 'SavedReply', 'Role', 'AiAgent', 'KnowledgeSource', 'DataConnector', 'DataQuery', 'Project')", name: "audit_events_auditable_type_check"
   end
 end

@@ -17,6 +17,27 @@ RSpec.describe Project do
     it { is_expected.to have_many(:search_queries).dependent(:delete_all) }
     it { is_expected.to have_many(:contact_requests).dependent(:delete_all) }
     it { is_expected.to have_one_attached(:logo) }
+    it { is_expected.to have_one(:ai_agent).dependent(:destroy) }
+    it { is_expected.to have_many(:knowledge_sources).dependent(:destroy) }
+    it { is_expected.to have_many(:knowledge_chunks).dependent(:delete_all) }
+    it { is_expected.to have_many(:data_connectors).dependent(:destroy) }
+    it { is_expected.to have_many(:data_queries).dependent(:delete_all) }
+  end
+
+  describe "#ai_agent_settings" do
+    let(:project) { create(:project, name: "OneView") }
+
+    it "is the saved AI agent" do
+      agent = create(:ai_agent, project:)
+      expect(project.reload.ai_agent_settings).to eq(agent)
+    end
+
+    it "is unsaved default settings named after the project until one is saved", :aggregate_failures do
+      settings = project.ai_agent_settings
+
+      expect(settings).to be_new_record
+      expect(settings).to have_attributes(name: "OneView AI", enabled: false, model: AiAgent::DEFAULT_MODEL)
+    end
   end
 
   describe "validations" do

@@ -1,0 +1,9 @@
+<%= @chat.display_name %><%= " (#{@chat.email})" if @chat.email && @chat.name %> started a chat with <%= @project.name %>:
+
+<%= @chat.messages.by_visitor.first.body %>
+<% if @chat.page_url %>
+
+They were on: <%= @chat.page_url %>
+<% end %>
+
+Answer it in the Inbox: <%= inbox_chat_url(@chat) %>

@@ -17,8 +17,8 @@ RSpec.describe "Widget restricted articles" do
 
   def ask_about_badges
     post widget_conversation_messages_path(project.widget_key, **session_params), params: { message: { body: "badge" } }, as: :turbo_stream
-    # Every session here is for the same visitor, so this shows the thread just asked.
-    get widget_conversation_path(project.widget_key, token: token)
+    # The same session, so this shows the thread just asked (a verified user's thread is theirs alone).
+    get widget_conversation_path(project.widget_key, **session_params)
   end
 
   shared_examples "hides the restricted article" do

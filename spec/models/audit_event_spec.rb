@@ -54,7 +54,13 @@ RSpec.describe AuditEvent do
       expect(build(:audit_event, auditable_type: "Article").type_name).to eq("Article")
       expect(build(:audit_event, auditable_type: "Role").type_name).to eq("Role")
       expect(build(:audit_event, auditable_type: "NpsSurvey").type_name).to eq("NPS survey")
+      expect(build(:audit_event, auditable_type: "EmailCampaign").type_name).to eq("Email")
+      expect(build(:audit_event, auditable_type: "Contact").type_name).to eq("Contact")
       expect(build(:audit_event, auditable_type: "Project").type_name).to eq("Project settings")
+      expect(build(:audit_event, auditable_type: "AiAgent").type_name).to eq("AI agent")
+      expect(build(:audit_event, auditable_type: "KnowledgeSource").type_name).to eq("Knowledge source")
+      expect(build(:audit_event, auditable_type: "DataConnector").type_name).to eq("Data connector")
+      expect(build(:audit_event, auditable_type: "DataQuery").type_name).to eq("Data lookup")
     end
   end
 
@@ -84,6 +90,46 @@ RSpec.describe AuditEvent do
 
     it "keeps the NPS acronym in capitals" do
       expect(summary(action: :created, auditable_type: "NpsSurvey")).to eq("Created NPS survey")
+    end
+
+    it "keeps the AI acronym in capitals, and lowercases the AI pieces", :aggregate_failures do
+      expect(summary(action: :updated, auditable_type: "AiAgent", changeset: { "enabled" => [ false, true ] })).to eq("Updated AI agent")
+      expect(summary(action: :created, auditable_type: "KnowledgeSource")).to eq("Created knowledge source")
+      expect(summary(action: :deleted, auditable_type: "DataQuery")).to eq("Deleted data lookup")
+    end
+
+    it "says an email was sent, scheduled or unscheduled, by the status it moved to", :aggregate_failures do
+      expect(summary(action: :updated, auditable_type: "EmailCampaign", changeset: { "status" => %w[draft sending] })).to eq("Sent email")
+      expect(summary(action: :updated, auditable_type: "EmailCampaign", changeset: { "status" => %w[scheduled sending] }))
+        .to eq("Sent email")
+      expect(summary(action: :updated, auditable_type: "EmailCampaign",
+                     changeset: { "status" => %w[draft scheduled], "scheduled_at" => [ nil, "2026-12-01T09:00:00Z" ] }))
+        .to eq("Scheduled email")
+      expect(summary(action: :updated, auditable_type: "EmailCampaign", changeset: { "status" => %w[scheduled draft] }))
+        .to eq("Unscheduled email")
+    end
+
+    it "is a plain update or create of an email otherwise", :aggregate_failures do
+      expect(summary(action: :updated, auditable_type: "EmailCampaign", changeset: { "name" => %w[A B] })).to eq("Updated email")
+      expect(summary(action: :updated, auditable_type: "EmailCampaign", changeset: { "status" => %w[sending sent] })).to eq("Updated email")
+      expect(summary(action: :created, auditable_type: "EmailCampaign", changeset: { "status" => [ nil, "draft" ] })).to eq("Created email")
+      expect(summary(action: :deleted, auditable_type: "EmailCampaign")).to eq("Deleted email")
+    end
+
+    it "says a contact was unsubscribed from or resubscribed to emails", :aggregate_failures do
+      expect(summary(action: :updated, auditable_type: "Contact", changeset: { "unsubscribed_at" => [ nil, "2026-11-12T12:00:00Z" ] }))
+        .to eq("Unsubscribed contact from emails")
+      expect(summary(action: :updated, auditable_type: "Contact", changeset: { "unsubscribed_at" => [ "2026-11-12T12:00:00Z", nil ] }))
+        .to eq("Resubscribed contact to emails")
+    end
+
+    it "is a plain change of a contact otherwise", :aggregate_failures do
+      changeset = { "unsubscribed_at" => [ nil, "2026-11-12T12:00:00Z" ], "name" => %w[A B] }
+
+      expect(summary(action: :updated, auditable_type: "Contact", changeset: changeset)).to eq("Updated contact")
+      expect(summary(action: :created, auditable_type: "Contact", changeset: { "unsubscribed_at" => [ nil, "2026-11-12T12:00:00Z" ] }))
+        .to eq("Created contact")
+      expect(summary(action: :deleted, auditable_type: "Contact")).to eq("Deleted contact")
     end
 
     it "names a regenerated key", :aggregate_failures do

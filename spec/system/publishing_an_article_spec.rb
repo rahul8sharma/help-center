@@ -8,6 +8,7 @@ RSpec.describe "Publishing an article" do
 
     visit root_path
     click_link "OneView"
+    within("nav", text: "Overview") { click_link "Articles" }
     click_link "New article"
     fill_in "Title", with: "Downloading your bill of lading"
     fill_in "Summary", with: "Get the PDF for your freight."

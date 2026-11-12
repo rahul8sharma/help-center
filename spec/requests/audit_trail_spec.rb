@@ -122,6 +122,59 @@ RSpec.describe "Audit trail" do
       expect(copy.audit_events.find_by!(auditable_type: "NpsSurvey").changeset["roles"]).to eq([ [], %w[exhibitor] ])
     end
 
+    it "logs an email's life: created, edited, scheduled, unscheduled, sent and deleted", :aggregate_failures do
+      create(:contact, project: project)
+      post project_email_campaigns_path(project),
+           params: { email_campaign: { name: "Launch", subject: "Hi", body: "<div>Hello</div>", template: "branded", audience: "everyone" } }
+      campaign = project.email_campaigns.sole
+      patch project_email_campaign_path(project, campaign),
+            params: { email_campaign: { subject: "Hi {{first_name}}", audience: "restricted", role_ids: [ "", exhibitor.id ] } }
+      post project_email_campaign_schedule_path(project, campaign), params: { scheduled_at: 1.day.from_now.iso8601 }
+      delete project_email_campaign_schedule_path(project, campaign)
+      patch project_email_campaign_path(project, campaign), params: { email_campaign: { audience: "everyone" } }
+      post project_email_campaign_delivery_path(project, campaign)
+      delete project_email_campaign_path(project, campaign)
+
+      events = AuditEvent.order(:id)
+      expect(events.map(&:summary)).to eq([ "Created email", "Updated email", "Scheduled email", "Unscheduled email", "Updated email",
+                                            "Sent email", "Deleted email" ])
+      expect(events).to all(have_attributes(auditable_type: "EmailCampaign", auditable_id: campaign.id, auditable_label: "Launch", **staff))
+      expect(events.first.changeset).to include("name" => [ nil, "Launch" ], "subject" => [ nil, "Hi" ], "body" => [ nil, "Hello" ])
+      expect(events.second.changeset).to eq("subject" => [ "Hi", "Hi {{first_name}}" ], "audience" => %w[everyone restricted],
+                                            "roles" => [ [], %w[exhibitor] ])
+      expect(events[5].changeset).to eq("status" => %w[draft sending])
+    end
+
+    it "logs nothing when an email is sent out by its job", :aggregate_failures do
+      create(:contact, project: project)
+      campaign = travel_to(1.day.ago) { create(:email_campaign, :scheduled, project: project, scheduled_at: 1.hour.from_now) }
+      get project_path(project)
+      DeliverEmailCampaignJob.perform_now(campaign)
+
+      expect(campaign.reload).to be_sent
+      expect(AuditEvent.count).to eq(0)
+    end
+
+    it "logs a contact unsubscribed, resubscribed and deleted by staff", :aggregate_failures do
+      contact = create(:contact, project: project, name: "Ada")
+      delete project_contact_subscription_path(project, contact)
+      post project_contact_subscription_path(project, contact)
+      delete project_contact_path(project, contact)
+
+      expect(AuditEvent.order(:id).map { |e| [ e.auditable_type, e.auditable_label, e.summary, e.source ] })
+        .to eq([ [ "Contact", "Ada", "Unsubscribed contact from emails", "staff" ], [ "Contact", "Ada", "Resubscribed contact to emails", "staff" ],
+                 [ "Contact", "Ada", "Deleted contact", "staff" ] ])
+    end
+
+    it "logs the emails copied into a copy of the project, as drafts" do
+      create(:email_campaign, :sent, project: project, name: "Launch", audience: :restricted, roles: [ exhibitor ])
+      post project_copy_path(project), params: { project: { name: "OneView EU", widget_tabs: [ "", "home" ] } }
+
+      copy = Project.find_by!(slug: "oneview-eu")
+      expect(copy.audit_events.find_by!(auditable_type: "EmailCampaign").changeset)
+        .to include("name" => [ nil, "Launch" ], "roles" => [ [], %w[exhibitor] ])
+    end
+
     Project::CREDENTIALS.each do |credential|
       it "logs that the #{credential.humanize(capitalize: false)} was regenerated, without its value", :aggregate_failures do
         patch project_credential_path(project, credential)
@@ -190,6 +243,23 @@ RSpec.describe "Audit trail" do
       expect(deleted).to have_attributes(action: "deleted", source: "api")
     end
 
+    it "logs the contacts it creates, changes and deletes, credited to the REST API", :aggregate_failures do
+      post api_v1_contacts_path, headers:, as: :json, params: { contact: { user_id: "42", name: "Ada", email: "ada@example.com", roles: "exhibitor" } }
+      contact = project.contacts.sole
+      post api_v1_contacts_path, headers:, as: :json, params: { contact: { user_id: "42", name: "Ada Lovelace" } }
+      patch api_v1_contact_path(contact), headers:, as: :json, params: { contact: { unsubscribed: true } }
+      delete api_v1_contact_path(contact), headers: headers
+
+      created, renamed, unsubscribed, deleted = AuditEvent.order(:id)
+      expect(created).to have_attributes(auditable_type: "Contact", auditable_id: contact.id, auditable_label: "Ada", action: "created",
+                                         actor_name: "REST API", actor_email: nil, source: "api")
+      expect(created.changeset).to include("external_id" => [ nil, "42" ], "email" => [ nil, "ada@example.com" ],
+                                           "role_keys" => [ [], %w[exhibitor] ])
+      expect(renamed.changeset).to eq("name" => [ "Ada", "Ada Lovelace" ])
+      expect(unsubscribed.summary).to eq("Unsubscribed contact from emails")
+      expect(deleted).to have_attributes(action: "deleted", auditable_label: "Ada Lovelace", source: "api")
+    end
+
     it "logs nothing for reads, a rejected key or an invalid popup", :aggregate_failures do
       get api_v1_project_path, headers: headers
       get api_v1_popups_path, headers: { "Authorization" => "Bearer hc_sk_wrong" }
@@ -213,17 +283,38 @@ RSpec.describe "Audit trail" do
       expect(AuditEvent.count).to eq(0)
     end
 
+    it "logs nothing for a contact it records", :aggregate_failures do
+      get project_path(project)
+      get widget_popup_path(project.widget_key, token: nil, visitor: WidgetHelpers::VISITOR, user_id: "42", name: "Ada",
+                                                user_hash: Widget::VerifyIdentity.user_hash(project: project, user_id: "42"))
+
+      expect(project.contacts.count).to eq(1)
+      expect(AuditEvent.count).to eq(0)
+    end
+
     it "logs nothing, even right after a staff request", :aggregate_failures do
       article = create(:article, :published, project: project, title: "Downloading your bill of lading")
       get project_path(project)
       post widget_conversation_messages_path(project.widget_key, token: token), params: { message: { body: "bill of lading" } }
       post widget_article_feedback_path(project.widget_key, article, reaction: "happy", token: token)
-      post widget_contact_request_path(project.widget_key, token: token),
-           params: { contact_request: { name: "Ada", email: "ada@example.com", message: "Help!" } }
+      post widget_chat_path(project.widget_key, token: token), params: { chat: { name: "Ada", email: "ada@example.com", message: "Help!" } }
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(widget_chat_path(project.widget_key, token: token, path: nil))
+      expect(project.chats.count).to eq(1)
       expect(AuditEvent.count).to eq(0)
       expect(Current.actor).to be_nil
+    end
+  end
+
+  describe "the links in an email" do
+    it "log nothing when someone unsubscribes, even right after a staff request", :aggregate_failures do
+      delivery = create(:email_delivery, :sent, email_campaign: create(:email_campaign, :sent, project: project),
+                                                contact: create(:contact, project: project))
+      get project_path(project)
+      post email_unsubscribe_path(token: delivery.token)
+
+      expect(delivery.contact.reload).not_to be_subscribed
+      expect(AuditEvent.count).to eq(0)
     end
   end
 

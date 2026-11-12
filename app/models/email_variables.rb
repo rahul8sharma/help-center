@@ -15,14 +15,16 @@ class EmailVariables
     fallback ? %({{#{name} | fallback: "#{fallback}"}}) : "{{#{name}}}"
   end
 
-  # Names used in `text` that aren't variables, such as a typo like {{frist_name}}.
-  def self.unknown_in(text) = text.to_s.scan(PATTERN).map(&:first).uniq - VARIABLES.keys
+  # Names used in `text` that aren't variables, such as a typo like {{frist_name}}. `known` lets
+  # another use add its own (SavedReply adds teammate_name).
+  def self.unknown_in(text, known: VARIABLES.keys) = text.to_s.scan(PATTERN).map(&:first).uniq - known
 
-  def initialize(contact:, project:)
+  # `extra` adds values for variables of another use's own, by name.
+  def initialize(contact:, project:, extra: {})
     @values = {
       "first_name" => contact.first_name, "last_name" => contact.last_name, "name" => contact.name, "email" => contact.email,
       "user_id" => contact.external_id, "project_name" => project.name
-    }
+    }.merge(extra)
   end
 
   # For a subject or a plain-text body.

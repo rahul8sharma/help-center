@@ -1,0 +1,30 @@
+<%# locals: (list_params:) %>
+<% item = "flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-200/60 aria-[current=page]:bg-white aria-[current=page]:font-medium aria-[current=page]:text-gray-900 aria-[current=page]:shadow-sm" %>
+<aside class="hidden w-56 shrink-0 flex-col gap-6 overflow-y-auto border-r border-gray-200 bg-gray-50 p-3 lg:flex" aria-label="Inbox views">
+  <nav aria-label="Views" class="space-y-0.5">
+    <% Chat::VIEWS.each do |view, label| %>
+      <%= link_to inbox_chats_path(list_params.merge(view: view)), class: item, aria: { current: (@view == view ? "page" : nil) } do %>
+        <span class="flex-1"><%= label %></span>
+        <% if @counts.key?(view) %><span class="text-xs tabular-nums text-gray-500"><%= @counts[view] %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+  <nav aria-label="Projects" class="space-y-0.5">
+    <p class="px-3 pb-1 text-xs font-semibold tracking-wide text-gray-500 uppercase">Projects</p>
+    <%= link_to inbox_chats_path(list_params.except(:project)), class: item, aria: { current: (@project_filter ? nil : "page") } do %>
+      <span class="flex-1">All projects</span>
+    <% end %>
+    <% @projects.each do |project| %>
+      <%= link_to inbox_chats_path(list_params.merge(project: project.slug)), class: item, aria: { current: (@project_filter == project ? "page" : nil) } do %>
+        <span class="size-2 shrink-0 rounded-full" style="background: <%= project.brand_color %>" aria-hidden="true"></span>
+        <span class="flex-1 truncate"><%= project.name %></span>
+        <% if (count = @project_counts[project.id]) %><span class="text-xs tabular-nums text-gray-500"><%= count %></span><% end %>
+      <% end %>
+    <% end %>
+  </nav>
+  <nav aria-label="Inbox settings" class="mt-auto space-y-0.5 border-t border-gray-200 pt-3">
+    <%= link_to "Saved replies", inbox_saved_replies_path, class: item %>
+    <%= link_to "Teammates", inbox_teammates_path, class: item %>
+    <button type="button" data-chat-notify class="<%= item %> w-full cursor-pointer text-left">Desktop notifications</button>
+  </nav>
+</aside>

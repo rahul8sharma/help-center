@@ -44,6 +44,16 @@ RSpec.describe Audited do
                                             actor_name: "REST API", actor_email: nil, source: "api")
     end
 
+    it "hides the AI pieces' secrets: API key, token, connection and signing secret", :aggregate_failures do
+      as_staff { create(:ai_agent, project:, api_key: "sk-secret") }
+      expect(last_event.changeset).to include("api_key" => hidden)
+      as_staff { create(:knowledge_source, project:, access_token: "ghp_secret") }
+      expect(last_event.changeset).to include("access_token" => hidden)
+      as_staff { create(:data_connector, :api, project:) }
+      expect(last_event.changeset).to include("connection_url" => hidden, "signing_secret" => hidden)
+      expect(AuditEvent.pluck(:changeset).to_json).not_to include("sk-secret", "ghp_secret", "portal.example.com/api", "a-signing-secret")
+    end
+
     it "logs a project in its own log, named by its name, with its keys hidden", :aggregate_failures do
       created = as_staff { create(:project, name: "Expo") }
 

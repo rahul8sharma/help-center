@@ -14,7 +14,7 @@ module Contacts
     end
 
     def call
-      return unless @session.verified?
+      return unless @session.verified? && @session.user_id
 
       # One statement, so two page views at once can't both insert. A name left out keeps the old one, and
       # no roles keeps those the REST API set.

@@ -1,0 +1,34 @@
+<%= form_with model: query, url: query.persisted? ? project_data_connector_query_path(project, connector, query) : project_data_connector_queries_path(project, connector), class: "card" do |form| %>
+  <%= render "shared/errors", record: query %>
+  <div class="grid gap-5 p-6">
+    <div>
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, maxlength: 100, class: "input", placeholder: "My recent orders" %>
+    </div>
+    <div>
+      <%= form.label :description, class: "label" %>
+      <%= form.textarea :description, rows: 2, required: true, maxlength: 500, class: "input",
+            placeholder: "The visitor's 5 latest orders: number, status, shipping status, total and date." %>
+      <p class="hint">What it reads, in plain words. The AI decides from this whether a question needs it.</p>
+    </div>
+    <div>
+      <%= form.label :statement, connector.postgres? ? "SQL" : "Path", class: "label" %>
+      <%= form.textarea :statement, rows: connector.postgres? ? 6 : 1, required: true, class: "input font-mono text-sm",
+            placeholder: connector.postgres? ? "SELECT number, state, shipment_state, total, completed_at\nFROM spree_orders\nWHERE user_id = :user_id\nORDER BY completed_at DESC LIMIT 5" : "/help_center/orders?user_id={user_id}" %>
+      <% if connector.postgres? %>
+        <p class="hint">One SELECT that uses <code>:user_id</code> (the signed-in visitor's verified id) to read only their rows. At most <%= DataConnectors::Postgres::MAX_ROWS %> rows are read, in a read-only transaction.</p>
+      <% else %>
+        <p class="hint">A path on the API that uses <code>{user_id}</code>. Fetched with GET only.</p>
+      <% end %>
+    </div>
+    <div>
+      <%= form.label :enabled, class: "flex items-center gap-2 text-sm font-medium" do %>
+        <%= form.check_box :enabled, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> The AI may use this lookup
+      <% end %>
+    </div>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit query.persisted? ? "Save lookup" : "Add lookup", class: "btn btn-primary" %>
+    <%= link_to "Cancel", project_data_connectors_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>

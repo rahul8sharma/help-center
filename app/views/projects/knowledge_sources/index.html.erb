@@ -1,0 +1,53 @@
+<% content_for :title, "AI knowledge · #{@project.name}" %>
+<%# A sync runs in the background; when it ends (SyncKnowledgeSourceJob) this page refreshes, morphing in place. %>
+<% content_for :head do %>
+  <%= turbo_refresh_method_tag :morph %>
+  <%= turbo_refresh_scroll_tag :preserve %>
+<% end %>
+<%= turbo_stream_from @project, :ai_agent, class: "hidden" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    What the AI agent may tell <strong>every</strong> visitor: this project's published articles<%= " (switched off in Settings)" unless @project.ai_agent_settings.use_articles? %>,
+    plus the docs of the GitHub repositories here. Only Markdown and text files under the paths you list are read, never code.
+  </p>
+  <%= link_to "Add repository", new_project_knowledge_source_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @sources.any? %>
+  <ul class="card divide-y divide-gray-100">
+    <% @sources.each do |source| %>
+      <li id="<%= dom_id(source) %>" class="flex flex-wrap items-start gap-4 px-5 py-4">
+        <div class="min-w-0 flex-1">
+          <p class="flex flex-wrap items-center gap-2 font-medium">
+            <%= source.name %>
+            <%= render "projects/knowledge_sources/status", source: source %>
+          </p>
+          <p class="mt-0.5 text-sm text-gray-500">
+            <%= link_to source.repository, source.url, target: "_blank", rel: "noopener", class: "font-mono text-indigo-600 hover:underline" %>
+            · <%= source.branch %> · <%= source.paths.join(", ") %><%= " · private (token saved)" if source.access_token %>
+          </p>
+          <p class="mt-0.5 text-sm text-gray-500">
+            <% if source.last_synced_at %>
+              <%= pluralize(source.chunks_count, "section") %> from its docs, synced <%= time_ago_in_words(source.last_synced_at) %> ago.
+            <% else %>
+              Not synced yet.
+            <% end %>
+          </p>
+          <% if source.failed? %><p class="mt-1 text-sm text-red-700"><%= source.last_error %></p><% end %>
+        </div>
+        <div class="flex shrink-0 gap-2 [&_form]:contents">
+          <%= button_to "Sync now", project_knowledge_source_sync_path(@project, source), class: "btn btn-secondary btn-sm", disabled: source.syncing? %>
+          <%= link_to "Edit", edit_project_knowledge_source_path(@project, source), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{source.name}" } %>
+          <%= button_to "Remove", project_knowledge_source_path(@project, source), method: :delete, class: "btn btn-danger btn-sm",
+                form: { data: { turbo_confirm: "Remove #{source.name}? The AI agent stops using its docs." } }, aria: { label: "Remove #{source.name}" } %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No repositories yet</p>
+    <p class="mt-1 text-sm text-gray-500">Add one to let the AI agent answer from its README and docs folder too.</p>
+  </div>
+<% end %>

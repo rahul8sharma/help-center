@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_133200) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -53,6 +53,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "ai_agents", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.boolean "enabled", default: false, null: false
+    t.string "name", null: false
+    t.string "endpoint_url", null: false
+    t.string "model", null: false
+    t.string "api_key"
+    t.string "tone", default: "friendly", null: false
+    t.text "guidance", default: "", null: false
+    t.boolean "use_articles", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_ai_agents_on_project_id", unique: true
+    t.check_constraint "tone::text = ANY (ARRAY['friendly'::character varying, 'neutral'::character varying, 'professional'::character varying]::text[])", name: "ai_agents_tone_check"
+  end
+
   create_table "article_feedbacks", force: :cascade do |t|
     t.bigint "article_id", null: false
     t.string "visitor_token", null: false
@@ -60,7 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["article_id", "visitor_token"], name: "index_article_feedbacks_on_article_id_and_visitor_token", unique: true
-    t.check_constraint "reaction::text = ANY (ARRAY['sad'::character varying, 'neutral'::character varying, 'happy'::character varying]::text[])", name: "article_feedbacks_reaction_check"
+    t.check_constraint "reaction::text = ANY (ARRAY['sad'::character varying::text, 'neutral'::character varying::text, 'happy'::character varying::text])", name: "article_feedbacks_reaction_check"
   end
 
   create_table "article_roles", force: :cascade do |t|
@@ -80,19 +96,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.text "summary"
     t.text "body_plain", default: "", null: false
     t.string "status", default: "draft", null: false
-    t.string "audience", default: "everyone", null: false
     t.datetime "published_at"
     t.integer "position", default: 0, null: false
     t.virtual "search_vector", type: :tsvector, as: "((setweight(to_tsvector('english'::regconfig, (COALESCE(title, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(body_plain, ''::text)), 'C'::\"char\"))", stored: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "audience", default: "everyone", null: false
     t.index ["collection_id"], name: "index_articles_on_collection_id"
     t.index ["project_id", "slug"], name: "index_articles_on_project_id_and_slug", unique: true
     t.index ["project_id", "status", "position"], name: "index_articles_on_project_id_and_status_and_position"
     t.index ["search_vector"], name: "index_articles_on_search_vector", using: :gin
     t.index ["title"], name: "index_articles_on_title", opclass: :gin_trgm_ops, using: :gin
     t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "articles_audience_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'archived'::character varying]::text[])", name: "articles_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'published'::character varying::text, 'archived'::character varying::text])", name: "articles_status_check"
   end
 
   create_table "audit_events", force: :cascade do |t|
@@ -109,8 +125,58 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
     t.index ["project_id", "created_at"], name: "index_audit_events_on_project_id_and_created_at"
     t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying]::text[])", name: "audit_events_action_check"
-    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'EmailCampaign'::character varying, 'Contact'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
+    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'EmailCampaign'::character varying, 'Contact'::character varying, 'SavedReply'::character varying, 'Role'::character varying, 'AiAgent'::character varying, 'KnowledgeSource'::character varying, 'DataConnector'::character varying, 'DataQuery'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
     t.check_constraint "source::text = ANY (ARRAY['staff'::character varying, 'api'::character varying]::text[])", name: "audit_events_source_check"
+  end
+
+  create_table "chat_messages", force: :cascade do |t|
+    t.bigint "chat_id", null: false
+    t.string "author", null: false
+    t.bigint "teammate_id"
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_id", "created_at"], name: "index_chat_messages_on_chat_id_and_created_at"
+    t.index ["teammate_id"], name: "index_chat_messages_on_teammate_id"
+    t.check_constraint "author::text = ANY (ARRAY['visitor'::character varying, 'teammate'::character varying, 'note'::character varying, 'event'::character varying]::text[])", name: "chat_messages_author_check"
+    t.check_constraint "char_length(body) >= 1 AND char_length(body) <= 5000", name: "chat_messages_body_length"
+  end
+
+  create_table "chats", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "viewer", null: false
+    t.string "visitor_token", null: false
+    t.bigint "contact_id"
+    t.string "external_user_id"
+    t.boolean "identity_verified", default: false, null: false
+    t.string "name"
+    t.string "email"
+    t.string "page_url"
+    t.string "status", default: "open", null: false
+    t.bigint "assignee_id"
+    t.boolean "priority", default: false, null: false
+    t.string "preview", default: "", null: false
+    t.datetime "last_message_at", null: false
+    t.datetime "last_visitor_message_at"
+    t.datetime "last_agent_message_at"
+    t.datetime "agent_last_read_at"
+    t.datetime "visitor_last_read_at"
+    t.datetime "closed_at"
+    t.string "closed_by"
+    t.integer "rating"
+    t.datetime "rated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assignee_id"], name: "index_chats_on_assignee_id"
+    t.index ["contact_id"], name: "index_chats_on_contact_id"
+    t.index ["project_id", "viewer", "created_at"], name: "index_chats_on_project_id_and_viewer_and_created_at"
+    t.index ["project_id", "viewer"], name: "index_chats_one_open_per_viewer", unique: true, where: "((status)::text = 'open'::text)"
+    t.index ["status", "last_message_at"], name: "index_chats_on_status_and_last_message_at"
+    t.check_constraint "(status::text = 'closed'::text) = (closed_at IS NOT NULL) AND (status::text = 'closed'::text) = (closed_by IS NOT NULL)", name: "chats_closed_check"
+    t.check_constraint "char_length(name::text) <= 120 AND char_length(email::text) <= 255 AND char_length(preview::text) <= 160", name: "chats_text_length"
+    t.check_constraint "closed_by::text = ANY (ARRAY['visitor'::character varying, 'teammate'::character varying]::text[])", name: "chats_closed_by_check"
+    t.check_constraint "rating IS NULL OR rating >= 1 AND rating <= 3 AND rated_at IS NOT NULL", name: "chats_rating_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'closed'::character varying]::text[])", name: "chats_status_check"
   end
 
   create_table "collections", force: :cascade do |t|
@@ -160,7 +226,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
 
   create_table "conversations", force: :cascade do |t|
     t.bigint "project_id", null: false
-    t.string "visitor_token", null: false
+    t.string "viewer", null: false
     t.string "external_user_id"
     t.boolean "identity_verified", default: false, null: false
     t.string "user_name"
@@ -169,7 +235,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.datetime "resolved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["project_id", "visitor_token"], name: "index_conversations_on_project_id_and_visitor_token", unique: true
+    t.index ["project_id", "viewer"], name: "index_conversations_on_project_id_and_viewer", unique: true
+  end
+
+  create_table "data_connectors", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "kind", null: false
+    t.string "connection_url", null: false
+    t.string "signing_secret"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_data_connectors_on_project_id"
+    t.check_constraint "kind::text = ANY (ARRAY['postgres'::character varying, 'api'::character varying]::text[])", name: "data_connectors_kind_check"
+  end
+
+  create_table "data_queries", force: :cascade do |t|
+    t.bigint "data_connector_id", null: false
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.text "description", null: false
+    t.text "statement", null: false
+    t.boolean "enabled", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["data_connector_id"], name: "index_data_queries_on_data_connector_id"
+    t.index ["project_id", "enabled"], name: "index_data_queries_on_project_id_and_enabled"
   end
 
   create_table "email_campaign_roles", force: :cascade do |t|
@@ -230,15 +322,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "email_deliveries_status_check"
   end
 
+  create_table "knowledge_chunks", force: :cascade do |t|
+    t.bigint "knowledge_source_id", null: false
+    t.bigint "project_id", null: false
+    t.string "path", null: false
+    t.string "heading", null: false
+    t.text "content", null: false
+    t.integer "position", null: false
+    t.virtual "search_vector", type: :tsvector, as: "(setweight(to_tsvector('english'::regconfig, (COALESCE(heading, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(content, ''::text)), 'C'::\"char\"))", stored: true
+    t.datetime "created_at", null: false
+    t.index ["knowledge_source_id"], name: "index_knowledge_chunks_on_knowledge_source_id"
+    t.index ["project_id"], name: "index_knowledge_chunks_on_project_id"
+    t.index ["search_vector"], name: "index_knowledge_chunks_on_search_vector", using: :gin
+  end
+
+  create_table "knowledge_sources", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "repository", null: false
+    t.string "branch", default: "main", null: false
+    t.string "paths", default: ["README.md", "docs/**"], null: false, array: true
+    t.string "access_token"
+    t.string "status", default: "pending", null: false
+    t.datetime "last_synced_at"
+    t.text "last_error"
+    t.integer "chunks_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "repository", "branch"], name: "idx_on_project_id_repository_branch_27294f3f6c", unique: true
+    t.index ["project_id"], name: "index_knowledge_sources_on_project_id"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'syncing'::character varying, 'ready'::character varying, 'failed'::character varying]::text[])", name: "knowledge_sources_status_check"
+  end
+
   create_table "messages", force: :cascade do |t|
     t.bigint "conversation_id", null: false
     t.string "role", null: false
-    t.text "body", null: false
+    t.text "body", default: "", null: false
     t.bigint "article_ids", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "status", default: "done", null: false
+    t.jsonb "sources", default: {}, null: false
     t.index ["conversation_id"], name: "index_messages_on_conversation_id"
-    t.check_constraint "role::text = ANY (ARRAY['visitor'::character varying, 'bot'::character varying]::text[])", name: "messages_role_check"
+    t.check_constraint "role::text = ANY (ARRAY['visitor'::character varying, 'bot'::character varying, 'ai'::character varying]::text[])", name: "messages_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'streaming'::character varying, 'done'::character varying, 'failed'::character varying]::text[])", name: "messages_status_check"
   end
 
   create_table "nps_responses", force: :cascade do |t|
@@ -361,14 +488,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.string "support_email"
     t.string "widget_key", null: false
     t.string "identity_secret", null: false
+    t.string "allowed_origins", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "widget_tabs", default: ["home", "ask", "articles", "support"], null: false, array: true
+    t.boolean "enabled", default: true, null: false
     t.string "api_key", null: false
     t.datetime "api_key_last_used_at"
     t.boolean "require_verified_identity", default: false, null: false
-    t.string "allowed_origins", default: [], null: false, array: true
-    t.boolean "enabled", default: true, null: false
-    t.string "widget_tabs", default: ["home", "ask", "articles", "support"], null: false, array: true
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
     t.index ["api_key"], name: "index_projects_on_api_key", unique: true
     t.index ["slug"], name: "index_projects_on_slug", unique: true
     t.index ["widget_key"], name: "index_projects_on_widget_key", unique: true
@@ -385,6 +512,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.index ["project_id", "key"], name: "index_roles_on_project_id_and_key", unique: true
   end
 
+  create_table "saved_replies", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "title", null: false
+    t.text "body", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index "project_id, lower((title)::text)", name: "index_saved_replies_on_project_id_and_lower_title", unique: true
+    t.index ["project_id", "position"], name: "index_saved_replies_on_project_id_and_position"
+    t.check_constraint "char_length(body) >= 1 AND char_length(body) <= 2000", name: "saved_replies_body_length"
+    t.check_constraint "char_length(title::text) >= 1 AND char_length(title::text) <= 80", name: "saved_replies_title_length"
+  end
+
   create_table "search_queries", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.string "query", null: false
@@ -394,24 +534,48 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
     t.index ["project_id", "created_at"], name: "index_search_queries_on_project_id_and_created_at"
   end
 
+  create_table "teammates", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "email", null: false
+    t.boolean "away", default: false, null: false
+    t.datetime "last_active_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email"], name: "index_teammates_on_email", unique: true
+    t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 80", name: "teammates_name_length"
+    t.check_constraint "email::text ~ '^[^@[:space:]]+@[^@[:space:]]+$'::text", name: "teammates_email_format"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "ai_agents", "projects"
   add_foreign_key "article_feedbacks", "articles", on_delete: :cascade
   add_foreign_key "article_roles", "articles", on_delete: :cascade
   add_foreign_key "article_roles", "roles", on_delete: :cascade
   add_foreign_key "articles", "collections", on_delete: :nullify
   add_foreign_key "articles", "projects"
   add_foreign_key "audit_events", "projects"
+  add_foreign_key "chat_messages", "chats", on_delete: :cascade
+  add_foreign_key "chat_messages", "teammates", on_delete: :nullify
+  add_foreign_key "chats", "contacts", on_delete: :nullify
+  add_foreign_key "chats", "projects"
+  add_foreign_key "chats", "teammates", column: "assignee_id", on_delete: :nullify
   add_foreign_key "collections", "projects"
   add_foreign_key "contact_requests", "conversations", on_delete: :nullify
   add_foreign_key "contact_requests", "projects"
   add_foreign_key "contacts", "projects"
   add_foreign_key "conversations", "projects"
+  add_foreign_key "data_connectors", "projects"
+  add_foreign_key "data_queries", "data_connectors", on_delete: :cascade
+  add_foreign_key "data_queries", "projects"
   add_foreign_key "email_campaign_roles", "email_campaigns", on_delete: :cascade
   add_foreign_key "email_campaign_roles", "roles", on_delete: :cascade
   add_foreign_key "email_campaigns", "projects"
   add_foreign_key "email_deliveries", "contacts", on_delete: :nullify
   add_foreign_key "email_deliveries", "email_campaigns", on_delete: :cascade
+  add_foreign_key "knowledge_chunks", "knowledge_sources", on_delete: :cascade
+  add_foreign_key "knowledge_chunks", "projects"
+  add_foreign_key "knowledge_sources", "projects"
   add_foreign_key "messages", "conversations", on_delete: :cascade
   add_foreign_key "nps_responses", "nps_surveys", on_delete: :cascade
   add_foreign_key "nps_survey_roles", "nps_surveys", on_delete: :cascade
@@ -423,5 +587,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
   add_foreign_key "popup_views", "popups", on_delete: :cascade
   add_foreign_key "popups", "projects"
   add_foreign_key "roles", "projects"
+  add_foreign_key "saved_replies", "projects"
   add_foreign_key "search_queries", "projects"
 end

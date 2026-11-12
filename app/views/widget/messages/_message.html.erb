@@ -1,4 +1,8 @@
-<% with_articles = message.bot? && message.article_ids.any? %>
+<% if message.ai? && !message.failed? %>
+  <%= render "widget/messages/ai_message", message:, last_message: %>
+<% else %>
+<%# The bot's article suggestions, also what a failed AI answer fell back to. %>
+<% with_articles = !message.visitor? && message.article_ids.any? %>
 <li data-role="<%= message.role %>" class="<%= if message.visitor? then "max-w-[85%] self-end" elsif with_articles then "flex w-full items-start gap-2" else "flex max-w-[88%] items-end gap-2 self-start" end %>">
   <% if message.visitor? %>
     <p class="rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 break-words text-white shadow-sm"><%= message.body %></p>
@@ -27,15 +31,16 @@
             <div class="flex flex-wrap gap-2 [&_form]:contents">
               <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "btn btn-sm btn-brand rounded-full px-3.5" %>
               <% if @project.widget_tab?("support") %>
-                <%= link_to "No, contact the team", new_widget_contact_request_path,
+                <%= link_to "No, chat with the team", widget_chat_path(message: message.conversation.messages.visitor.last&.body),
                       class: "btn btn-sm rounded-full bg-white px-3.5 text-brand-ink ring-1 ring-gray-200 ring-inset hover:bg-gray-50 dark:bg-gray-900 dark:ring-gray-700" %>
               <% end %>
             </div>
           </div>
         <% end %>
-      <% elsif message.body == Widget::AnswerQuestion::NOT_FOUND && @project.widget_tab?("support") %>
-        <p class="mt-1.5 text-sm">Would you like to <%= link_to "contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink underline-offset-2 hover:underline" %>?</p>
+      <% elsif message.body == Widget::SuggestArticles::NOT_FOUND && @project.widget_tab?("support") %>
+        <p class="mt-1.5 text-sm">Would you like to <%= link_to "chat with the team", widget_chat_path(message: message.conversation.messages.visitor.last&.body), class: "font-medium text-brand-ink underline-offset-2 hover:underline" %>?</p>
       <% end %>
     </div>
   <% end %>
 </li>
+<% end %>

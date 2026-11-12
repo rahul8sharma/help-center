@@ -87,10 +87,6 @@ RSpec.describe Contacts::Track do
   end
 
   it "ignores a verified session whose user id is blank", :aggregate_failures do
-    pending "Contacts::Track (app/services/contacts/track.rb:17) upserts external_id: nil when a site signs a whitespace-only " \
-            "user id: VerifyIdentity accepts it (it only rejects an empty string) but WidgetSession#user_id turns it into nil, " \
-            "so the insert raises PG::NotNullViolation and the widget page 500s"
-
     expect { track(session(user_id: "   ")) }.not_to raise_error
     expect(Contact.count).to eq(0)
   end

@@ -1,0 +1,2 @@
+<% content_for :title, "Edit #{@teammate.name}" %>
+<%= render layout: "inbox/settings_page", locals: { title: "Edit teammate" } do %><%= render "form", teammate: @teammate %><% end %>

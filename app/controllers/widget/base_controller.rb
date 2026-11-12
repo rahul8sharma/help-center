@@ -8,10 +8,11 @@ module Widget
     layout "widget"
 
     # The controller behind each widget tab, for the tab bar's current item.
-    TAB_CONTROLLERS = { "homes" => "home", "conversations" => "ask", "articles" => "articles", "contact_requests" => "support" }.freeze
+    TAB_CONTROLLERS = { "homes" => "home", "conversations" => "ask", "articles" => "articles", "chats" => "support",
+                        "chat_messages" => "support", "chat_endings" => "support", "chat_ratings" => "support" }.freeze
     # Where each tab opens.
     TAB_ROUTES = { "home" => :widget_home_path, "ask" => :widget_conversation_path,
-                   "articles" => :widget_articles_path, "support" => :new_widget_contact_request_path }.freeze
+                   "articles" => :widget_articles_path, "support" => :widget_chat_path }.freeze
 
     # Declared before set_project so the policy is in place even when set_project
     # renders the disabled page and halts the chain.
@@ -48,7 +49,8 @@ module Widget
       return if @widget_session
 
       @widget_session = StartSession.call(project: @project, params: params)
-      Contacts::Track.call(project: @project, session: @widget_session)
+      # Not for a disabled project: its widget says help isn't available (the popup frame still opens).
+      Contacts::Track.call(project: @project, session: @widget_session) if @project.enabled?
     end
 
     # URLs are only built after set_widget_session has run.
@@ -62,14 +64,20 @@ module Widget
 
     def current_widget_tab = TAB_CONTROLLERS[controller_name]
 
-    # The host page the visitor is on, recorded on conversations and contact requests.
+    # The host page the visitor is on, recorded on conversations and chats.
     def page_path = params[:path].to_s.first(2_000).presence
 
     # The published articles this visitor may see (Article.visible_to their roles).
     def visible_articles = @project.articles.published.visible_to(@widget_session.roles)
 
     def current_conversation
-      @project.conversations.find_by(visitor_token: @widget_session.visitor_token)
+      @project.conversations.find_by(viewer: @widget_session.viewer_key)
+    end
+
+    # The visitor's newest chat on the Support tab: open, or closed within Chat::RECENT_WINDOW.
+    def current_chat
+      chat = @project.chats.where(viewer: @widget_session.viewer_key).order(created_at: :desc).first
+      chat if chat&.current?
     end
 
     # No session cookie means no CSRF token, so forms mustn't try to embed one.

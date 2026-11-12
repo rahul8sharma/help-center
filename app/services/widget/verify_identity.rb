@@ -23,7 +23,8 @@ module Widget
     end
 
     def call
-      return false if @user_id.empty? || @user_hash.empty?
+      # A user id of only spaces is no user id (WidgetSession keeps it as nil).
+      return false if @user_id.blank? || @user_hash.empty?
       # "|" separates the id from the roles in the signed message; allowing it in ids would let
       # the hash for user "42|admin" pass as user "42" with the admin role.
       return false if @user_id.include?("|")

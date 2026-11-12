@@ -8,6 +8,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
+    <%= yield :head %>
   </head>
 
   <body class="min-h-full text-gray-900 antialiased">
@@ -16,6 +17,14 @@
         <%= link_to "Help Center", root_path, class: "font-semibold text-white" %>
         <nav aria-label="Main">
           <%= link_to "Projects", root_path, class: "text-sm font-medium text-gray-300 hover:text-white" %>
+          <%# The Inbox opens in its own tab, as support teams keep it open all day. %>
+          <% unread = Chat.open.unread_by_team.count %>
+          <%= link_to inbox_root_path, target: "_blank", rel: "noopener", class: "ml-5 inline-flex items-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white" do %>
+            Inbox
+            <% if unread.positive? %><span class="rounded-full bg-indigo-500 px-1.5 text-xs text-white tabular-nums"><%= unread %><span class="sr-only"> unread</span></span><% end %>
+            <svg class="size-3.5 text-gray-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M11 3a1 1 0 1 0 0 2h2.59l-6.3 6.29a1 1 0 1 0 1.42 1.42L15 6.41V9a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-5Z"/><path d="M5 5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3a1 1 0 1 0-2 0v3H5V7h3a1 1 0 0 0 0-2H5Z"/></svg>
+            <span class="sr-only">(opens in a new tab)</span>
+          <% end %>
         </nav>
       </div>
     </header>

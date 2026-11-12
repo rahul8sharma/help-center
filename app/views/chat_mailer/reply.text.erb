@@ -1,0 +1,8 @@
+You have a reply from the <%= @project.name %> team:
+<% @replies.each do |reply| %>
+
+<%= reply.teammate&.name || @project.name %>:
+<%= reply.body %>
+<% end %>
+
+Open the chat on <%= @project.name %> to answer.

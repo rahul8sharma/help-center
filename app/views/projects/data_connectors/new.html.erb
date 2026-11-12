@@ -1,0 +1,3 @@
+<% content_for :title, "Add data connector · #{@project.name}" %>
+<h2 class="mb-4 text-lg font-semibold">Add <%= @connector.postgres? ? "a database" : "an API" %></h2>
+<%= render "form", project: @project, connector: @connector %>

@@ -1,0 +1,41 @@
+<%# Who the visitor is and what they did before: the panel beside the thread on wide screens. %>
+<% contact = @chat.contact %>
+<aside class="hidden w-72 shrink-0 space-y-5 overflow-y-auto border-l border-gray-200 p-4 text-sm xl:block" aria-label="Visitor details">
+  <section>
+    <h3 class="mb-2 font-semibold">Visitor</h3>
+    <dl class="space-y-2">
+      <div><dt class="text-xs text-gray-500">Name</dt><dd><%= @chat.name || tag.span("Not given", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-xs text-gray-500">Email</dt><dd class="break-all"><%= @chat.email ? mail_to(@chat.email, class: "text-indigo-600 hover:underline") : tag.span("Not given", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-xs text-gray-500">Identity</dt><dd><%= @chat.identity_verified? ? "Signed in, user #{@chat.external_user_id}" : "Not signed in" %></dd></div>
+      <% if contact %>
+        <div><dt class="text-xs text-gray-500">Roles</dt><dd><%= contact.role_keys.any? ? contact.role_keys.join(", ") : tag.span("None", class: "text-gray-400") %></dd></div>
+        <div><dd><%= link_to "Contact profile", project_contact_path(@chat.project, contact), class: "text-indigo-600 hover:underline", target: "_blank", rel: "noopener" %></dd></div>
+      <% end %>
+      <% if @chat.page_url %><div><dt class="text-xs text-gray-500">Started on</dt><dd class="break-all"><code class="text-xs"><%= @chat.page_url %></code></dd></div><% end %>
+      <div><dt class="text-xs text-gray-500">Project</dt><dd><%= @chat.project.name %></dd></div>
+      <div><dt class="text-xs text-gray-500">Started</dt><dd><%= l(@chat.created_at, format: :long) %></dd></div>
+      <% if @chat.rating %><div><dt class="text-xs text-gray-500">Rating</dt><dd><%= Chat::RATINGS.fetch(@chat.rating).join(" ") %></dd></div><% end %>
+    </dl>
+  </section>
+  <% if @bot_questions.any? %>
+    <section>
+      <h3 class="mb-2 font-semibold">Asked on Ask AI</h3>
+      <ul class="space-y-1.5 text-gray-700">
+        <% @bot_questions.each do |question| %><li class="rounded-lg bg-gray-50 px-2.5 py-1.5">“<%= question.body.truncate(120) %>”</li><% end %>
+      </ul>
+    </section>
+  <% end %>
+  <% if @earlier_chats.any? %>
+    <section>
+      <h3 class="mb-2 font-semibold">Other chats</h3>
+      <ul class="space-y-1">
+        <% @earlier_chats.each do |chat| %>
+          <li><%= link_to inbox_chat_path(chat), class: "block rounded-lg px-2.5 py-1.5 hover:bg-gray-50" do %>
+            <span class="block truncate"><%= chat.preview %></span>
+            <span class="text-xs text-gray-500"><%= l(chat.created_at.to_date, format: :long) %> · <%= chat.status.capitalize %></span>
+          <% end %></li>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+</aside>

@@ -18,6 +18,17 @@ RSpec.describe "Conversation transcript" do
     end
   end
 
+  it "labels AI answers, formatted, and those that fell back to articles", :aggregate_failures do
+    conversation = create(:conversation, project: project)
+    create(:message, :ai, conversation: conversation, body: "Your booth is **B12**.")
+    create(:message, :ai, conversation: conversation, status: :failed, body: Widget::SuggestArticles::NOT_FOUND)
+
+    get project_conversation_path(project, conversation)
+
+    expect(response.body).to include("AI agent", "(fell back to articles)", CGI.escapeHTML(Widget::SuggestArticles::NOT_FOUND))
+    assert_select "strong", text: "B12"
+  end
+
   it "handles an anonymous, empty, open conversation" do
     conversation = create(:conversation, project: project)
     get project_conversation_path(project, conversation)

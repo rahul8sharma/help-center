@@ -18,6 +18,13 @@ class Project < ApplicationRecord
   has_many :nps_surveys, dependent: :destroy
   has_many :email_campaigns, dependent: :destroy
   has_many :contacts, dependent: :delete_all
+  has_many :chats, dependent: :destroy
+  has_many :saved_replies, dependent: :destroy
+  has_one :ai_agent, dependent: :destroy
+  has_many :knowledge_sources, dependent: :destroy
+  has_many :knowledge_chunks, dependent: :delete_all
+  has_many :data_connectors, dependent: :destroy
+  has_many :data_queries, dependent: :delete_all
   has_many :audit_events, dependent: :delete_all
   has_many :search_queries, dependent: :delete_all
   has_many :contact_requests, dependent: :delete_all
@@ -79,6 +86,9 @@ class Project < ApplicationRecord
   end
 
   def widget_tab?(tab) = widget_tabs.include?(tab)
+
+  # The AI agent, or unsaved default settings for one (off, local Phi-4-mini) until staff save it.
+  def ai_agent_settings = ai_agent || build_ai_agent(name: "#{name} AI")
 
   # Text-area friendly accessor for the origins allowed to embed the widget.
   def allowed_origins_text = allowed_origins.join("\n")

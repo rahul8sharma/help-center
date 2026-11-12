@@ -11,11 +11,11 @@
 <%= render "widget/articles/feedback", article: @article, selected: @feedback&.reaction %>
 
 <% if @project.widget_tab?("support") %>
-  <%= link_to new_widget_contact_request_path, class: "widget-card widget-row" do %>
+  <%= link_to widget_chat_path, class: "widget-card widget-row" do %>
     <span class="widget-tile"><%= widget_icon "support" %></span>
     <span class="flex-1">
       <span class="block text-sm text-gray-500 dark:text-gray-400">Still need help?</span>
-      <span class="block font-semibold">Contact the team</span>
+      <span class="block font-semibold">Chat with the team</span>
     </span>
     <span class="text-gray-400"><%= widget_icon "chevron", "size-4" %></span>
   <% end %>

@@ -1,35 +1,38 @@
 module Widget
-  # The bot: records the visitor's question, searches the project's published
-  # articles and replies with the best matches (or offers to contact the team).
+  # Records the visitor's question and replies: with the project's AI agent when it's on (a
+  # pending answer that AiAnswerJob streams in), else with article suggestions (SuggestArticles).
   class AnswerQuestion < ApplicationService
-    MAX_SUGGESTIONS = 3
-    FOUND = "Here are some articles that might help:"
-    NOT_FOUND = "I couldn't find an article about that."
-
     Result = Data.define(:question, :reply)
 
-    # `roles` are the visitor's role keys, so only articles they may see are suggested.
-    def initialize(conversation:, question:, roles: [], search: Articles::SearchQuery, recorder: SearchQueries::Record)
+    # `roles` are the visitor's role keys, so only articles they may see are used. `user_id` is
+    # the verified user's, or nil: only then may the AI read their own data.
+    def initialize(conversation:, question:, roles: [], user_id: nil, suggest: SuggestArticles, job: AiAnswerJob)
       @conversation = conversation
       @question = question.to_s.squish
       @roles = roles
-      @search = search
-      @recorder = recorder
+      @user_id = user_id
+      @suggest = suggest
+      @job = job
     end
 
     def call
-      articles = @search.new(project: project, query: @question, roles: @roles, limit: MAX_SUGGESTIONS).call.to_a
-
-      Conversation.transaction do
+      result = Conversation.transaction do
         question = @conversation.messages.create!(role: :visitor, body: @question)
-        reply = @conversation.messages.create!(role: :bot, body: articles.any? ? FOUND : NOT_FOUND, article_ids: articles.map(&:id))
+        reply = ai? ? @conversation.messages.create!(role: :ai, status: :pending) : suggestion
         @conversation.update!(resolved_at: nil)
-        @recorder.call(project: project, query: @question, results_count: articles.size)
         Result.new(question:, reply:)
       end
+      @job.perform_later(result.reply, user_id: @user_id, roles: @roles) if result.reply.ai?
+      result
     end
 
     private
+
+    def ai? = !!project.ai_agent&.enabled?
+
+    def suggestion
+      @conversation.messages.create!(role: :bot, **@suggest.call(project:, question: @question, roles: @roles))
+    end
 
     def project = @conversation.project
   end

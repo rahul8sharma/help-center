@@ -1,0 +1,28 @@
+<%# locals: (message:, chat:) %>
+<%# The visitor on the left, the team on the right, notes as yellow cards, events as centred lines. %>
+<% time = tag.time(l(message.created_at, format: "%H:%M"), datetime: message.created_at.iso8601, title: l(message.created_at, format: :long)) %>
+<% case message.author %>
+<% when "visitor" %>
+  <li id="<%= dom_id(message) %>" class="flex max-w-[80%] items-end gap-2 self-start">
+    <span class="grid size-7 shrink-0 place-items-center rounded-full bg-gray-200 text-[11px] font-semibold text-gray-700" aria-hidden="true"><%= chat.display_name.first.upcase %></span>
+    <div class="min-w-0">
+      <p class="w-fit rounded-2xl rounded-bl-md bg-gray-100 px-3.5 py-2.5 break-words whitespace-pre-line"><%= chat_text(message.body) %></p>
+      <p class="mt-1 text-xs text-gray-400"><%= chat.display_name %> · <%= time %></p>
+    </div>
+  </li>
+<% when "teammate" %>
+  <li id="<%= dom_id(message) %>" class="flex max-w-[80%] flex-row-reverse items-end gap-2 self-end">
+    <span class="grid size-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white" style="background: <%= message.teammate&.color || "#6b7280" %>" aria-hidden="true"><%= message.teammate&.initials %></span>
+    <div class="min-w-0 text-right">
+      <p class="ml-auto w-fit rounded-2xl rounded-br-md bg-indigo-600 px-3.5 py-2.5 text-left break-words whitespace-pre-line text-white"><%= chat_text(message.body) %></p>
+      <p class="mt-1 text-xs text-gray-400"><%= message.teammate&.name || "Former teammate" %> · <%= time %></p>
+    </div>
+  </li>
+<% when "note" %>
+  <li id="<%= dom_id(message) %>" class="w-full max-w-[80%] self-end rounded-xl bg-amber-50 px-3.5 py-2.5 ring-1 ring-amber-200">
+    <p class="mb-1 text-xs font-medium text-amber-800">Note · <%= message.teammate&.name || "Former teammate" %> · <%= time %> · only the team sees this</p>
+    <p class="text-sm break-words whitespace-pre-line text-amber-950"><%= chat_text(message.body) %></p>
+  </li>
+<% else %>
+  <li id="<%= dom_id(message) %>" class="self-center text-center text-xs text-gray-500"><%= message.body %> · <%= time %></li>
+<% end %>

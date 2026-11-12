@@ -1,0 +1,10 @@
+<% content_for :title, Chat::VIEWS.fetch(@view) %>
+<% list_params = { view: @view, project: @project_filter&.slug, q: params[:q].presence }.compact %>
+<%= render "sidebar", list_params: list_params %>
+<%= render "list", list_params: list_params %>
+<section class="hidden flex-1 place-items-center bg-gray-50/50 md:grid">
+  <div class="text-center">
+    <p class="font-medium">Pick a chat</p>
+    <p class="mt-1 text-sm text-gray-500">Unread chats have a dot. Assign one to yourself and nobody else can take it.</p>
+  </div>
+</section>

@@ -117,6 +117,26 @@ RSpec.describe Projects::Duplicate do
     expect(copy.articles.find_by!(title: "Hidden now")).to have_attributes(audience: "restricted", roles: [])
   end
 
+  it "copies the AI agent's settings and repositories, without secrets, synced docs or data connectors", :aggregate_failures do
+    create(:ai_agent, project:, name: "OneView AI", model: "qwen2.5:7b", tone: :professional, guidance: "Be brief.", api_key: "sk-secret")
+    source = create(:knowledge_source, :ready, project:, repository: "acme/docs", branch: "next", paths: [ "docs/**" ], access_token: "ghp_x",
+                                                chunks_count: 1)
+    create(:knowledge_chunk, knowledge_source: source)
+    create(:data_query, data_connector: create(:data_connector, project:))
+
+    expect(copy.ai_agent).to have_attributes(name: "OneView AI", model: "qwen2.5:7b", tone: "professional", guidance: "Be brief.",
+                                             enabled: true, api_key: nil)
+    expect(copy.knowledge_sources.sole).to have_attributes(repository: "acme/docs", branch: "next", paths: [ "docs/**" ],
+                                                           access_token: nil, status: "pending", chunks_count: 0)
+    expect(copy.knowledge_chunks).to be_empty
+    expect(copy.data_connectors).to be_empty
+    expect(copy.data_queries).to be_empty
+  end
+
+  it "copies no AI agent when there is none" do
+    expect(copy.ai_agent).to be_nil
+  end
+
   it "leaves the original untouched and copies no visitor data", :aggregate_failures do
     create(:conversation, project: project)
     create(:popup_view, popup: create(:popup, project: project))

@@ -36,7 +36,7 @@
 
   <% shortcuts = [
        ([ "articles", "Browse articles", "Guides for every part of #{@project.name}." ] if @project.widget_tab?("articles")),
-       ([ "support", "Contact support", "Send us a message and we'll reply by email." ] if @project.widget_tab?("support"))
+       ([ "support", "Chat with the team", Teammate.online.exists? ? "We're online and typically reply in a few minutes." : "Leave a message and we'll reply as soon as we can." ] if @project.widget_tab?("support"))
      ].compact %>
   <% if shortcuts.any? %>
     <ul class="widget-card divide-y divide-gray-100 overflow-hidden dark:divide-gray-800">

@@ -6,8 +6,8 @@
       <ol class="flex flex-col gap-3">
         <% @messages.each do |message| %>
           <li class="card max-w-[85%] px-4 py-3 text-sm <%= message.visitor? ? "self-end bg-indigo-50 ring-indigo-200" : "self-start" %>">
-            <p class="mb-1 text-xs text-gray-500"><%= message.visitor? ? @conversation.display_name : "Bot" %> · <%= l(message.created_at, format: :short) %></p>
-            <p><%= message.body %></p>
+            <p class="mb-1 text-xs text-gray-500"><%= { "visitor" => @conversation.display_name, "bot" => "Bot", "ai" => "AI agent" }.fetch(message.role) %><%= " (fell back to articles)" if message.failed? %> · <%= l(message.created_at, format: :short) %></p>
+            <% if message.ai? && message.done? %><div class="space-y-2"><%= ai_text(message.body, link_hosts: ai_link_hosts(@project)) %></div><% else %><p><%= message.body %></p><% end %>
             <% if message.article_ids.any? %>
               <ul class="mt-2 list-disc pl-5">
                 <% message.articles.each do |article| %>

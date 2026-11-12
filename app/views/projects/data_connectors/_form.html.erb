@@ -1,0 +1,39 @@
+<%= form_with model: [ project, connector ], class: "card" do |form| %>
+  <%= render "shared/errors", record: connector %>
+  <%= form.hidden_field :kind unless connector.persisted? %>
+  <div class="grid gap-5 p-6">
+    <div>
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, maxlength: 100, class: "input", placeholder: connector.postgres? ? "Portal database" : "Portal API" %>
+    </div>
+    <div>
+      <%= form.label :connection_url, connector.postgres? ? "Connection" : "API base address", class: "label" %>
+      <%= form.text_field :connection_url, value: nil, autocomplete: "off", required: connector.new_record?, class: "input font-mono",
+            placeholder: connector.persisted? ? "Saved: #{connector.connection_label} (leave blank to keep)" : (connector.postgres? ? "postgres://help_center_ai:password@localhost/portal_db" : "https://portal.example.com/api") %>
+      <% if connector.postgres? %>
+        <p class="hint">Connect as a role that can only read: the connection is refused if it can change anything. What the role may read is all any lookup can ever show, so grant only the columns lookups need, and never tables with passwords or tokens. To make one:</p>
+        <pre class="mt-2 overflow-x-auto rounded-lg bg-gray-900 p-3 font-mono text-xs leading-relaxed text-gray-100">CREATE ROLE help_center_ai LOGIN PASSWORD '…';
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+GRANT CONNECT ON DATABASE portal_db TO help_center_ai;
+GRANT USAGE ON SCHEMA public TO help_center_ai;
+GRANT SELECT (user_id, number, state, total) ON orders TO help_center_ai;  -- only the columns lookups need
+ALTER ROLE help_center_ai SET default_transaction_read_only = on;</pre>
+      <% end %>
+    </div>
+    <% if connector.api? %>
+      <div>
+        <%= form.label :signing_secret, "Signing secret", class: "label" %>
+        <%= form.password_field :signing_secret, value: nil, autocomplete: "off", class: "input font-mono",
+              placeholder: connector.signing_secret ? "Saved: leave blank to keep" : "At least 16 characters" %>
+        <p class="hint">
+          Each lookup is a GET with the headers <code>X-Help-Center-User</code>, <code>X-Help-Center-Timestamp</code> and <code>X-Help-Center-Signature</code>:
+          the hex HMAC-SHA256 of <code>"&lt;timestamp&gt;.&lt;user id&gt;.GET &lt;path?query&gt;"</code> with this secret. Your API should check it, and that the timestamp is recent, before answering. Changing the address to another host clears the secret: enter it again.
+        </p>
+      </div>
+    <% end %>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", project_data_connectors_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>

@@ -1,0 +1,27 @@
+<%= form_with model: [ :inbox, saved_reply ], class: "card" do |form| %>
+  <%= render "shared/errors", record: saved_reply %>
+  <div class="grid gap-5 p-6 sm:grid-cols-[minmax(0,1fr)_8rem]">
+    <div>
+      <%= form.label :project_id, "Project", class: "label" %>
+      <%= form.collection_select :project_id, Project.order(:name), :id, :name, {}, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :position, "Order", class: "label" %>
+      <%= form.number_field :position, min: 0, class: "input" %>
+    </div>
+    <div class="sm:col-span-full">
+      <%= form.label :title, class: "label" %>
+      <%= form.text_field :title, required: true, maxlength: 80, class: "input" %>
+      <p class="hint">What the composer's list and suggestions show.</p>
+    </div>
+    <div class="sm:col-span-full">
+      <%= form.label :body, "Reply", class: "label" %>
+      <%= form.text_area :body, required: true, rows: 6, maxlength: SavedReply::BODY_LIMIT, class: "input" %>
+      <p class="hint">Variables: <%= safe_join(SavedReply::VARIABLES.map { |name, label| tag.code("{{#{name}}}", class: "text-xs", title: label) }, ", ") %>. Add a fallback for empty values: <code class="text-xs">{{first_name | fallback: "there"}}</code>.</p>
+    </div>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit saved_reply.persisted? ? "Save" : "Add saved reply", class: "btn btn-primary" %>
+    <%= link_to "Cancel", inbox_saved_replies_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

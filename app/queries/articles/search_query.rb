@@ -45,9 +45,10 @@ module Articles
     def fuzzy
       return Article.none if @query.scan(/[[:alnum:]]/).size < FUZZY_MIN_LETTERS
 
+      # Sanitized in one go: a "?" in the visitor's query must not be read as a bind placeholder.
       similarity = Article.sanitize_sql_array([ "word_similarity(?, articles.title)", @query ])
       scope
-        .where("#{similarity} >= ?", FUZZY_THRESHOLD)
+        .where(Article.sanitize_sql_array([ "word_similarity(?, articles.title) >= ?", @query, FUZZY_THRESHOLD ]))
         .select("articles.*", "#{similarity} AS rank")
         .order(Arel.sql("rank DESC"), :position, :id)
     end

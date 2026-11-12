@@ -18,8 +18,8 @@ RSpec.describe Conversation do
   end
 
   describe "validations" do
-    it { is_expected.to validate_presence_of(:visitor_token) }
-    it { is_expected.to validate_uniqueness_of(:visitor_token).scoped_to(:project_id) }
+    it { is_expected.to validate_presence_of(:viewer) }
+    it { is_expected.to validate_uniqueness_of(:viewer).scoped_to(:project_id) }
   end
 
   describe "#resolved?" do

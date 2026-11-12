@@ -78,6 +78,60 @@ if welcome.editable?
   )
 end
 
+# The support team for the Inbox. Rahul is the placeholder staff person until login exists; the
+# other two are samples, so assigning and handing on chats can be tried with the "You are" switcher.
+[ [ "Rahul Sharma", "rahul.sharma@saksoft.com" ], [ "Ananya Iyer", "ananya.iyer@example.com" ], [ "Vikram Rao", "vikram.rao@example.com" ] ].each do |name, email|
+  Teammate.find_or_initialize_by(email: email).update!(name: name)
+end
+
+# OneView's saved replies, in the order the composer suggests them (the greeting first).
+[
+  [ "Greeting", %(Hi {{first_name | fallback: "there"}}, I'm {{teammate_name}} from the {{project_name}} team. How can I help?) ],
+  [ "Looking into it", "Thanks for the details! Let me look into this for you. It should only take a couple of minutes." ],
+  [ "Need more details", "Could you tell me a bit more? Which page were you on, and what did you expect to happen? A screenshot helps too." ],
+  [ "Badges and passes", "You can download exhibitor badges from the Badges page once your stand details are complete. Each badge is emailed to the person named on it." ],
+  [ "Stand photos", "Stand photos can be uploaded from your exhibitor profile under Photos. We feature them in the show guide if they arrive by the deadline." ],
+  [ "Escalating", "I've passed this to our specialist team. They'll get back to you by email within one working day." ],
+  [ "Anything else?", "Is there anything else I can help you with today?" ],
+  [ "Closing", %(Glad we could sort that out, {{first_name | fallback: "there"}}! I'll close this chat now. If anything else comes up, just start a new one.) ]
+].each_with_index do |(title, body), position|
+  oneview.saved_replies.find_or_initialize_by(title: title).update!(body: body, position: position)
+end
+
+# OneView's AI agent: Microsoft's free Phi-4-mini on this machine's Ollama (`ollama pull phi4-mini`), on by default here.
+oneview.ai_agent_settings.update!(enabled: true, guidance: "Call customers exhibitors. For anything about payments or refunds, suggest chatting with the team.")
+
+# The exhibitor portal's local database, as the read-only role help_center_ai (see README: AI agent),
+# so the AI agent can answer a signed-in exhibitor about their own booth, orders and bills of lading.
+portal = oneview.data_connectors.find_or_initialize_by(name: "OneView portal database")
+portal.update!(kind: :postgres, connection_url: "postgres://help_center_ai:help-center-ai-demo@localhost/exhibitor-portal_development")
+[
+  [ "My booth", "The visitor's booths: company, booth number and size, and each event's name, dates and venue.", <<~SQL ],
+    SELECT b.company, b.booth_number, b.booth_size, e.name AS event, e.start_date, e.end_date, e.facility, e.city
+    FROM booth_team_members m
+    JOIN booth_teams b ON b.id = m.booth_team_id AND b.deleted_at IS NULL
+    LEFT JOIN events e ON e.id = b.event_id
+    WHERE m.user_id = :user_id
+    ORDER BY e.start_date DESC NULLS LAST
+  SQL
+  [ "My recent orders", "The visitor's 5 latest orders, newest first: number, status, payment and shipping status, total and date.", <<~SQL ],
+    SELECT number, state, payment_state, shipment_state, total, completed_at
+    FROM spree_orders
+    WHERE user_id = :user_id AND completed_at IS NOT NULL
+    ORDER BY completed_at DESC LIMIT 5
+  SQL
+  [ "My bills of lading", "Bills of lading for the visitor's booths, newest first: shipper, carrier, delivery date and time, PRO number, and whether turned in or printed.", <<~SQL ]
+    SELECT b.booth_number, l.ship_company, l.ship_city, l.freight_company, l.del_date, l.del_time, l.pro_number, l.turned_in, l.printed_at
+    FROM bill_of_ladings l
+    JOIN booth_teams b ON b.id = l.booth_team_id
+    WHERE l.deleted_at IS NULL
+      AND l.booth_team_id IN (SELECT booth_team_id FROM booth_team_members WHERE user_id = :user_id)
+    ORDER BY l.created_at DESC LIMIT 10
+  SQL
+].each_with_index do |(name, description, statement), position|
+  portal.queries.find_or_initialize_by(name: name).update!(description: description, statement: statement, position: position)
+end
+
 puts <<~TEXT
   Seeded.
     Staff area:  http://localhost:3100

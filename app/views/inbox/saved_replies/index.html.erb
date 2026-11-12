@@ -1,0 +1,36 @@
+<% content_for :title, "Saved replies" %>
+<%= render layout: "inbox/settings_page", locals: { title: "Saved replies" } do %>
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <p class="mr-auto max-w-xl text-sm text-gray-500">
+      Ready-made answers for the chat composer, per project. The first few show as suggestions above the reply box.
+      Variables are filled in for the chat: <code class="text-xs">{{first_name | fallback: "there"}}</code>, <code class="text-xs">{{teammate_name}}</code> and the rest.
+    </p>
+    <%= form_with url: inbox_saved_replies_path, method: :get, class: "flex items-end gap-2" do |form| %>
+      <%= form.select :project, @projects.map { |project| [ project.name, project.slug ] }, { include_blank: "All projects", selected: @project_filter&.slug }, class: "input", aria: { label: "Project" } %>
+      <%= form.submit "Show", name: nil, class: "btn btn-secondary" %>
+    <% end %>
+    <%= link_to "New saved reply", new_inbox_saved_reply_path(project: @project_filter&.slug), class: "btn btn-primary" %>
+  </div>
+  <% if @saved_replies.any? %>
+    <ul class="card divide-y divide-gray-100">
+      <% @saved_replies.each do |reply| %>
+        <li class="flex gap-4 px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <p class="flex items-center gap-2 font-medium">
+              <%= reply.title %>
+              <span class="chip bg-gray-50 text-gray-600 ring-gray-500/15"><%= reply.project.name %></span>
+            </p>
+            <p class="mt-1 line-clamp-2 text-sm whitespace-pre-line text-gray-600"><%= reply.body %></p>
+          </div>
+          <div class="flex shrink-0 items-start gap-2">
+            <%= link_to "Edit", edit_inbox_saved_reply_path(reply), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{reply.title}" } %>
+            <%= button_to "Delete", inbox_saved_reply_path(reply), method: :delete, class: "btn btn-danger btn-sm",
+                  form: { data: { turbo_confirm: "Delete “#{reply.title}”?" } }, aria: { label: "Delete #{reply.title}" } %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="card px-6 py-12 text-center"><p class="font-medium">No saved replies yet</p></div>
+  <% end %>
+<% end %>

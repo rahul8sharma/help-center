@@ -1,5 +1,6 @@
 module Widget
-  # The visitor's single, ongoing conversation with this project's bot.
+  # The viewer's single, ongoing conversation with this project's bot: a verified user's own (across
+  # browsers, and never shown to whoever uses the browser next), else this browser's.
   class OpenConversation < ApplicationService
     def initialize(project:, session:, page_url: nil)
       @project = project
@@ -8,9 +9,9 @@ module Widget
     end
 
     def call
-      conversation = conversations.find_by(visitor_token: @session.visitor_token) ||
+      conversation = conversations.find_by(viewer: @session.viewer_key) ||
         # Two first messages at once: the unique index decides, the loser finds the winner's row.
-        conversations.create_or_find_by!(visitor_token: @session.visitor_token)
+        conversations.create_or_find_by!(viewer: @session.viewer_key)
       conversation.update!(changed_attributes)
       conversation
     end

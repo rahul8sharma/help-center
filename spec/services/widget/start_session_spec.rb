@@ -43,10 +43,18 @@ RSpec.describe Widget::StartSession do
     end
   end
 
-  it "truncates over-long identity fields" do
-    session = start({ user_id: "u" * 300, name: "n" * 200, email: "e" * 300 })
+  it "truncates an over-long name and email" do
+    session = start({ user_id: "u" * 255, name: "n" * 200, email: "e" * 300 })
 
     expect([ session.user_id.length, session.name.length, session.email.length ]).to eq([ 255, 120, 255 ])
+  end
+
+  it "ignores, never shortens, an over-long user id, so the id kept is always the one signed", :aggregate_failures do
+    allow(verifier).to receive(:call).and_return(false)
+    session = start({ user_id: "u" * 256, user_hash: "abc" })
+
+    expect(session.user_id).to be_nil
+    expect(verifier).to have_received(:call).with(hash_including(user_id: nil))
   end
 
   describe "the roles parameter" do

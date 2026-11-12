@@ -7,7 +7,7 @@ module Audited
 
   # Bookkeeping fields nobody needs to see in the log.
   IGNORED = %w[id project_id created_at updated_at body_plain api_key_last_used_at position].freeze
-  SECRETS = %w[widget_key identity_secret api_key].freeze
+  SECRETS = %w[widget_key identity_secret api_key access_token connection_url signing_secret].freeze
   MAX_VALUE_LENGTH = 300
 
   included do

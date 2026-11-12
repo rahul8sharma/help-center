@@ -1,5 +1,15 @@
 <% content_for :title, "Ask AI" %>
 <% content_for :heading, "Ask AI" %>
+<% agent = @project.ai_agent if @project.ai_agent&.enabled? %>
+
+<% if agent %>
+  <%# AI answers stream in (Ai::ReplyToMessage), then this page refreshes to the finished answer, morphing in place. %>
+  <% content_for :head do %>
+    <%= turbo_refresh_method_tag :morph %>
+    <%= turbo_refresh_scroll_tag :preserve %>
+  <% end %>
+  <%= turbo_stream_from(*AiAgent.stream_for(@project, @widget_session.viewer_key), class: "hidden") %>
+<% end %>
 
 <%# flex-col-reverse pins the scroll position to the bottom: the thread opens on the
     newest message and stays there as Turbo appends replies, with no JS. Keep one child. %>
@@ -8,7 +18,13 @@
     <% if @messages.empty? %>
       <li id="greeting" class="flex max-w-[88%] items-end gap-2 self-start">
         <%= render "widget/messages/avatar" %>
-        <p class="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/10">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
+        <p class="rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 shadow-sm ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/10">
+          <% if agent %>
+            Hi! I'm <%= agent.name %>, an AI agent. Ask me anything about <%= @project.name %>.
+          <% else %>
+            Hi! Ask me anything about <%= @project.name %> and I'll find the right article.
+          <% end %>
+        </p>
       </li>
     <% end %>
     <%= render partial: "widget/messages/message", collection: @messages, locals: { last_message: @messages.last } %>

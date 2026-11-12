@@ -1,0 +1,20 @@
+<%# locals: (message:, chat:, previous:) %>
+<%# The visitor's messages on the right in the brand colour; the team's on the left, named when the author changes. %>
+<% if message.by_visitor? %>
+  <li id="<%= dom_id(message) %>" class="max-w-[85%] self-end">
+    <p class="rounded-2xl rounded-br-md bg-brand px-3.5 py-2.5 break-words whitespace-pre-line text-white shadow-sm"><%= chat_text(message.body) %></p>
+  </li>
+<% else %>
+  <% first_of_run = previous.nil? || previous.teammate_id != message.teammate_id || !previous.by_teammate? %>
+  <li id="<%= dom_id(message) %>" class="flex max-w-[88%] items-end gap-2 self-start">
+    <% if message.teammate %>
+      <span class="grid size-7 shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white <%= "invisible" unless first_of_run %>" style="background: <%= message.teammate.color %>" aria-hidden="true"><%= message.teammate.initials %></span>
+    <% else %>
+      <span class="size-7 shrink-0" aria-hidden="true"></span>
+    <% end %>
+    <div class="min-w-0">
+      <% if first_of_run %><p class="mb-1 text-xs text-gray-500 dark:text-gray-400"><%= message.teammate&.name || @project.name %></p><% end %>
+      <p class="w-fit rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 break-words whitespace-pre-line shadow-sm ring-1 ring-gray-900/5 dark:bg-gray-900 dark:ring-white/10"><%= chat_text(message.body) %></p>
+    </div>
+  </li>
+<% end %>

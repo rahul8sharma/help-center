@@ -1,0 +1,90 @@
+<% content_for :title, "AI agent · #{@project.name}" %>
+
+<div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+  <%= form_with model: @agent, url: project_ai_agent_path(@project), method: :patch, class: "card" do |form| %>
+    <%= render "shared/errors", record: @agent %>
+    <div class="space-y-6 p-6">
+      <div>
+        <%= form.label :enabled, class: "flex items-center gap-2 text-sm font-medium" do %>
+          <%= form.check_box :enabled, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Answer on the widget's Ask AI tab
+        <% end %>
+        <p class="hint ml-6">
+          When off, Ask AI suggests articles as before. Turn it on once the <%= link_to "Test", project_ai_agent_playground_path(@project), class: "text-indigo-600 hover:underline" %> tab answers well.
+          <% unless @project.widget_tab?("ask") %><span class="text-amber-700">The Ask AI tab is switched off for this project's widget.</span><% end %>
+        </p>
+      </div>
+
+      <fieldset class="grid gap-5 sm:grid-cols-2">
+        <legend class="mb-3 text-base font-semibold">Model</legend>
+        <div class="sm:col-span-2">
+          <%= form.label :endpoint_url, "Model server", class: "label" %>
+          <%= form.url_field :endpoint_url, required: true, class: "input font-mono" %>
+          <p class="hint">Any OpenAI-compatible chat API. Ollama on this computer is <code><%= AiAgent::DEFAULT_ENDPOINT %></code>.</p>
+        </div>
+        <div>
+          <%= form.label :model, class: "label" %>
+          <%= form.text_field :model, required: true, class: "input font-mono" %>
+          <p class="hint"><code><%= AiAgent::DEFAULT_MODEL %></code> is Microsoft's free Phi-4-mini.</p>
+        </div>
+        <div>
+          <%= form.label :api_key, "API key", class: "label" %>
+          <%= form.password_field :api_key, value: nil, autocomplete: "off", class: "input", placeholder: @agent.api_key ? "Saved: leave blank to keep" : "Not needed for Ollama" %>
+          <% if @agent.api_key %>
+            <%= form.label :remove_api_key, class: "mt-1.5 flex items-center gap-2 text-sm text-gray-600" do %>
+              <%= form.check_box :remove_api_key, { checked: false, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" }, "1", "0" %> Remove the saved key
+            <% end %>
+          <% end %>
+        </div>
+      </fieldset>
+
+      <fieldset class="grid gap-5 sm:grid-cols-2">
+        <legend class="mb-3 text-base font-semibold">Behaviour</legend>
+        <div>
+          <%= form.label :name, "Agent name", class: "label" %>
+          <%= form.text_field :name, required: true, maxlength: 60, class: "input" %>
+          <p class="hint">Shown above its answers.</p>
+        </div>
+        <div>
+          <%= form.label :tone, class: "label" %>
+          <%= form.select :tone, AiAgent::TONES.invert, {}, class: "input" %>
+        </div>
+        <div class="sm:col-span-2">
+          <%= form.label :guidance, class: "label" %>
+          <%= form.textarea :guidance, rows: 5, maxlength: 2_000, class: "input",
+                placeholder: "e.g. Call customers exhibitors. For refunds, always point to the Billing team. Never promise delivery dates." %>
+          <p class="hint">Instructions the agent follows in every answer, like Intercom Fin's guidance. Up to 2,000 characters.</p>
+        </div>
+        <div class="sm:col-span-2">
+          <%= form.label :use_articles, class: "flex items-center gap-2 text-sm font-medium" do %>
+            <%= form.check_box :use_articles, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Answer from this project's published articles
+          <% end %>
+          <p class="hint ml-6">Each visitor only gets articles their roles may see.</p>
+        </div>
+      </fieldset>
+    </div>
+    <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+      <%= form.submit "Save", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <aside class="space-y-4">
+    <section class="card p-5 text-sm">
+      <h2 class="font-semibold">Connection</h2>
+      <p class="mt-1 text-gray-500">Checks the saved server answers and has the model.</p>
+      <%= button_to "Test connection", project_ai_agent_connection_test_path(@project), class: "btn btn-secondary btn-sm mt-3" %>
+    </section>
+    <section class="card p-5 text-sm">
+      <h2 class="font-semibold">Run the free model on this Mac</h2>
+      <ol class="mt-2 list-decimal space-y-1.5 pl-5 text-gray-600">
+        <li><code>brew install ollama</code></li>
+        <li><code>brew services start ollama</code></li>
+        <li><code>ollama pull phi4-mini</code></li>
+      </ol>
+      <p class="hint mt-2">Phi-4-mini (Microsoft, MIT licence, 3.8B) is about 2.5 GB. For better answers try <code>qwen2.5:7b</code>.</p>
+    </section>
+    <section class="card p-5 text-sm">
+      <h2 class="font-semibold">Read only, always</h2>
+      <p class="mt-1 text-gray-500">The model only writes text. It can't run SQL or call APIs: it picks from lookups you write, which run as a read-only database role for the signed-in visitor only.</p>
+    </section>
+  </aside>
+</div>

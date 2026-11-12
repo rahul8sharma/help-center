@@ -1,7 +1,7 @@
 module Projects
-  # Saves a copy of a project (see BuildCopy) with all its collections, roles, articles, popups, NPS surveys
-  # and emails (each a draft, as the copy has nobody to send to yet). The copy gets its own widget key and
-  # identity secret, and none of the original's visitor data (contacts, conversations, searches, feedback,
+  # Saves a copy of a project (see BuildCopy) with all its collections, roles, articles, popups, NPS surveys,
+  # emails (each a draft, as the copy has nobody to send to yet), saved replies and AI agent settings and repositories. The copy gets its own widget key and
+  # identity secret, and none of the original's visitor data (contacts, chats, conversations, searches, feedback,
   # contact requests, popup and survey views, survey responses, email stats, activity). Returns the
   # copy, unsaved and with errors when the form's attributes are invalid.
   class Duplicate < ApplicationService
@@ -12,6 +12,9 @@ module Projects
     SURVEY_ATTRIBUTES = %w[name question low_label high_label detractor_follow_up passive_follow_up promoter_follow_up
                            thank_you_message audience frequency max_views starts_at ends_at active].freeze
     EMAIL_ATTRIBUTES = %w[name subject preheader from_name reply_to template audience].freeze
+    SAVED_REPLY_ATTRIBUTES = %w[title body position].freeze
+    AI_AGENT_ATTRIBUTES = %w[enabled name endpoint_url model tone guidance use_articles].freeze
+    KNOWLEDGE_SOURCE_ATTRIBUTES = %w[name repository branch paths].freeze
 
     def initialize(project:, attributes: {}, builder: BuildCopy)
       @project = project
@@ -28,6 +31,8 @@ module Projects
           copy_popups(copy, roles)
           copy_surveys(copy, roles)
           copy_emails(copy, roles)
+          @project.saved_replies.find_each { |reply| copy.saved_replies.create!(reply.attributes.slice(*SAVED_REPLY_ATTRIBUTES)) }
+          copy_ai(copy)
         end
       end
       copy
@@ -80,6 +85,13 @@ module Projects
           email.attributes.slice(*EMAIL_ATTRIBUTES).merge(body: email.body.body, roles: roles.values_at(*email.email_campaign_roles.map(&:role_id)))
         ))
       end
+    end
+
+    # The AI agent's settings and repositories, without their secrets (API key, tokens) or synced
+    # docs (sync the copy's). Data connectors hold database credentials, so they aren't copied.
+    def copy_ai(copy)
+      copy.create_ai_agent!(@project.ai_agent.attributes.slice(*AI_AGENT_ATTRIBUTES)) if @project.ai_agent
+      @project.knowledge_sources.find_each { |source| copy.knowledge_sources.create!(source.attributes.slice(*KNOWLEDGE_SOURCE_ATTRIBUTES)) }
     end
 
     # A copy keeps each record exactly as it is, including states the forms wouldn't accept

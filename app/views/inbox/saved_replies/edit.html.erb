@@ -1,0 +1,2 @@
+<% content_for :title, "Edit #{@saved_reply.title}" %>
+<%= render layout: "inbox/settings_page", locals: { title: "Edit saved reply" } do %><%= render "form", saved_reply: @saved_reply %><% end %>

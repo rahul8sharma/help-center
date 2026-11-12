@@ -20,16 +20,17 @@ RSpec.describe "The widget" do
     expect(page).to have_link("Downloading your bill of lading")
     expect(page).to have_text("Did that help?")
 
-    click_link "No, contact the team"
+    click_link "No, chat with the team"
+    expect(page).to have_field("How can we help?", with: "how do I download bill of lading")
     fill_in "Your name", with: "Ada"
     fill_in "Your email", with: "ada@example.com"
     fill_in "How can we help?", with: "The PDF is blank."
-    click_button "Send"
+    click_button "Start chat"
 
-    expect(page).to have_text("Thanks, Ada!")
+    expect(page).to have_text("The PDF is blank.")
     aggregate_failures do
-      expect(project.contact_requests.last).to have_attributes(message: "The PDF is blank.", page_url: "/v2/orders")
-      expect(ActionMailer::MailDeliveryJob).to have_been_enqueued
+      expect(project.chats.last).to have_attributes(name: "Ada", email: "ada@example.com", page_url: "/v2/orders", status: "open")
+      expect(page).to have_field("Your message")
     end
   end
 

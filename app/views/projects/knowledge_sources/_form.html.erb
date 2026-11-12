@@ -1,0 +1,38 @@
+<%= form_with model: [ project, source ], class: "card" do |form| %>
+  <%= render "shared/errors", record: source %>
+  <div class="grid gap-5 p-6 sm:grid-cols-2">
+    <div>
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, maxlength: 100, class: "input", placeholder: "OneView docs" %>
+    </div>
+    <div>
+      <%= form.label :repository, "GitHub repository", class: "label" %>
+      <%= form.text_field :repository, required: true, class: "input font-mono", placeholder: "owner/name" %>
+      <p class="hint">Or paste its github.com address.</p>
+    </div>
+    <div>
+      <%= form.label :branch, class: "label" %>
+      <%= form.text_field :branch, required: true, class: "input font-mono" %>
+    </div>
+    <div>
+      <%= form.label :access_token, "Access token", class: "label" %>
+      <%= form.password_field :access_token, value: nil, autocomplete: "off", class: "input",
+            placeholder: source.access_token ? "Saved: leave blank to keep" : "Only for a private repository" %>
+      <p class="hint">A fine-grained token with read-only "Contents" access to this repository. It is only used to download.</p>
+      <% if source.access_token %>
+        <%= form.label :remove_access_token, class: "mt-1.5 flex items-center gap-2 text-sm text-gray-600" do %>
+          <%= form.check_box :remove_access_token, { checked: false, class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" }, "1", "0" %> Remove the saved token
+        <% end %>
+      <% end %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :paths_text, "Paths", class: "label" %>
+      <%= form.textarea :paths_text, rows: 3, required: true, class: "input font-mono" %>
+      <p class="hint">One per line. <code>docs/**</code> is everything under docs/. Only <%= KnowledgeSources::Sync::EXTENSIONS.to_sentence %> files are read.</p>
+    </div>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit source.persisted? ? "Save and sync" : "Add and sync", class: "btn btn-primary" %>
+    <%= link_to "Cancel", project_knowledge_sources_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>

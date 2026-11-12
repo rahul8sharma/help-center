@@ -1,0 +1,65 @@
+<% content_for :title, "AI data · #{@project.name}" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Let the AI agent answer a signed-in visitor's questions about <strong>their own</strong> account, like Intercom Fin's data connectors.
+    You write each lookup; the AI only picks which to use. They run only for visitors whose identity is verified (userHash), with their user id, and only ever read.
+  </p>
+  <%= link_to "Add database", new_project_data_connector_path(@project, kind: "postgres"), class: "btn btn-primary" %>
+  <%= link_to "Add API", new_project_data_connector_path(@project, kind: "api"), class: "btn btn-secondary" %>
+</div>
+
+<% if @connectors.any? %>
+  <div class="space-y-6">
+    <% @connectors.each do |connector| %>
+      <section id="<%= dom_id(connector) %>" class="card" aria-labelledby="<%= dom_id(connector, :title) %>">
+        <div class="flex flex-wrap items-start gap-4 border-b border-gray-100 px-5 py-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="<%= dom_id(connector, :title) %>" class="flex flex-wrap items-center gap-2 font-semibold">
+              <%= connector.name %>
+              <span class="chip bg-gray-50 font-normal text-gray-700 ring-gray-500/15"><%= connector.kind_name %></span>
+            </h2>
+            <p class="mt-0.5 truncate font-mono text-xs text-gray-500"><%= connector.connection_label %></p>
+          </div>
+          <div class="flex shrink-0 gap-2 [&_form]:contents">
+            <%= button_to "Test", project_data_connector_connection_test_path(@project, connector), class: "btn btn-secondary btn-sm", aria: { label: "Test #{connector.name}" } %>
+            <%= link_to "Edit", edit_project_data_connector_path(@project, connector), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{connector.name}" } %>
+            <%= button_to "Delete", project_data_connector_path(@project, connector), method: :delete, class: "btn btn-danger btn-sm",
+                  form: { data: { turbo_confirm: "Delete #{connector.name} and its lookups?" } }, aria: { label: "Delete #{connector.name}" } %>
+          </div>
+        </div>
+        <% if connector.queries.any? %>
+          <ul class="divide-y divide-gray-100">
+            <% connector.queries.each do |query| %>
+              <li class="flex flex-wrap items-start gap-4 px-5 py-3">
+                <div class="min-w-0 flex-1">
+                  <p class="flex items-center gap-2 text-sm font-medium">
+                    <%= query.name %>
+                    <% unless query.enabled? %><span class="badge bg-gray-100 text-gray-600 ring-gray-500/20">Off</span><% end %>
+                  </p>
+                  <p class="text-sm text-gray-500"><%= query.description %></p>
+                  <pre class="mt-1 overflow-x-auto rounded bg-gray-50 px-2 py-1 font-mono text-xs text-gray-700"><%= query.statement %></pre>
+                </div>
+                <div class="flex shrink-0 gap-2 [&_form]:contents">
+                  <%= link_to "Edit", edit_project_data_connector_query_path(@project, connector, query), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{query.name}" } %>
+                  <%= button_to "Delete", project_data_connector_query_path(@project, connector, query), method: :delete, class: "btn btn-danger btn-sm",
+                        form: { data: { turbo_confirm: "Delete the lookup #{query.name}?" } }, aria: { label: "Delete #{query.name}" } %>
+                </div>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="px-5 py-4 text-sm text-gray-500">No lookups yet: the AI can't read anything here until you add one.</p>
+        <% end %>
+        <div class="border-t border-gray-100 px-5 py-3">
+          <%= link_to "Add lookup", new_project_data_connector_query_path(@project, connector), class: "text-sm font-medium text-indigo-600 hover:underline" %>
+        </div>
+      </section>
+    <% end %>
+  </div>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No data connectors yet</p>
+    <p class="mt-1 text-sm text-gray-500">Without one, the AI agent answers from articles and docs only.</p>
+  </div>
+<% end %>

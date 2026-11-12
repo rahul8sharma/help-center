@@ -69,7 +69,7 @@ RSpec.describe "Widget home" do
       get widget_home_path(project.widget_key, token: token)
 
       aggregate_failures do
-        expect(response.body).to include("Ask a question", "Browse articles", "Contact support")
+        expect(response.body).to include("Ask a question", "Browse articles", "Chat with the team")
         expect(response.body).not_to include("Continue your conversation")
         assert_select "nav[aria-label=Widget] a", count: 4
         assert_select "nav[aria-label=Widget] a", text: "Ask AI"
@@ -78,19 +78,19 @@ RSpec.describe "Widget home" do
     end
 
     it "offers to continue an existing conversation" do
-      create(:conversation, project: project, visitor_token: WidgetHelpers::VISITOR)
+      create(:conversation, project: project, viewer: "visitor:#{WidgetHelpers::VISITOR}")
       get widget_home_path(project.widget_key, token: token)
 
       expect(response.body).to include("Continue your conversation")
     end
 
     it "leaves out the tabs that are switched off, and the tab bar when only Home is left", :aggregate_failures do
-      create(:conversation, project: project, visitor_token: WidgetHelpers::VISITOR)
+      create(:conversation, project: project, viewer: "visitor:#{WidgetHelpers::VISITOR}")
       project.update!(widget_tabs: %w[home])
       get widget_home_path(project.widget_key, token: token)
 
       expect(response.body).to include("How can we help?")
-      expect(response.body).not_to include("Ask a question", "Continue your conversation", "Browse articles", "Contact support")
+      expect(response.body).not_to include("Ask a question", "Continue your conversation", "Browse articles", "Chat with the team")
       assert_select "nav[aria-label=Widget]", count: 0
     end
 

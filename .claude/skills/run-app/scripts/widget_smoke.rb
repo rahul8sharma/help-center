@@ -37,7 +37,14 @@ begin
   frame.at_css("input[name='message[body]']").focus.type(question, :enter)
   sleep 2
   frame = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}/conversation") }
-  results["bot answered"] = frame&.body.to_s.include?("Here are some articles") || frame&.body.to_s.include?("couldn't find")
+  # Article suggestions come at once; an AI agent's answer streams in (a local model takes a few seconds),
+  # then the page refreshes to it with "Did that help?". A refresh replaces the frame, so look it up each time.
+  answered = lambda do
+    body = browser.frames.find { |f| f.url.to_s.include?("/widget/#{key}/conversation") }&.body.to_s
+    body.include?("Here are some articles") || body.include?("couldn't find") || body.include?("Did that help?")
+  end
+  60.times { answered.call ? break : sleep(1) }
+  results["bot answered"] = answered.call
   browser.screenshot(path: File.join(out, "widget_desktop.png"))
   browser.resize(width: 390, height: 800)
   sleep 0.5

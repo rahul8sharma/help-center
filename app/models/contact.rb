@@ -12,6 +12,7 @@ class Contact < ApplicationRecord
 
   belongs_to :project
   has_many :email_deliveries, dependent: nil # the database nullifies them, keeping the email's stats
+  has_many :chats, dependent: nil # nullified by the database too
 
   normalizes :external_id, with: ->(id) { id.strip }
   normalizes :name, with: ->(name) { name.squish.presence }

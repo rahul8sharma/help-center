@@ -3,7 +3,7 @@ require "rails_helper"
 RSpec.describe "Widget resolution" do
   include_context "a widget project"
 
-  let!(:conversation) { create(:conversation, project: project, visitor_token: WidgetHelpers::VISITOR) }
+  let!(:conversation) { create(:conversation, project: project, viewer: "visitor:#{WidgetHelpers::VISITOR}") }
 
   it "resolves the conversation and replies over Turbo Stream" do
     post widget_conversation_resolution_path(project.widget_key, token: token), as: :turbo_stream

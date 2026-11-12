@@ -1,0 +1,23 @@
+<% content_for :title, "Teammates" %>
+<%= render layout: "inbox/settings_page", locals: { title: "Teammates" } do %>
+  <div class="mb-4 flex items-center gap-3">
+    <p class="mr-auto max-w-xl text-sm text-gray-500">The people who answer chats. There's no login yet: pick who you are from the menu at the top right.</p>
+    <%= link_to "Add teammate", new_inbox_teammate_path, class: "btn btn-primary" %>
+  </div>
+  <ul class="card divide-y divide-gray-100">
+    <% @teammates.each do |teammate| %>
+      <li class="flex items-center gap-3 px-5 py-3">
+        <span class="grid size-9 place-items-center rounded-full text-xs font-semibold text-white" style="background: <%= teammate.color %>" aria-hidden="true"><%= teammate.initials %></span>
+        <div class="min-w-0 flex-1">
+          <p class="font-medium"><%= teammate.name %><%= tag.span(" (you)", class: "text-gray-500") if teammate == current_teammate %></p>
+          <p class="text-sm text-gray-500"><%= teammate.email %></p>
+        </div>
+        <span class="text-sm text-gray-600"><%= pluralize(@open_counts.fetch(teammate.id, 0), "open chat") %></span>
+        <span class="badge <%= teammate.online? ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20" : "bg-gray-100 text-gray-600 ring-gray-500/20" %>"><%= teammate.online? ? "Online" : teammate.away? ? "Away" : "Offline" %></span>
+        <%= link_to "Edit", edit_inbox_teammate_path(teammate), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{teammate.name}" } %>
+        <%= button_to "Delete", inbox_teammate_path(teammate), method: :delete, class: "btn btn-danger btn-sm",
+              form: { data: { turbo_confirm: "Delete #{teammate.name}? Their open chats become unassigned." } }, aria: { label: "Delete #{teammate.name}" } %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

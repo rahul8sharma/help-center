@@ -40,7 +40,7 @@ RSpec.describe "Widget article" do
 
     aggregate_failures do
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Inviting team members", "A short summary.", "Did this answer your question?", "Contact the team")
+      expect(response.body).to include("Inviting team members", "A short summary.", "Did this answer your question?", "Chat with the team")
     end
   end
 
@@ -50,12 +50,12 @@ RSpec.describe "Widget article" do
     assert_select "header a[aria-label=Back][href=?]", widget_articles_path(project.widget_key, token: token)
   end
 
-  it "stays open for the bot's answers with the Articles and Support tabs off, without a contact link", :aggregate_failures do
+  it "stays open for the bot's answers with the Articles and Support tabs off, without a chat link", :aggregate_failures do
     project.update!(widget_tabs: %w[home ask])
     get widget_article_path(project.widget_key, article, token: token)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("Contact the team")
+    expect(response.body).not_to include("Chat with the team")
     assert_select "header a[aria-label=Back][href=?]", widget_home_path(project.widget_key, token: token)
   end
 

@@ -1,0 +1,70 @@
+<%# The Inbox: a full-height app (opened in its own browser tab from the staff header). Every chat change
+    broadcasts a page refresh to "inbox", which morphs whatever Inbox page is open. %>
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-white">
+  <head>
+    <title><%= [ content_for(:title), "Inbox" ].compact.join(" · ") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+    <%= turbo_refresh_method_tag :morph %>
+    <%= turbo_refresh_scroll_tag :preserve %>
+  </head>
+
+  <body class="h-full text-gray-900 antialiased">
+    <%= turbo_stream_from :inbox %>
+    <% unread = Chat.open.unread_by_team.count %>
+    <div class="flex h-dvh flex-col">
+      <header class="flex shrink-0 items-center gap-6 bg-gray-900 px-4 py-2.5">
+        <%= link_to "Help Center", root_path, class: "font-semibold text-white" %>
+        <nav aria-label="Main" class="flex items-center gap-5 text-sm font-medium">
+          <%= link_to "Projects", root_path, class: "text-gray-300 hover:text-white" %>
+          <%= link_to inbox_root_path, class: "flex items-center gap-1.5 text-white", aria: { current: "page" } do %>
+            Inbox
+            <span id="inbox_unread" data-count="<%= unread %>" data-heartbeat-url="<%= inbox_heartbeat_path %>"
+                  class="<%= "hidden" if unread.zero? %> rounded-full bg-indigo-500 px-1.5 text-xs tabular-nums"><%= unread %><span class="sr-only"> unread</span></span>
+          <% end %>
+        </nav>
+        <% if current_teammate %>
+          <div class="ml-auto flex items-center gap-3 text-sm">
+            <%= button_to inbox_availability_path, method: :patch, params: { away: current_teammate.away? ? "0" : "1" },
+                  class: "flex cursor-pointer items-center gap-2 rounded-full px-3 py-1 text-gray-200 ring-1 ring-white/15 hover:bg-white/10",
+                  title: current_teammate.away? ? "You're away: the widget says the team will reply by email. Click to go active." : "You're active. Click to set yourself away." do %>
+              <span class="size-2 rounded-full <%= current_teammate.away? ? "bg-gray-400" : "bg-emerald-400" %>" aria-hidden="true"></span>
+              <%= current_teammate.away? ? "Away" : "Active" %>
+            <% end %>
+            <%# No login yet: pick who you are. %>
+            <details class="relative">
+              <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pr-2 pl-1 text-gray-200 hover:bg-white/10">
+                <span class="grid size-7 place-items-center rounded-full text-[11px] font-semibold text-white" style="background: <%= current_teammate.color %>" aria-hidden="true"><%= current_teammate.initials %></span>
+                <span><span class="sr-only">You are </span><%= current_teammate.name %></span>
+                <svg class="size-4 text-gray-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd"/></svg>
+              </summary>
+              <div class="absolute right-0 z-20 mt-2 w-64 rounded-xl bg-white p-1.5 text-gray-700 shadow-lg ring-1 ring-gray-900/10">
+                <p class="px-2.5 py-1.5 text-xs text-gray-500">You are (no login yet)</p>
+                <% Teammate.ordered.each do |teammate| %>
+                  <%= button_to inbox_current_teammate_path, method: :patch, params: { teammate_id: teammate.id },
+                        class: "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-gray-100", aria: { current: teammate == current_teammate } do %>
+                    <span class="grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white" style="background: <%= teammate.color %>" aria-hidden="true"><%= teammate.initials %></span>
+                    <span class="flex-1"><%= teammate.name %></span>
+                    <% if teammate == current_teammate %><span class="text-indigo-600" aria-hidden="true">✓</span><% end %>
+                  <% end %>
+                <% end %>
+                <div class="mt-1 border-t border-gray-100 pt-1">
+                  <%= link_to "Manage teammates", inbox_teammates_path, class: "block rounded-lg px-2.5 py-1.5 text-sm hover:bg-gray-100" %>
+                </div>
+              </div>
+            </details>
+          </div>
+        <% end %>
+      </header>
+      <% if notice.present? || alert.present? %>
+        <p class="shrink-0 px-4 py-2 text-sm <%= alert.present? ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-800" %>" role="<%= alert.present? ? "alert" : "status" %>"><%= alert.presence || notice %></p>
+      <% end %>
+      <div class="flex min-h-0 flex-1"><%= yield %></div>
+    </div>
+  </body>
+</html>

@@ -35,10 +35,46 @@ Rails.application.routes.draw do
         resource :subscription, only: %i[create destroy], module: :contacts
       end
       resources :conversations, only: :show
+      # The AI agent (Ask AI): settings, knowledge (GitHub docs), data (the visitor's own, read only), a test playground and its answers.
+      resource :ai_agent, only: %i[show update] do
+        scope module: :ai_agents do
+          resource :connection_test, only: :create
+          resource :playground, only: %i[show create]
+          resources :answers, only: :index
+        end
+      end
+      resources :knowledge_sources, except: :show do
+        resource :sync, only: :create, module: :knowledge_sources
+      end
+      resources :data_connectors, except: :show do
+        scope module: :data_connectors do
+          resource :connection_test, only: :create
+          resources :queries, only: %i[new create edit update destroy]
+        end
+      end
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles
       end
     end
+  end
+
+  # The Inbox: the support team's live chats with widget visitors, across every project.
+  namespace :inbox do
+    root "chats#index"
+    resources :chats, only: %i[index show] do
+      scope module: :chats do
+        resources :messages, only: :create
+        resource :assignment, only: %i[create destroy]
+        resource :closure, only: %i[create destroy]
+        resource :priority, only: %i[create destroy]
+      end
+    end
+    resources :saved_replies, except: :show
+    resources :teammates, except: :show
+    # "You are": which teammate is acting, until there's a login.
+    resource :current_teammate, only: :update
+    resource :availability, only: :update
+    resource :heartbeat, only: :create
   end
 
   # The REST API, for the servers of sites that use a project: authenticated by the project's
@@ -81,7 +117,12 @@ Rails.application.routes.draw do
     resources :articles, only: %i[index show], param: :slug do
       resource :feedback, only: :create
     end
-    resource :contact_request, only: %i[new create]
+    # The Support tab: a live chat with the team (Chat). `ending` is the visitor ending it.
+    resource :chat, only: %i[show create] do
+      resources :messages, only: :create, controller: "chat_messages"
+      resource :ending, only: :create, controller: "chat_endings"
+      resource :rating, only: :create, controller: "chat_ratings"
+    end
     resource :popup, only: :show
     resources :nps_surveys, only: [] do
       resource :response, only: %i[create update], controller: "nps_responses"

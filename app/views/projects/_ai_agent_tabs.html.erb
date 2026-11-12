@@ -1,0 +1,11 @@
+<%# The AI agent's pages share the sidebar's "AI agent" item; these tabs switch between them. %>
+<nav class="mb-6 flex gap-6 overflow-x-auto border-b border-gray-200 text-sm font-medium" aria-label="AI agent">
+  <% [ [ "Settings", project_ai_agent_path(@project), %w[projects/ai_agents projects/ai_agents/connection_tests] ],
+       [ "Knowledge", project_knowledge_sources_path(@project), %w[projects/knowledge_sources projects/knowledge_sources/syncs] ],
+       [ "Data", project_data_connectors_path(@project), %w[projects/data_connectors projects/data_connectors/connection_tests projects/data_connectors/queries] ],
+       [ "Test", project_ai_agent_playground_path(@project), %w[projects/ai_agents/playgrounds] ],
+       [ "Answers", project_ai_agent_answers_path(@project), %w[projects/ai_agents/answers] ] ].each do |label, path, controllers| %>
+    <%= link_to label, path, aria: { current: (controller_path.in?(controllers) ? "page" : nil) },
+          class: "-mb-px whitespace-nowrap border-b-2 border-transparent pb-3 text-gray-500 hover:text-gray-900 aria-[current=page]:border-indigo-600 aria-[current=page]:text-indigo-600" %>
+  <% end %>
+</nav>

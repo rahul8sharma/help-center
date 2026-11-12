@@ -1,0 +1,6 @@
+<p>You have a reply from the <%= @project.name %> team:</p>
+<% @replies.each do |reply| %>
+  <p style="margin: 16px 0 4px; font-weight: 600;"><%= reply.teammate&.name || @project.name %></p>
+  <div style="border-left: 3px solid <%= @project.brand_color %>; padding-left: 12px;"><%= simple_format reply.body %></div>
+<% end %>
+<p style="margin-top: 24px; color: #6b7280;">Open the chat on <%= @project.name %> to answer.</p>

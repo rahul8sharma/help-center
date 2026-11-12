@@ -66,6 +66,15 @@ RSpec.describe Articles::SearchQuery do
     end
   end
 
+  context "with a typo in a question that has a question mark" do
+    let(:query) { "where is my bil of ladding?" }
+    let!(:article) { published_article(title: "Bill of lading") }
+
+    it "still falls back to the titles, reading the ? as text" do
+      expect(results).to eq([ article ])
+    end
+  end
+
   context "with a typo shorter than the fuzzy minimum" do
     # word_similarity("bil", "Bill of lading") is 0.75, so only the guard keeps this out.
     let(:query) { "bil" }

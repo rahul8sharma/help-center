@@ -1,0 +1,39 @@
+<% content_for :title, "AI answers · #{@project.name}" %>
+
+<p class="mb-4 max-w-2xl text-sm text-gray-500">Every answer the AI agent gave on the Ask AI tab, newest first. "Fell back" means the model couldn't be reached and the visitor got article suggestions instead.</p>
+
+<% if @answers.any? %>
+  <ul class="card divide-y divide-gray-100">
+    <% @answers.each do |answer| %>
+      <li class="px-5 py-4 text-sm">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+          <%= link_to answer.conversation.display_name, project_conversation_path(@project, answer.conversation), class: "font-medium text-indigo-600 hover:underline" %>
+          <span>· <%= time_ago_in_words(answer.created_at) %> ago</span>
+          <% if answer.failed? %>
+            <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">Fell back</span>
+          <% elsif answer.stalled? %>
+            <span class="badge bg-red-50 text-red-700 ring-red-600/20">No answer</span>
+          <% elsif answer.answering? %>
+            <span class="badge bg-sky-50 text-sky-700 ring-sky-600/20">Answering…</span>
+          <% end %>
+          <% if answer.conversation.resolved? %><span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Resolved</span><% end %>
+        </div>
+        <p class="mt-1 font-medium"><%= @questions[answer.id] %></p>
+        <div class="mt-1 space-y-2 text-gray-700"><%= answer.done? ? ai_text(answer.body, link_hosts: ai_link_hosts(@project)) : answer.body %></div>
+        <% sources = answer.articles.map(&:title) + answer.doc_sources.map { |doc| doc["path"] } + answer.lookup_names.map { |name| "#{name} (lookup)" } %>
+        <% if sources.any? %>
+          <p class="mt-2 flex flex-wrap gap-1.5">
+            <% sources.uniq.each do |source| %><span class="chip bg-gray-50 font-normal text-gray-600 ring-gray-500/15"><%= source %></span><% end %>
+          </p>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <%= render "shared/pagination", pagination: @pagination, noun: "answer",
+        path: ->(page) { project_ai_agent_answers_path(@project, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No AI answers yet</p>
+    <p class="mt-1 text-sm text-gray-500">Switch the agent on in Settings, then ask on the widget's Ask AI tab.</p>
+  </div>
+<% end %>

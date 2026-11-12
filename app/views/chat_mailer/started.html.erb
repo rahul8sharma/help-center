@@ -1,0 +1,4 @@
+<p><strong><%= @chat.display_name %></strong><%= " (#{@chat.email})" if @chat.email && @chat.name %> started a chat with <%= @project.name %>:</p>
+<blockquote style="border-left: 3px solid #ccc; margin: 0; padding-left: 12px;"><%= simple_format @chat.messages.by_visitor.first.body %></blockquote>
+<% if @chat.page_url %><p>They were on: <code><%= @chat.page_url %></code></p><% end %>
+<p><%= link_to "Answer it in the Inbox", inbox_chat_url(@chat) %></p>
