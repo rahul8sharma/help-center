@@ -1,5 +1,5 @@
 <% content_for :title, @article.title %>
-<% content_for :back, widget_home_path %>
+<% content_for :back, widget_tab_path(@project.widget_tab?("articles") ? "articles" : "home") %>
 
 <article>
   <h1 class="text-xl font-semibold leading-snug"><%= @article.title %></h1>
@@ -9,4 +9,6 @@
 
 <%= render "widget/articles/feedback", article: @article, selected: @feedback&.reaction %>
 
-<p class="text-center text-gray-500 dark:text-gray-400">Still need help? <%= link_to "Contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink hover:underline" %></p>
+<% if @project.widget_tab?("support") %>
+  <p class="text-center text-gray-500 dark:text-gray-400">Still need help? <%= link_to "Contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink hover:underline" %></p>
+<% end %>

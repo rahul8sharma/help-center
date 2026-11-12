@@ -3,36 +3,33 @@
   <p class="text-gray-500 dark:text-gray-400">How can we help?</p>
 </section>
 
-<%# The .html format makes the controller redirect to the thread, which Turbo then visits. %>
-<%= form_with url: widget_conversation_messages_path(format: :html), scope: :message, class: "flex gap-2" do |form| %>
-  <%= form.label :body, "Ask a question", class: "sr-only" %>
-  <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", class: "widget-input flex-1" %>
-  <%= form.button "Send", class: "btn btn-brand" %>
+<% if @project.widget_tab?("ask") %>
+  <%# The .html format makes the controller redirect to the thread, which Turbo then visits. %>
+  <%= form_with url: widget_conversation_messages_path(format: :html), scope: :message, class: "flex gap-2" do |form| %>
+    <%= form.label :body, "Ask a question", class: "sr-only" %>
+    <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", class: "widget-input flex-1" %>
+    <%= form.button "Send", class: "btn btn-brand" %>
+  <% end %>
+
+  <% if @conversation %>
+    <p><%= link_to "Continue your conversation ›", widget_conversation_path, class: "font-medium text-brand-ink hover:underline" %></p>
+  <% end %>
 <% end %>
 
-<% if @conversation %>
-  <p><%= link_to "Continue your conversation ›", widget_conversation_path, class: "font-medium text-brand-ink hover:underline" %></p>
-<% end %>
-
-<% collections = @collections.select { |collection| @articles_by_collection.key?(collection.id) } %>
-<% if collections.any? %>
-  <section class="rounded-xl bg-gray-50 px-4 pt-4 pb-2 dark:bg-gray-800">
-    <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Browse articles</h2>
-    <% collections.each do |collection| %>
-      <details class="group border-b border-gray-200 last:border-b-0 dark:border-gray-700">
-        <%# list-none plus the webkit marker rule hide the default triangle in every browser. %>
-        <summary class="flex cursor-pointer list-none items-center gap-2 py-2.5 font-semibold [&::-webkit-details-marker]:hidden">
-          <% if collection.icon.present? %><span aria-hidden="true"><%= collection.icon %></span><% end %>
-          <span class="flex-1"><%= collection.name %></span>
-          <span class="text-sm font-normal text-gray-500"><%= @articles_by_collection[collection.id].size %></span>
-          <span class="text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
-        </summary>
-        <ul class="pb-2 pl-1">
-          <% @articles_by_collection[collection.id].each do |article| %>
-            <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
-          <% end %>
-        </ul>
-      </details>
+<% shortcuts = [
+     ([ "articles", "Browse articles", "Guides for every part of #{@project.name}." ] if @project.widget_tab?("articles")),
+     ([ "support", "Contact support", "Send us a message and we'll reply by email." ] if @project.widget_tab?("support"))
+   ].compact %>
+<% if shortcuts.any? %>
+  <ul class="grid gap-2">
+    <% shortcuts.each do |tab, title, text| %>
+      <li><%= link_to widget_tab_path(tab), class: "flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-3 hover:border-brand dark:border-gray-700" do %>
+        <span class="flex-1">
+          <span class="block font-semibold"><%= title %></span>
+          <span class="block text-sm text-gray-500 dark:text-gray-400"><%= text %></span>
+        </span>
+        <span class="text-gray-400" aria-hidden="true">›</span>
+      <% end %></li>
     <% end %>
-  </section>
+  </ul>
 <% end %>

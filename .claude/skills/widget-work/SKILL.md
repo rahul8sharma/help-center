@@ -17,6 +17,12 @@ description: Rules and checklist for changing the help-center embeddable widget 
   - It is **cookie-less**, because third-party iframes lose cookies. The visitor travels in a signed `token` param (`WidgetSession`), which `default_url_options` adds to every widget URL along with `path`.
   - `skip_forgery_protection` plus `protect_against_forgery? = false` means forms carry no CSRF token and no session cookie is ever set.
   - CSP is `frame-ancestors <project.allowed_origins>`, or `'none'` when the list is empty, and `X-Frame-Options` is removed.
+- **Tabs.** `Project#widget_tabs` (array column with a check constraint, default all four, at least one) picks the tabs, in `Project::WIDGET_TABS` order: Home (`homes#show`), Ask AI (`conversations#show`), Articles (`articles#index`) and Support (`contact_requests#new`). Staff tick them on the project form, including the copy form.
+  - `BaseController::TAB_ROUTES` and `widget_tab_path(tab)` map each tab to its path. `TAB_CONTROLLERS` and `current_widget_tab` give the tab bar its current item. The bar shows only enabled tabs, and none when only one is left.
+  - `requires_tab "ask"` (and the others) 404s a switched-off tab's actions: messages and resolutions with Ask AI, `articles#index` with Articles, and contact requests with Support. `articles#show` stays open because the bot's answers link to it.
+  - With Home off, the widget root redirects to the first enabled tab.
+  - Views hide links to switched-off tabs: the home shortcuts, "Contact the team" on articles, and both contact offers in bot replies. Check `@project.widget_tab?`.
+  - "Ask AI" is only a label. The bot is still article search, not an LLM.
 - **The bot.** It is `Widget::AnswerQuestion`, which searches with `Articles::SearchQuery` (no AI/LLM). Replies are Turbo Streams: `messages/create.turbo_stream.erb` removes `#resolution_prompt` and `#greeting`, appends the question and the reply to `#messages`, and replaces `#message_form`.
 - **Identity.** `Widget::VerifyIdentity` checks `HMAC-SHA256(identity_secret, user_id)`. `OpenConversation` always writes `external_user_id` and `identity_verified` together.
 
@@ -24,6 +30,7 @@ description: Rules and checklist for changing the help-center embeddable widget 
 - Never add anything that needs a cookie or session in widget controllers: no `session[]`, `flash`, `cookies` or CSRF meta. Request specs assert that there is no `Set-Cookie`.
 - Every widget link or form must go through Rails URL helpers, so the token and path are carried along. Never hand-write `/widget/...` URLs in views.
 - **POST forms inside Turbo** must respond either with a turbo_stream or with a redirect. A 200 HTML response to a Turbo form submission is silently dropped. Responses that render a form with errors use `:unprocessable_content`.
+- Adding a widget page means mapping its controller in `TAB_CONTROLLERS` (if it belongs to a tab) and gating it with `requires_tab`.
 - The home page's ask box posts to `widget_conversation_messages_path(format: :html)`, which makes the controller redirect into the thread.
 - Thread layout: the scroller is `flex flex-col-reverse overflow-y-auto`, so it stays scrolled to the bottom without JS. Keep a single child `<ol id="messages">`. Messages carry `data-role="visitor|bot"`; specs select on that, not on classes.
 - Styles are Tailwind utilities in `app/views/widget/` and `layouts/widget.html.erb`, built from `app/assets/tailwind/application.css`:
@@ -39,6 +46,7 @@ description: Rules and checklist for changing the help-center embeddable widget 
    - CSP, no X-Frame-Options and no cookies
    - a bad token or another project's token starts a new session
    - a 404 for an unknown widget key
+   - a 404 for each tab when it's switched off, and its links hidden elsewhere
    - turbo_stream and html variants
 2. System specs:
    - `spec/system/widget_spec.rb`: the iframe app.

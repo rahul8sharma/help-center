@@ -65,17 +65,15 @@ RSpec.describe "Widget home" do
   end
 
   describe "content" do
-    it "lists collections with their published articles" do
-      collection = create(:collection, project: project, name: "Ordering", icon: "🛒")
-      create(:article, :published, project: project, collection: collection, title: "Browsing the shop")
-      create(:article, project: project, collection: collection, title: "Draft one")
-      create(:article, :published, project: project, title: "Uncategorised")
-      create(:collection, project: project, name: "Empty")
+    it "shows the ask box, shortcuts to Articles and Support, and all four tabs" do
       get widget_home_path(project.widget_key, token: token)
 
       aggregate_failures do
-        expect(response.body).to include("Browse articles", "Ordering", "🛒", "Browsing the shop")
-        expect(response.body).not_to include("Empty", "Draft one", "Uncategorised", "Continue your conversation")
+        expect(response.body).to include("Ask a question", "Browse articles", "Contact support")
+        expect(response.body).not_to include("Continue your conversation")
+        assert_select "nav[aria-label=Widget] a", count: 4
+        assert_select "nav[aria-label=Widget] a", text: "Ask AI"
+        assert_select "nav[aria-label=Widget] a[aria-current=page]", text: "Home"
       end
     end
 
@@ -86,13 +84,21 @@ RSpec.describe "Widget home" do
       expect(response.body).to include("Continue your conversation")
     end
 
-    it "shows just the ask box when there is nothing to browse" do
+    it "leaves out the tabs that are switched off, and the tab bar when only Home is left", :aggregate_failures do
+      create(:conversation, project: project, visitor_token: WidgetHelpers::VISITOR)
+      project.update!(widget_tabs: %w[home])
       get widget_home_path(project.widget_key, token: token)
 
-      aggregate_failures do
-        expect(response.body).to include("Ask a question")
-        expect(response.body).not_to include("Browse articles")
-      end
+      expect(response.body).to include("How can we help?")
+      expect(response.body).not_to include("Ask a question", "Continue your conversation", "Browse articles", "Contact support")
+      assert_select "nav[aria-label=Widget]", count: 0
+    end
+
+    it "opens on the first tab that's on when Home is switched off" do
+      project.update!(widget_tabs: %w[articles support])
+      get widget_home_path(project.widget_key, token: token, path: "/v2/shop")
+
+      expect(response).to redirect_to(widget_articles_path(project.widget_key, token: token, path: "/v2/shop"))
     end
   end
 

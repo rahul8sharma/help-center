@@ -1,4 +1,6 @@
 class ProjectsController < ApplicationController
+  include ProjectParams
+
   layout -> { "project" if action_name == "show" }
   before_action :set_project, only: %i[show edit update destroy]
 
@@ -43,9 +45,5 @@ class ProjectsController < ApplicationController
 
   def set_project
     @project = Project.find_by!(slug: params[:slug])
-  end
-
-  def project_params
-    params.expect(project: [ :name, :description, :brand_color, :support_email, :allowed_origins_text, :logo ])
   end
 end

@@ -7,8 +7,20 @@ module Widget
     skip_forgery_protection
     layout "widget"
 
+    # The controller behind each widget tab, for the tab bar's current item.
+    TAB_CONTROLLERS = { "homes" => "home", "conversations" => "ask", "articles" => "articles", "contact_requests" => "support" }.freeze
+    # Where each tab opens.
+    TAB_ROUTES = { "home" => :widget_home_path, "ask" => :widget_conversation_path,
+                   "articles" => :widget_articles_path, "support" => :new_widget_contact_request_path }.freeze
+
     before_action :set_project, :set_widget_session
     after_action :allow_framing
+    helper_method :widget_tab_path, :current_widget_tab
+
+    # A 404 for the actions of a tab the project has switched off (Project#widget_tabs).
+    def self.requires_tab(tab, **options)
+      before_action(**options) { raise ActiveRecord::RecordNotFound unless @project.widget_tab?(tab) }
+    end
 
     content_security_policy do |policy|
       policy.frame_ancestors(-> { frame_ancestor_sources })
@@ -31,6 +43,10 @@ module Widget
     end
 
     def widget_token = @widget_token ||= @widget_session.to_token
+
+    def widget_tab_path(tab) = public_send(TAB_ROUTES.fetch(tab))
+
+    def current_widget_tab = TAB_CONTROLLERS[controller_name]
 
     # The host page the visitor is on, recorded on conversations and contact requests.
     def page_path = params[:path].to_s.first(2_000).presence

@@ -9,8 +9,12 @@ class CreateProjects < ActiveRecord::Migration[8.1]
       t.string :widget_key, null: false, index: { unique: true }
       t.string :identity_secret, null: false
       t.string :allowed_origins, array: true, null: false, default: []
+      t.string :widget_tabs, array: true, null: false, default: %w[home ask articles support]
 
       t.timestamps
+
+      t.check_constraint "cardinality(widget_tabs) > 0 AND widget_tabs <@ ARRAY['home', 'ask', 'articles', 'support']::varchar[]",
+                         name: "projects_widget_tabs_check"
     end
   end
 end

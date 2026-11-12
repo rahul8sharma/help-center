@@ -1,5 +1,7 @@
 module Widget
   class ResolutionsController < BaseController
+    requires_tab "ask"
+
     def create
       conversation = current_conversation || raise(ActiveRecord::RecordNotFound)
       @reply = ResolveConversation.call(conversation: conversation)

@@ -45,4 +45,11 @@ RSpec.describe "Widget contact requests" do
       expect(response.body).to include(%(role="alert"), "Name can&#39;t be blank")
     end
   end
+
+  it "is a 404 when the Support tab is switched off" do
+    project.update!(widget_tabs: %w[home ask])
+    get new_widget_contact_request_path(project.widget_key, token: token)
+
+    expect(response).to have_http_status(:not_found)
+  end
 end

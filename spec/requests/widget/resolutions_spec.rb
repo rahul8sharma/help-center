@@ -25,4 +25,11 @@ RSpec.describe "Widget resolution" do
 
     expect(response).to have_http_status(:not_found)
   end
+
+  it "is a 404 when the Ask AI tab is switched off" do
+    project.update!(widget_tabs: %w[home support])
+    post widget_conversation_resolution_path(project.widget_key, token: token)
+
+    expect(response).to have_http_status(:not_found)
+  end
 end

@@ -1,5 +1,6 @@
 module Widget
   class MessagesController < BaseController
+    requires_tab "ask"
     rate_limit to: 20, within: 1.minute, with: -> { head :too_many_requests }
 
     def create

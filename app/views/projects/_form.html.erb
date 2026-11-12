@@ -1,4 +1,6 @@
-<%= form_with model: project, class: "card" do |form| %>
+<%# locals: (project:, url: nil, submit: nil, cancel: nil, form_class: "card") %>
+<%# `cancel: :dialog` closes the copy modal natively; _top lets a form inside a Turbo frame leave it. %>
+<%= form_with model: project, url: url, class: form_class, data: { turbo_frame: "_top" } do |form| %>
   <%= render "shared/errors", record: project %>
   <div class="grid gap-5 p-6 sm:grid-cols-2">
     <div class="sm:col-span-2">
@@ -23,13 +25,28 @@
       <%= form.text_area :allowed_origins_text, rows: 3, class: "input font-mono", placeholder: "https://portal.example.com" %>
       <p class="hint">One per line. Only these sites may embed the widget.</p>
     </div>
+    <fieldset class="sm:col-span-2">
+      <legend class="label">Widget tabs</legend>
+      <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
+        <%= form.collection_check_boxes :widget_tabs, Project::WIDGET_TABS, :first, :last do |tab| %>
+          <%= tab.label class: "flex items-center gap-2 text-sm" do %>
+            <%= tab.check_box class: "rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" %> <%= tab.text %>
+          <% end %>
+        <% end %>
+      </div>
+      <p class="hint">Untick a tab to leave it out of the widget. At least one must stay.</p>
+    </fieldset>
     <div>
       <%= form.label :logo, class: "label" %>
       <%= form.file_field :logo, accept: "image/png,image/jpeg,image/svg+xml,image/webp", class: "block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-200" %>
     </div>
   </div>
   <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
-    <%= form.submit class: "btn btn-primary" %>
-    <%= link_to "Cancel", project.persisted? ? project_path(project) : projects_path, class: "btn btn-secondary" %>
+    <%= form.submit submit, class: "btn btn-primary" %>
+    <% if cancel == :dialog %>
+      <button type="submit" formmethod="dialog" formnovalidate class="btn btn-secondary">Cancel</button>
+    <% else %>
+      <%= link_to "Cancel", cancel || (project.persisted? ? project_path(project) : projects_path), class: "btn btn-secondary" %>
+    <% end %>
   </div>
 <% end %>

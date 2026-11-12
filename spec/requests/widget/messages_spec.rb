@@ -33,9 +33,33 @@ RSpec.describe "Widget messages" do
     ask("zzzz qqqq", as: :turbo_stream)
 
     aggregate_failures do
-      expect(response.body).to include(CGI.escapeHTML(Widget::AnswerQuestion::NOT_FOUND), "Contact the team")
+      expect(response.body).to include(CGI.escapeHTML(Widget::AnswerQuestion::NOT_FOUND), "contact the team")
       expect(response.body).not_to include("Did that help?")
     end
+  end
+
+  context "with the Support tab switched off" do
+    before { project.update!(widget_tabs: %w[home ask articles]) }
+
+    it "doesn't offer the contact form when nothing matches" do
+      ask("zzzz qqqq", as: :turbo_stream)
+
+      expect(response.body).not_to include("contact the team")
+    end
+
+    it "asks whether an answer helped without offering the contact form", :aggregate_failures do
+      ask("download", as: :turbo_stream)
+
+      expect(response.body).to include("Did that help?", "Yes, thanks")
+      expect(response.body).not_to include("No, contact the team")
+    end
+  end
+
+  it "is a 404 when the Ask AI tab is switched off" do
+    project.update!(widget_tabs: %w[home articles support])
+
+    expect { ask("download", as: :turbo_stream) }.not_to change(Message, :count)
+    expect(response).to have_http_status(:not_found)
   end
 
   it "redirects to the thread for a plain form post" do

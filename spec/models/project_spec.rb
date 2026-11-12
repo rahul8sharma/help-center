@@ -139,6 +139,34 @@ RSpec.describe Project do
     expect(project.widget_key.length).to eq(32)
   end
 
+  describe "widget tabs" do
+    it "has all four tabs by default" do
+      expect(described_class.new.widget_tabs).to eq(%w[home ask articles support])
+    end
+
+    it "keeps known tabs only, once each, in the widget's order" do
+      project.widget_tabs = [ "", "support", "bogus", "home", "support" ]
+      expect(project.widget_tabs).to eq(%w[home support])
+    end
+
+    it "requires at least one tab", :aggregate_failures do
+      project.widget_tabs = [ "" ]
+      expect(project).not_to be_valid
+      expect(project.errors[:widget_tabs]).to include("must include at least one tab")
+    end
+
+    it "is enforced by the database too" do
+      saved = create(:project)
+      expect { saved.update_column(:widget_tabs, %w[bogus]) }.to raise_error(ActiveRecord::StatementInvalid, /projects_widget_tabs_check/)
+    end
+
+    it "answers whether a tab is on", :aggregate_failures do
+      project.widget_tabs = %w[home ask]
+      expect(project.widget_tab?("ask")).to be(true)
+      expect(project.widget_tab?("support")).to be(false)
+    end
+  end
+
   describe "#allowed_origins_text" do
     it "joins the origins with newlines" do
       project.allowed_origins = [ "https://a.example.com", "https://b.example.com" ]

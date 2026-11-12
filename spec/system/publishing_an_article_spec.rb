@@ -20,9 +20,11 @@ RSpec.describe "Publishing an article" do
     expect(page).to have_text("Article published.")
 
     visit widget_home_path(project.widget_key)
+    click_link "Articles"
     find("summary", text: "Shipping").click
     expect(page).to have_link("Downloading your bill of lading")
 
+    click_link "Home"
     fill_in "Ask a question", with: "how do I download the bill of lading"
     click_button "Send"
     click_link "Downloading your bill of lading"

@@ -6,7 +6,7 @@ Rails.application.routes.draw do
   resources :projects, param: :slug do
     scope module: :projects do
       resource :credentials, only: :update
-      resource :copy, only: :create
+      resource :copy, only: %i[new create]
       resource :report, only: :show
       resources :collections, except: :show, param: :slug
       resources :conversations, only: :show
@@ -23,7 +23,7 @@ Rails.application.routes.draw do
       resources :messages, only: :create
       resource :resolution, only: :create
     end
-    resources :articles, only: :show, param: :slug do
+    resources :articles, only: %i[index show], param: :slug do
       resource :feedback, only: :create
     end
     resource :contact_request, only: %i[new create]

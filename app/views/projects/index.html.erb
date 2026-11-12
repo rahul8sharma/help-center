@@ -19,8 +19,8 @@
         <div class="flex items-center gap-2">
           <%= link_to "Open", project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Open #{project.name}" } %>
           <%= link_to "Edit", edit_project_path(project), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{project.name}" } %>
-          <%= button_to "Copy", project_copy_path(project), class: "btn btn-secondary btn-sm", form: { class: "inline" },
-                aria: { label: "Copy #{project.name}" } %>
+          <%= link_to "Copy", new_project_copy_path(project), class: "btn btn-secondary btn-sm",
+                data: { turbo_frame: "modal" }, aria: { label: "Copy #{project.name}" } %>
         </div>
       </li>
     <% end %>
@@ -28,3 +28,6 @@
 <% else %>
   <p class="text-gray-500">No projects yet.</p>
 <% end %>
+
+<%# The Copy form opens here, as a modal (projects/copies/new). %>
+<%= turbo_frame_tag "modal" %>

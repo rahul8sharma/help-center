@@ -25,12 +25,15 @@
         <%= yield %>
       </main>
 
-      <nav class="flex border-t border-gray-200 dark:border-gray-700" aria-label="Widget">
-        <% [ [ "Home", widget_home_path, "homes" ], [ "Messages", widget_conversation_path, "conversations" ] ].each do |label, path, section| %>
-          <%= link_to label, path, aria: { current: (controller_name == section ? "page" : nil) },
-                class: "flex-1 p-3 text-center font-medium text-gray-500 aria-[current=page]:text-brand-ink aria-[current=page]:shadow-[inset_0_2px_0_var(--brand)] dark:text-gray-400" %>
-        <% end %>
-      </nav>
+      <%# The project's enabled tabs (Project#widget_tabs); a single tab needs no bar. %>
+      <% if @project.widget_tabs.many? %>
+        <nav class="flex border-t border-gray-200 dark:border-gray-700" aria-label="Widget">
+          <% @project.widget_tabs.each do |tab| %>
+            <%= link_to Project::WIDGET_TABS.fetch(tab), widget_tab_path(tab), aria: { current: (current_widget_tab == tab ? "page" : nil) },
+                  class: "flex-1 px-1 py-3 text-center text-sm font-medium text-gray-500 aria-[current=page]:text-brand-ink aria-[current=page]:shadow-[inset_0_2px_0_var(--brand)] dark:text-gray-400" %>
+          <% end %>
+        </nav>
+      <% end %>
     </div>
   </body>
 </html>

@@ -9,6 +9,8 @@
         <dd><%= @project.support_email.presence || tag.span("Not set: contact requests are saved but not emailed", class: "text-gray-500") %></dd>
         <dt class="font-medium text-gray-500">Brand colour</dt>
         <dd class="flex items-center gap-2"><span class="size-4 rounded" style="background: <%= @project.brand_color %>"></span><code><%= @project.brand_color %></code></dd>
+        <dt class="font-medium text-gray-500">Widget tabs</dt>
+        <dd><%= @project.widget_tabs.map { |tab| Project::WIDGET_TABS.fetch(tab) }.to_sentence %></dd>
         <dt class="font-medium text-gray-500">Articles</dt>
         <dd class="flex gap-4">
           <% Article.statuses.each_key do |status| %>

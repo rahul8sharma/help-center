@@ -47,18 +47,28 @@ RSpec.describe Projects::Duplicate do
     expect(copy.conversations).to be_empty
   end
 
-  it "numbers further copies so each gets a free slug", :aggregate_failures do
-    first = described_class.call(project: project)
-    second = described_class.call(project: project)
+  it "saves the form's changes" do
+    copy = described_class.call(project: project, attributes: { name: "OneView EU", widget_tabs: %w[home ask] })
 
-    expect([ first.name, second.name ]).to eq([ "OneView (copy)", "OneView (copy 2)" ])
-    expect(second.slug).to eq("oneview-copy-2")
+    expect(copy.reload).to have_attributes(name: "OneView EU", slug: "oneview-eu", widget_tabs: %w[home ask])
   end
 
-  it "shares the original's logo" do
-    project.logo.attach(io: StringIO.new(Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==")),
-                        filename: "logo.png", content_type: "image/png")
+  it "returns the unsaved copy with errors, copying nothing, when the attributes are invalid", :aggregate_failures do
+    copy = nil
+    expect { copy = described_class.call(project: project, attributes: { name: "" }) }
+      .not_to change { [ Project.count, Collection.count, Article.count ] }
 
-    expect(copy.logo.blob).to eq(project.logo.blob)
+    expect(copy).to be_new_record
+    expect(copy.errors[:name]).to include("can't be blank")
+  end
+
+  it "builds the copy with the injected builder" do
+    builder = class_double(Projects::BuildCopy, call: Project.new(name: "Built"))
+    copy = described_class.call(project: project, attributes: { name: "x" }, builder: builder)
+
+    aggregate_failures do
+      expect(builder).to have_received(:call).with(project: project, attributes: { name: "x" })
+      expect(copy).to have_attributes(name: "Built", persisted?: true)
+    end
   end
 end

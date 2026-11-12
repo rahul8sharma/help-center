@@ -1,34 +1,27 @@
 module Projects
-  # Copies a project's settings, collections and articles into a new project named
-  # "<name> (copy)". The copy gets its own widget key and identity secret, and none
-  # of the original's visitor data (conversations, searches, feedback, contact requests).
+  # Saves a copy of a project (see BuildCopy) with all its collections and articles.
+  # The copy gets its own widget key and identity secret, and none of the original's
+  # visitor data (conversations, searches, feedback, contact requests). Returns the
+  # copy, unsaved and with errors when the form's attributes are invalid.
   class Duplicate < ApplicationService
-    PROJECT_ATTRIBUTES = %w[description brand_color support_email allowed_origins].freeze
     COLLECTION_ATTRIBUTES = %w[name slug description icon position].freeze
     ARTICLE_ATTRIBUTES = %w[title slug summary status published_at position].freeze
 
-    def initialize(project:)
+    def initialize(project:, attributes: {}, builder: BuildCopy)
       @project = project
+      @attributes = attributes
+      @builder = builder
     end
 
     def call
+      copy = @builder.call(project: @project, attributes: @attributes)
       Project.transaction do
-        copy = Project.new(@project.attributes.slice(*PROJECT_ATTRIBUTES).merge(name: copy_name))
-        copy.logo.attach(@project.logo.blob) if @project.logo.attached?
-        copy.save!
-        copy_articles(copy, copy_collections(copy))
-        copy
+        copy_articles(copy, copy_collections(copy)) if copy.save
       end
+      copy
     end
 
     private
-
-    # "OneView (copy)", then "OneView (copy 2)" and so on, until the slug is free.
-    def copy_name
-      (1..).lazy
-        .map { |n| n == 1 ? "#{@project.name} (copy)" : "#{@project.name} (copy #{n})" }
-        .find { |name| !Project.exists?(slug: name.parameterize) }
-    end
 
     # Original collection id => its copy, so copied articles keep their collection.
     def copy_collections(copy)

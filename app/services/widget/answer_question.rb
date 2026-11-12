@@ -4,7 +4,7 @@ module Widget
   class AnswerQuestion < ApplicationService
     MAX_SUGGESTIONS = 3
     FOUND = "Here are some articles that might help:"
-    NOT_FOUND = "I couldn't find an article about that. Would you like to contact the team?"
+    NOT_FOUND = "I couldn't find an article about that."
 
     Result = Data.define(:question, :reply)
 

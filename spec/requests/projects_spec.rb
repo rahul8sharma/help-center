@@ -2,7 +2,10 @@ require "rails_helper"
 
 RSpec.describe "Projects" do
   let!(:project) { create(:project, name: "OneView") }
-  let(:valid_params) { { project: { name: "Analytics", brand_color: "#112233", allowed_origins_text: "https://a.example.com\nhttps://b.example.com" } } }
+  let(:valid_params) do
+    { project: { name: "Analytics", brand_color: "#112233", allowed_origins_text: "https://a.example.com\nhttps://b.example.com",
+                 widget_tabs: [ "", "home", "articles" ] } }
+  end
   let(:invalid_params) { { project: { name: "", brand_color: "red" } } }
 
   describe "GET /" do
@@ -16,7 +19,8 @@ RSpec.describe "Projects" do
         expect(response.body).to include("New project", "Numbers")
         assert_select "a[aria-label='Open OneView'][href=?]", project_path(project)
         assert_select "a[aria-label='Edit OneView'][href=?]", edit_project_path(project)
-        assert_select "form[action=?] button[aria-label='Copy OneView']", project_copy_path(project)
+        assert_select "a[aria-label='Copy OneView'][data-turbo-frame=modal][href=?]", new_project_copy_path(project)
+        assert_select "turbo-frame#modal"
       end
     end
 
@@ -54,10 +58,19 @@ RSpec.describe "Projects" do
     end
   end
 
-  it "renders the new form" do
+  it "renders the new form, with every widget tab ticked", :aggregate_failures do
     get new_project_path
 
-    expect(response.body).to include("New project", "Allowed origins")
+    expect(response.body).to include("New project", "Allowed origins", "Widget tabs")
+    assert_select "input[type=checkbox][name='project[widget_tabs][]'][checked]", count: 4
+    assert_select "label", text: "Ask AI"
+  end
+
+  it "refuses a project with every widget tab unticked", :aggregate_failures do
+    post projects_path, params: { project: { name: "Analytics", widget_tabs: [ "" ] } }
+
+    expect(response).to have_http_status(:unprocessable_content)
+    expect(response.body).to include("Widget tabs must include at least one tab")
   end
 
   describe "POST /projects" do
@@ -68,6 +81,7 @@ RSpec.describe "Projects" do
       aggregate_failures do
         expect(response).to redirect_to(project_path(created))
         expect(created.allowed_origins).to eq([ "https://a.example.com", "https://b.example.com" ])
+        expect(created.widget_tabs).to eq(%w[home articles])
       end
     end
 
@@ -88,6 +102,14 @@ RSpec.describe "Projects" do
   end
 
   describe "PATCH /projects/:slug" do
+    it "switches widget tabs off", :aggregate_failures do
+      patch project_path(project), params: { project: { widget_tabs: [ "", "home", "support" ] } }
+
+      expect(project.reload.widget_tabs).to eq(%w[home support])
+      follow_redirect!
+      expect(response.body).to include("Home and Support")
+    end
+
     it "updates the project" do
       patch project_path(project), params: { project: { description: "New words" } }
 

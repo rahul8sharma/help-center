@@ -48,7 +48,14 @@ RSpec.describe "Widget conversation" do
       create(:message, :bot, conversation: conversation, body: Widget::ResolveConversation::REPLY)
       get widget_conversation_path(project.widget_key, token: token)
 
-      expect(response.body.scan("Contact the team").size).to eq(1)
+      expect(response.body.scan(/contact the team/i).size).to eq(1)
     end
+  end
+
+  it "is a 404 when the Ask AI tab is switched off" do
+    project.update!(widget_tabs: %w[home articles])
+    get widget_conversation_path(project.widget_key, token: token)
+
+    expect(response).to have_http_status(:not_found)
   end
 end

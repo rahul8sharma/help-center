@@ -1,0 +1,27 @@
+<% content_for :title, "Articles" %>
+
+<h1 class="text-xl font-semibold">Browse articles</h1>
+
+<% collections = @collections.select { |collection| @articles_by_collection.key?(collection.id) } %>
+<% if collections.any? %>
+  <section class="rounded-xl bg-gray-50 px-4 py-2 dark:bg-gray-800">
+    <% collections.each do |collection| %>
+      <details class="group border-b border-gray-200 last:border-b-0 dark:border-gray-700">
+        <%# list-none plus the webkit marker rule hide the default triangle in every browser. %>
+        <summary class="flex cursor-pointer list-none items-center gap-2 py-2.5 font-semibold [&::-webkit-details-marker]:hidden">
+          <% if collection.icon.present? %><span aria-hidden="true"><%= collection.icon %></span><% end %>
+          <span class="flex-1"><%= collection.name %></span>
+          <span class="text-sm font-normal text-gray-500"><%= @articles_by_collection[collection.id].size %></span>
+          <span class="text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
+        </summary>
+        <ul class="pb-2 pl-1">
+          <% @articles_by_collection[collection.id].each do |article| %>
+            <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
+          <% end %>
+        </ul>
+      </details>
+    <% end %>
+  </section>
+<% else %>
+  <p class="text-gray-500 dark:text-gray-400">No articles yet.</p>
+<% end %>

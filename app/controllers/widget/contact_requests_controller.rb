@@ -1,5 +1,6 @@
 module Widget
   class ContactRequestsController < BaseController
+    requires_tab "support"
     rate_limit to: 5, within: 10.minutes, only: :create, with: -> { head :too_many_requests }
 
     def new

@@ -1,0 +1,20 @@
+<% content_for :title, "Copy #{@project.name}" %>
+<% intro = "Collections and articles are copied too. The copy gets its own widget key and identity secret; conversations and reports stay with #{@project.name}." %>
+
+<%= turbo_frame_tag "modal" do %>
+  <% if turbo_frame_request? %>
+    <dialog data-controller="dialog" closedby="any" aria-labelledby="copy_title"
+            class="m-auto w-[calc(100%-2rem)] max-w-3xl rounded-xl bg-transparent p-0 backdrop:bg-gray-900/50">
+      <div class="rounded-t-xl bg-white px-6 pt-5">
+        <h2 id="copy_title" class="text-lg font-semibold">Copy <%= @project.name %></h2>
+        <p class="text-sm text-gray-500"><%= intro %></p>
+      </div>
+      <%= render "projects/form", project: @copy, url: project_copy_path(@project), submit: "Create copy", cancel: :dialog,
+            form_class: "rounded-b-xl bg-white" %>
+    </dialog>
+  <% else %>
+    <h1 class="text-2xl font-semibold tracking-tight">Copy <%= @project.name %></h1>
+    <p class="mb-6 text-sm text-gray-500"><%= intro %></p>
+    <%= render "projects/form", project: @copy, url: project_copy_path(@project), submit: "Create copy", cancel: projects_path %>
+  <% end %>
+<% end %>

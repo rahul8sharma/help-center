@@ -2,9 +2,9 @@
 
 A help center we own, in the style of Intercom. Staff write **articles** in Action Text and group them into **collections** inside a **project** (OneView first).
 
-Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe, where visitors browse articles and ask questions. The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
+Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI** (the bot), **Articles** (collections to browse) and **Support** (the contact form). The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects, each with Open, Edit and Copy. Copy makes "<name> (copy)" with the same settings, collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects, each with Open, Edit and Copy. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
 > **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret. Keep it on your machine (or a private network) until login is added.
 

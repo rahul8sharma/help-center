@@ -31,7 +31,7 @@ RSpec.describe "Embedding the widget with the loader" do
 
     widget.find(".launcher").click
     within_frame(widget.find("iframe")) do
-      expect(page).to have_text(/browse articles/i)
+      click_link "Articles"
       find("summary", text: "Ordering").click
       expect(page).to have_link("Browsing the shop")
     end
