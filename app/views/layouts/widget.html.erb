@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
   <head>
     <title><%= [ content_for(:title), @project.name ].compact.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,26 +7,29 @@
     <meta name="referrer" content="no-referrer">
     <meta name="turbo-cache-control" content="no-cache">
     <%= csp_meta_tag %>
-    <%= stylesheet_link_tag "widget", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags "widget" %>
   </head>
 
-  <body style="<%= brand_style(@project) %>">
-    <div class="widget">
-      <header class="widget__header">
+  <body class="h-full bg-white text-[15px] text-gray-900 antialiased dark:bg-gray-900 dark:text-gray-100" style="<%= brand_style(@project) %>">
+    <%# Header, scrolling content and tab bar fill the iframe exactly. %>
+    <div class="flex h-dvh flex-col">
+      <header class="flex min-h-13 items-center gap-2 bg-brand px-4 py-2 text-white">
         <% if content_for?(:back) %>
-          <%= link_to yield(:back), class: "widget__back", aria: { label: "Back" } do %><span aria-hidden="true">‹</span><% end %>
+          <%= link_to yield(:back), class: "-ml-2 grid size-8 place-items-center rounded-full text-2xl leading-none hover:bg-white/15", aria: { label: "Back" } do %><span aria-hidden="true">‹</span><% end %>
         <% end %>
-        <span class="widget__title"><%= @project.name %></span>
+        <span class="font-semibold"><%= @project.name %></span>
       </header>
 
-      <main class="widget__main">
+      <main class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-4">
         <%= yield %>
       </main>
 
-      <nav class="widget__tabs" aria-label="Widget">
-        <%= link_to "Home", widget_home_path, class: "widget__tab", aria: { current: (controller_name == "homes" ? "page" : nil) } %>
-        <%= link_to "Messages", widget_conversation_path, class: "widget__tab", aria: { current: (controller_name == "conversations" ? "page" : nil) } %>
+      <nav class="flex border-t border-gray-200 dark:border-gray-700" aria-label="Widget">
+        <% [ [ "Home", widget_home_path, "homes" ], [ "Messages", widget_conversation_path, "conversations" ] ].each do |label, path, section| %>
+          <%= link_to label, path, aria: { current: (controller_name == section ? "page" : nil) },
+                class: "flex-1 p-3 text-center font-medium text-gray-500 aria-[current=page]:text-brand-ink aria-[current=page]:shadow-[inset_0_2px_0_var(--brand)] dark:text-gray-400" %>
+        <% end %>
       </nav>
     </div>
   </body>

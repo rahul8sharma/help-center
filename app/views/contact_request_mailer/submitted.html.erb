@@ -9,7 +9,7 @@
 <% end %>
 
 <% if @contact_request.conversation %>
-  <p><%= link_to "Read their conversation with the bot", admin_project_conversation_url(@project, @contact_request.conversation) %></p>
+  <p><%= link_to "Read their conversation with the bot", project_conversation_url(@project, @contact_request.conversation) %></p>
 <% end %>
 
 <p>Reply to this email to answer them directly.</p>

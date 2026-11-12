@@ -5,20 +5,12 @@ RSpec.describe SearchQuery do
 
   describe "associations" do
     it { is_expected.to belong_to(:project) }
-    it { is_expected.to belong_to(:clicked_article).class_name("Article").optional }
   end
 
   describe "validations" do
     it { is_expected.to validate_presence_of(:query) }
     it { is_expected.to validate_length_of(:query).is_at_most(255) }
     it { is_expected.to validate_numericality_of(:results_count).only_integer.is_greater_than_or_equal_to(0) }
-
-    it do
-      expect(search_query).to define_enum_for(:source)
-        .with_values(site: "site", widget: "widget")
-        .backed_by_column_of_type(:string)
-        .validating
-    end
   end
 
   it "squishes and downcases the query" do

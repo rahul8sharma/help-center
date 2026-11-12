@@ -1,25 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full bg-gray-50">
   <head>
     <title><%= [ content_for(:title), "Help Center" ].compact.join(" · ") %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="bg-body-tertiary">
-    <%= render "shared/dev_nav" %>
-    <main class="container py-5" style="max-width: 26rem">
-      <h1 class="h4 text-center mb-4">Help Center</h1>
-      <%= render "admin/shared/flash" %>
-      <div class="card shadow-sm">
-        <div class="card-body p-4">
-          <%= yield %>
-        </div>
+  <body class="min-h-full text-gray-900 antialiased">
+    <header class="bg-gray-900">
+      <div class="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
+        <%= link_to "Help Center", root_path, class: "font-semibold text-white" %>
+        <nav aria-label="Main">
+          <%= link_to "Projects", root_path, class: "text-sm font-medium text-gray-300 hover:text-white" %>
+        </nav>
       </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <%= render "shared/flash" %>
+      <%= yield %>
     </main>
   </body>
 </html>

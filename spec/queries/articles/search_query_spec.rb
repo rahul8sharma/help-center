@@ -38,13 +38,8 @@ RSpec.describe Articles::SearchQuery do
       expect(results).to eq([ title_match, body_match ])
     end
 
-    it "adds a rank and a snippet with the matches between markers" do
-      snippet = results.find { |article| article == body_match }.attributes["snippet"]
-
-      aggregate_failures do
-        expect(results.map { |article| article.attributes["rank"] }).to all(be_a(Float).and(be_positive))
-        expect(snippet).to include("⟦invoice⟧")
-      end
+    it "adds a rank" do
+      expect(results.map { |article| article.attributes["rank"] }).to all(be_a(Float).and(be_positive))
     end
   end
 
@@ -53,10 +48,7 @@ RSpec.describe Articles::SearchQuery do
     let!(:article) { published_article(title: "Bill of lading", body: "<p>Your bill of lading is on the shipment page.</p>") }
 
     it "falls back to matching any term" do
-      aggregate_failures do
-        expect(results).to eq([ article ])
-        expect(results.first.attributes["snippet"]).to include("⟦bill⟧")
-      end
+      expect(results).to eq([ article ])
     end
   end
 
@@ -66,10 +58,9 @@ RSpec.describe Articles::SearchQuery do
 
     before { published_article(title: "Changing your password") }
 
-    it "falls back to trigram similarity on titles without a snippet" do
+    it "falls back to trigram similarity on titles" do
       aggregate_failures do
         expect(results).to eq([ article ])
-        expect(results.first.attributes).to include("snippet" => nil)
         expect(results.first.attributes["rank"]).to be >= described_class::FUZZY_THRESHOLD
       end
     end

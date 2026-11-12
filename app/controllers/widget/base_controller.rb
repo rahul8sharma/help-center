@@ -4,7 +4,6 @@ module Widget
   # who the visitor is travels in a signed `token` parameter instead (see
   # WidgetSession), and the iframe may only be embedded by the project's allowed origins.
   class BaseController < ApplicationController
-    allow_unauthenticated_access
     skip_forgery_protection
     layout "widget"
 

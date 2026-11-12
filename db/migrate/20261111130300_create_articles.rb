@@ -3,7 +3,6 @@ class CreateArticles < ActiveRecord::Migration[8.1]
     create_table :articles do |t|
       t.references :project, null: false, foreign_key: true, index: false
       t.references :collection, foreign_key: { on_delete: :nullify }
-      t.references :author, null: false, foreign_key: { to_table: :users }
       t.string :title, null: false
       t.string :slug, null: false
       t.text :summary

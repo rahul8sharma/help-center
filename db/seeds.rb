@@ -1,10 +1,4 @@
-# Development data: an admin and the OneView help center. Safe to run again.
-
-admin = User.find_or_create_by!(email_address: ENV.fetch("SEED_ADMIN_EMAIL", "admin@example.com")) do |user|
-  user.name = "Admin"
-  user.role = :admin
-  user.password = ENV.fetch("SEED_ADMIN_PASSWORD", "password")
-end
+# Development data: the OneView project with its collections and articles. Safe to run again.
 
 oneview = Project.find_or_create_by!(slug: "oneview") do |project|
   project.name = "OneView"
@@ -76,7 +70,7 @@ articles.each_with_index do |attributes, position|
 
   article.assign_attributes(
     title: attributes[:title], summary: attributes[:summary], body: attributes[:body],
-    collection: collections.fetch(attributes[:collection]), author: admin, position: position, page_paths: attributes[:pages]
+    collection: collections.fetch(attributes[:collection]), position: position, page_paths: attributes[:pages]
   )
   article.save!
   Articles::Publish.call(article: article)
@@ -84,8 +78,6 @@ end
 
 puts <<~TEXT
   Seeded.
-    Admin:        #{admin.email_address} (password: #{ENV.fetch("SEED_ADMIN_PASSWORD", "password")} unless you changed it)
-    Help center:  http://localhost:3100/#{oneview.slug}
-    Widget key:   #{oneview.widget_key}
-    Widget demo:  http://localhost:3100/demo
+    Staff area:  http://localhost:3100
+    Widget key:  #{oneview.widget_key}
 TEXT

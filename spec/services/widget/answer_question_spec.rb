@@ -19,7 +19,7 @@ RSpec.describe Widget::AnswerQuestion do
         aggregate_failures do
           expect(result.reply).to have_attributes(role: "bot", body: described_class::FOUND, article_ids: found.map(&:id))
           expect(search).to have_received(:new).with(project:, query: "How do I export?", limit: described_class::MAX_SUGGESTIONS)
-          expect(recorder).to have_received(:call).with(project:, query: "How do I export?", source: :widget, results_count: 2)
+          expect(recorder).to have_received(:call).with(project:, query: "How do I export?", results_count: 2)
         end
       end
     end
@@ -61,7 +61,7 @@ RSpec.describe Widget::AnswerQuestion do
 
       aggregate_failures do
         expect(result.reply.articles).to eq([ article ])
-        expect(project.search_queries.sole).to have_attributes(query: "export", source: "widget", results_count: 1)
+        expect(project.search_queries.sole).to have_attributes(query: "export", results_count: 1)
       end
     end
   end

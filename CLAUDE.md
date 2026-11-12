@@ -1,6 +1,6 @@
 # Help Center — Claude Code Instructions
 
-Intercom-style help center we own. Staff create **projects** (OneView first), group **articles** into **collections**, and each published project gets a public help-center site at `/<project-slug>` and an embeddable chat widget. The widget's "bot" answers by searching published articles (Postgres full-text, **no AI/LLM**) and falls back to a "contact the team" form.
+Intercom-style help center we own. Staff create **projects** (OneView first) and group **articles** into **collections** in the staff area at the root URL. Each published project gets an embeddable chat widget. The widget's "bot" answers by searching published articles (Postgres full-text, **no AI/LLM**) and falls back to a "contact the team" form. There is no public help-center site.
 
 | Attribute | Value |
 |---|---|
@@ -8,12 +8,11 @@ Intercom-style help center we own. Staff create **projects** (OneView first), gr
 | Rails | 8.1.4.1 |
 | DB | PostgreSQL (`pg_trgm` enabled) |
 | Jobs / cache / cable | Solid Queue / Solid Cache / Solid Cable (no Redis) |
-| Frontend | Hotwire (Turbo, Stimulus) via importmap; Sass via dartsass-rails; Bootstrap 5.3 for admin only |
+| Frontend | Hotwire (Turbo, Stimulus) via importmap; **Tailwind CSS v4** via tailwindcss-rails (standalone CLI, no Node), with the forms and typography plugins |
 | Rich text | Action Text (Trix) |
-| Auth | Rails 8 authentication generator (`Authentication` concern, `Current.user`) |
-| Authz | CanCanCan (`app/abilities/ability.rb`), roles `admin` / `editor` |
+| Auth | **None for now**: no login, users or roles. The staff area is open to anyone who can reach the server, so never expose it beyond the local machine until login exists. |
 | Tests | RSpec, FactoryBot, shoulda-matchers, Capybara + Cuprite, SimpleCov (line **and** branch) |
-| Dev server | `bin/dev` on port **3100** (the exhibitor portal owns 5000). One port: the widget demo is at `/demo` |
+| Dev server | `bin/dev` on port **3100** (the exhibitor portal owns 5000); runs the app and `tailwindcss:watch` |
 | Status | **Local only**: never deployed, no git remote |
 
 ## Standing rules for every change (from the user)
@@ -27,11 +26,15 @@ Follow the `change-workflow` skill for any change request. In short:
 
 ## Layout of the app
 
-- `app/controllers/admin/` — staff area (`/admin`), `Admin::BaseController` runs `check_authorization`. Nested project resources live in `Admin::Projects::*` and find the project by `params[:project_slug]`.
-- `app/controllers/help_center/` — public site, anonymous, published content only.
+- `ProjectsController` and `app/controllers/projects/`: the staff area. It lives at the root: `/` lists projects, and everything else is under `/projects/:slug`. Nested resources (`Projects::ArticlesController`, `CollectionsController`, `ReportsController`, `ConversationsController`, `CredentialsController`, `Articles::PublicationsController`) inherit `Projects::BaseController`, which finds the project by `params[:project_slug]`. Records are always looked up through `@project`, so another project's record is a 404.
 - `app/controllers/widget/` — the iframe messenger at `/widget/:widget_key`. **Cookie-less by design**: browsers block third-party cookies in iframes, so there is no session/CSRF; the visitor travels in a signed `token` param (`WidgetSession`) added to every widget URL by `default_url_options`. CSP `frame-ancestors` comes from `project.allowed_origins`; `X-Frame-Options` is removed.
 - `public/widget/v1/loader.js` — the one-line embed script host sites include. Vanilla JS; launcher and panel live in a shadow root.
-- `DemosController` (`/demo`) and `shared/_dev_nav` (the top bar: Public site · Admin · Widget demo) exist only when `config.x.demo_tools` is on, which is development and test, never production. `/demo` is a pretend host page that embeds the widget via the real loader snippet and can fake portal paths and a verified identity.
+- `app/assets/tailwind/application.css`: the single Tailwind entry, built to `app/assets/builds/tailwind.css` and used by both layouts (`application` for staff, `widget` for the iframe). It defines:
+  - the `brand` and `brand-ink` colours, which read the inline `--brand` that `brand_style` puts on `<body>`
+  - a few `@layer components` classes (`btn*`, `card`, `input`, `label`, `hint`, `badge`, `btn-brand`, `widget-input`)
+  - the Trix styles (actiontext.css is imported)
+
+  Everything else is utilities in the views. The loader's inline shadow-root CSS is the one exception: it runs on host sites.
 - `app/services/` — single-purpose service objects (`ApplicationService.call`), one public method each.
 - `app/queries/` — query objects (`Articles::SearchQuery`, `Articles::SuggestedForPageQuery`, `Articles::FeedbackScoresQuery`, `SearchQueries::TopTermsQuery`).
 
@@ -41,7 +44,8 @@ Follow the `change-workflow` skill for any change request. In short:
 - SOLID; inject collaborators (`search:`, `recorder:`, `mailer:`, `clock:`) so specs can pass doubles.
 - **CSS before JavaScript**: modern CSS, then native HTML (`<details>`, `<dialog>`, `popover`, form validation), JS only for what's left. Support the four evergreen browsers; newer features behind `@supports`. Comment non-obvious CSS tricks at the point of use.
 - DB constraints mirror model validations (`null: false`, FKs, unique indexes, check constraints for enums).
-- Strong params with `params.expect`, never `permit!`. Every admin action authorizes.
+- Strong params with `params.expect`, never `permit!`.
+- Styling is Tailwind utilities in the views. Add a component class to `application.css` only for a pattern repeated across many pages. Widget styles honour the project brand (`bg-brand`, `text-brand-ink`, `bg-brand/10`) and dark mode (`dark:`).
 - Never swallow exceptions; rescue the narrowest class.
 - Keep comments sparse: a line or two only where the reason is non-obvious.
 
@@ -63,8 +67,8 @@ Skills (invoke as `/name`):
 | `change-workflow` | Any change request; covers the standing rules above |
 | `rewrite-migrations` | Schema changes while local-only |
 | `coverage-check` | 100% per-file coverage |
-| `run-app` | Start :3100, widget end-to-end smoke test via `/demo`, screenshots (desktop, mobile, dark) |
-| `add-admin-resource` | New admin CRUD |
+| `run-app` | Start :3100, widget end-to-end smoke test (real loader), screenshots (desktop, mobile, dark) |
+| `add-resource` | New staff CRUD under a project |
 | `widget-work` | Widget, bot, loader rules |
 | `search-tuning` | Postgres FTS and trigram search |
 | `update-claude-docs` | Keep docs and Claude files in sync |
@@ -77,7 +81,7 @@ Agents:
 |---|---|
 | `spec-writer` | Specs to 100% |
 | `rails-reviewer` | Conventions and correctness review, read-only |
-| `security-reviewer` | Widget, identity, auth, XSS, read-only |
+| `security-reviewer` | Widget, identity, XSS, the open staff area, read-only |
 | `ui-checker` | Screenshots and visual review |
 
 Hooks (`.claude/hooks/`, wired in `.claude/settings.json`):

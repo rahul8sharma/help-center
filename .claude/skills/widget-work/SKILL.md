@@ -25,13 +25,14 @@ description: Rules and checklist for changing the help-center embeddable widget 
 - Every widget link or form must go through Rails URL helpers, so the token and path are carried along. Never hand-write `/widget/...` URLs in views.
 - **POST forms inside Turbo** must respond either with a turbo_stream or with a redirect. A 200 HTML response to a Turbo form submission is silently dropped. Responses that render a form with errors use `:unprocessable_content`.
 - The home page's ask box posts to `widget_conversation_messages_path(format: :html)`, which makes the controller redirect into the thread.
-- Thread layout: `.thread` uses `flex-direction: column-reverse` so it stays scrolled to the bottom without JS. Keep a single child `<ol id="messages">`.
-- Styles live in `app/assets/stylesheets/widget.scss` plus `_tokens.scss`:
-  - Brand tints come from the inline `--brand` on `body`.
-  - Use CSS before JS.
-  - Put newer features behind `@supports`.
-  - Respect `prefers-reduced-motion` and dark mode.
-- Changing **loader.js** changes the contract with host sites. Keep the attribute and command names stable, keep it dependency-free, and update the README "Embedding the widget" section and the admin snippet in `app/views/admin/projects/show.html.erb`.
+- Thread layout: the scroller is `flex flex-col-reverse overflow-y-auto`, so it stays scrolled to the bottom without JS. Keep a single child `<ol id="messages">`. Messages carry `data-role="visitor|bot"`; specs select on that, not on classes.
+- Styles are Tailwind utilities in `app/views/widget/` and `layouts/widget.html.erb`, built from `app/assets/tailwind/application.css`:
+  - Use the brand colours: `bg-brand`, `text-brand-ink` (higher-contrast text, lifted in dark mode), and `bg-brand/10` for tints. They read the inline `--brand` that `brand_style` puts on `body`.
+  - Shared controls are `btn btn-brand` and `widget-input`.
+  - Every surface needs a `dark:` variant.
+  - Add `motion-reduce:` to transitions.
+  - Use CSS before JS (e.g. `<details>` with `group-open:` for collections).
+- Changing **loader.js** changes the contract with host sites. Keep the attribute and command names stable, keep it dependency-free, and update the README "Embedding the widget" section and the snippet in `app/views/projects/show.html.erb`. Its own inline CSS (in the shadow root) is plain CSS, not Tailwind, because it runs on host sites.
 
 ## Verify
 1. Request specs under `spec/requests/widget/`:
@@ -41,6 +42,6 @@ description: Rules and checklist for changing the help-center embeddable widget 
    - turbo_stream and html variants
 2. System specs:
    - `spec/system/widget_spec.rb`: the iframe app.
-   - `spec/system/widget_embed_spec.rb`: the real loader on `/demo`, using the shadow root and `within_frame`.
-3. **The real embed path:** run `servers.sh start` (or use your running `bin/dev`), then `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It drives `/demo`. All checks must PASS. Then look at `tmp/screenshots/widget_desktop.png` and `widget_mobile.png`.
+   - `spec/system/widget_embed_spec.rb`: the real loader, injected into a page of the app, using the shadow root and `within_frame`.
+3. **The real embed path:** run `servers.sh start` (or use your running `bin/dev`), then `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It injects the snippet into a page of the app. All checks must PASS. Then look at `tmp/screenshots/widget_desktop.png` and `widget_mobile.png`.
 4. For security-sensitive changes (token, CSP, identity, HMAC, contact form), ask the `security-reviewer` agent to review the diff.

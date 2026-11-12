@@ -1,5 +1,5 @@
-<%= form_with url: widget_conversation_messages_path, scope: :message, id: "message_form", class: "composer" do |form| %>
-  <%= form.label :body, "Your question", class: "visually-hidden" %>
-  <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", autofocus: true, class: "composer__input" %>
-  <%= form.button "Send", class: "composer__button" %>
+<%= form_with url: widget_conversation_messages_path, scope: :message, id: "message_form", class: "flex gap-2 border-t border-gray-200 pt-3 dark:border-gray-700" do |form| %>
+  <%= form.label :body, "Your question", class: "sr-only" %>
+  <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", autofocus: true, class: "widget-input flex-1" %>
+  <%= form.button "Send", class: "btn btn-brand" %>
 <% end %>

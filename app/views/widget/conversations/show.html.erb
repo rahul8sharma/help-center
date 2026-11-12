@@ -1,12 +1,13 @@
 <% content_for :title, "Messages" %>
 <% content_for :back, widget_home_path %>
 
-<%# column-reverse pins the scroll position to the bottom, so new messages stay in view without JS. %>
-<div class="thread">
-  <ol id="messages" class="thread__messages">
+<%# flex-col-reverse pins the scroll position to the bottom: the thread opens on the
+    newest message and stays there as Turbo appends replies, with no JS. Keep one child. %>
+<div class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain">
+  <ol id="messages" class="flex flex-col gap-3">
     <% if @messages.empty? %>
-      <li id="greeting" class="message message--bot">
-        <p class="message__body">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
+      <li id="greeting" class="max-w-[85%] self-start">
+        <p class="rounded-2xl rounded-bl-sm bg-gray-100 px-3.5 py-2.5 dark:bg-gray-800">Hi! Ask me anything about <%= @project.name %> and I'll find the right article.</p>
       </li>
     <% end %>
     <%= render partial: "widget/messages/message", collection: @messages, locals: { last_message: @messages.last } %>

@@ -1,0 +1,78 @@
+<% content_for :title, "Report · #{@project.name}" %>
+<%= render "projects/tabs", project: @project %>
+
+<div class="mb-6 grid gap-6 md:grid-cols-2">
+  <%= render "terms", title: "Top questions", hint: "What visitors ask the widget most.", terms: @top_terms %>
+  <%= render "terms", title: "Questions with no answer", hint: "The articles worth writing next.", terms: @unanswered_terms %>
+</div>
+
+<section class="card mb-6 p-6">
+  <h2 class="mb-4 text-base font-semibold">Article feedback</h2>
+  <% if @feedback_scores.any? %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="text-left text-gray-500">
+          <tr><th scope="col" class="pb-2 font-medium">Article</th><th scope="col" class="pb-2 text-right">😞</th><th scope="col" class="pb-2 text-right">😐</th><th scope="col" class="pb-2 text-right">😃</th><th scope="col" class="pb-2 text-right font-medium">Total</th></tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @feedback_scores.each do |article| %>
+            <tr>
+              <td class="py-2"><%= link_to article.title, project_article_path(@project, article), class: "text-indigo-600 hover:underline" %></td>
+              <td class="py-2 text-right"><%= article.sad_count %></td>
+              <td class="py-2 text-right"><%= article.neutral_count %></td>
+              <td class="py-2 text-right"><%= article.happy_count %></td>
+              <td class="py-2 text-right"><%= article.total_count %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% else %>
+    <p class="text-sm text-gray-500">No reactions yet.</p>
+  <% end %>
+</section>
+
+<div class="grid gap-6 lg:grid-cols-5">
+  <section class="card p-6 lg:col-span-3">
+    <h2 class="mb-4 text-base font-semibold">Contact requests</h2>
+    <% if @contact_requests.any? %>
+      <ul class="divide-y divide-gray-100">
+        <% @contact_requests.each do |request| %>
+          <li class="py-3 text-sm">
+            <div class="flex flex-wrap gap-x-3">
+              <strong><%= request.name %></strong>
+              <%= mail_to request.email, nil, class: "text-indigo-600" %>
+              <span class="ml-auto text-gray-500"><%= time_ago_in_words(request.created_at) %> ago</span>
+            </div>
+            <p class="mt-1"><%= truncate(request.message, length: 240) %></p>
+            <p class="mt-1 flex gap-3 text-xs">
+              <% if request.page_url.present? %><code><%= request.page_url %></code><% end %>
+              <% if request.conversation_id %><%= link_to "Conversation", project_conversation_path(@project, request.conversation_id), class: "text-indigo-600 hover:underline" %><% end %>
+            </p>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-gray-500">No one has asked for help yet.</p>
+    <% end %>
+  </section>
+
+  <section class="card p-6 lg:col-span-2">
+    <h2 class="mb-4 text-base font-semibold">Recent widget conversations</h2>
+    <% if @conversations.any? %>
+      <ul class="divide-y divide-gray-100">
+        <% @conversations.each do |conversation| %>
+          <li>
+            <%= link_to project_conversation_path(@project, conversation), class: "flex items-center gap-2 py-2.5 text-sm hover:text-indigo-600" do %>
+              <span class="mr-auto"><%= conversation.display_name %></span>
+              <% if conversation.resolved? %><span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Resolved</span><% end %>
+              <span class="text-gray-500"><%= time_ago_in_words(conversation.updated_at) %> ago</span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-gray-500">No conversations yet.</p>
+    <% end %>
+  </section>
+</div>

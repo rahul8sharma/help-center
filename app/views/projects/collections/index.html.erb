@@ -1,0 +1,36 @@
+<% content_for :title, "Collections · #{@project.name}" %>
+<%= render "projects/tabs", project: @project %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto text-sm text-gray-500">Collections group articles in the widget, ordered by position.</p>
+  <%= link_to "New collection", new_project_collection_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @collections.any? %>
+  <div class="card overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="text-left text-gray-500">
+        <tr><th scope="col" class="px-5 py-3 font-medium">#</th><th scope="col" class="px-5 py-3 font-medium">Collection</th><th scope="col" class="px-5 py-3 font-medium">Articles</th><th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @collections.each do |collection| %>
+          <tr>
+            <td class="px-5 py-3 text-gray-500"><%= collection.position %></td>
+            <td class="px-5 py-3">
+              <span class="font-medium"><%= collection.icon %> <%= collection.name %></span>
+              <% if collection.description.present? %><span class="block text-gray-500"><%= collection.description %></span><% end %>
+            </td>
+            <td class="px-5 py-3"><%= @article_counts.fetch(collection.id, 0) %></td>
+            <td class="whitespace-nowrap px-5 py-3 text-right">
+              <%= link_to "Edit", edit_project_collection_path(@project, collection), class: "btn btn-secondary btn-sm" %>
+              <%= button_to "Delete", project_collection_path(@project, collection), method: :delete, class: "btn btn-danger btn-sm",
+                    form: { class: "inline", data: { turbo_confirm: "Delete #{collection.name}? Its articles are kept but leave the collection." } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% else %>
+  <p class="text-gray-500">No collections yet.</p>
+<% end %>

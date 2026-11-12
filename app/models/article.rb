@@ -3,7 +3,6 @@ class Article < ApplicationRecord
 
   belongs_to :project
   belongs_to :collection, optional: true
-  belongs_to :author, class_name: "User", inverse_of: :articles
   has_many :page_rules, class_name: "ArticlePageRule", inverse_of: :article, autosave: true, dependent: :delete_all
   has_many :feedbacks, class_name: "ArticleFeedback", dependent: :delete_all
   has_rich_text :body

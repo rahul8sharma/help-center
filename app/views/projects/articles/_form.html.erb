@@ -1,0 +1,39 @@
+<%= form_with model: [ project, article ], class: "card" do |form| %>
+  <%= render "shared/errors", record: article %>
+  <div class="grid gap-5 p-6 sm:grid-cols-3">
+    <div class="sm:col-span-2">
+      <%= form.label :title, class: "label" %>
+      <%= form.text_field :title, required: true, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :slug, "URL slug", class: "label" %>
+      <%= form.text_field :slug, class: "input", placeholder: "made from the title", pattern: "[a-z0-9]+(-[a-z0-9]+)*" %>
+    </div>
+    <div class="sm:col-span-3">
+      <%= form.label :summary, class: "label" %>
+      <%= form.text_area :summary, rows: 2, class: "input" %>
+      <p class="hint">Shown under the title and on the widget's article cards.</p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :collection_id, "Collection", class: "label" %>
+      <%= form.collection_select :collection_id, project.collections.ordered, :id, :name, { include_blank: "None" }, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :position, class: "label" %>
+      <%= form.number_field :position, min: 0, class: "input" %>
+    </div>
+    <div class="sm:col-span-3">
+      <%= form.label :body, class: "label" %>
+      <%= form.rich_textarea :body, class: "prose prose-sm max-w-none" %>
+    </div>
+    <div class="sm:col-span-3">
+      <%= form.label :page_paths, "Suggest on these pages", class: "label" %>
+      <%= form.text_area :page_paths, rows: 3, class: "input font-mono", placeholder: "/v2/shop*" %>
+      <p class="hint">One path per line, as on the host site. <code>*</code> matches anything, so <code>/v2/shop*</code> covers every shop page.</p>
+    </div>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", article.persisted? ? project_article_path(project, article) : project_articles_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>

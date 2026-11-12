@@ -16,7 +16,6 @@ RSpec.describe Project do
 
   describe "validations" do
     it { is_expected.to validate_presence_of(:name) }
-    it { is_expected.to validate_exclusion_of(:slug).in_array(described_class::RESERVED_SLUGS) }
 
     it "requires a unique slug", :aggregate_failures do
       create(:project, slug: "oneview")

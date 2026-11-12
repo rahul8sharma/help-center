@@ -1,5 +1,0 @@
-<% { notice: "success", alert: "danger" }.each do |type, style| %>
-  <% if flash[type].present? %>
-    <div class="alert alert-<%= style %>" role="<%= type == :alert ? "alert" : "status" %>"><%= flash[type] %></div>
-  <% end %>
-<% end %>

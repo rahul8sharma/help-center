@@ -12,10 +12,10 @@ The user's standing rule: **every change updates the related Claude files in the
 | Change | Update |
 |---|---|
 | New or renamed model, table or column; new constraint | CLAUDE.md "Layout of the app" (if structure changed); `rewrite-migrations` / `search-tuning` if they name it; README if user-facing |
-| New controller area, route scope or resource | CLAUDE.md layout section; `add-admin-resource` if the recipe changed |
-| Widget, token, CSP, loader.js, embed snippet | `widget-work` skill; README "Embedding the widget"; admin snippet view |
-| Search passes, weights, thresholds, snippets | `search-tuning` skill; README "How search works" |
-| New convention, gem, tool, port or command | CLAUDE.md table and conventions; README setup or development sections; `run-app` / `coverage-check` scripts if affected |
+| New controller area, route scope or resource | CLAUDE.md layout section; `add-resource` if the recipe changed |
+| Widget, token, CSP, loader.js, embed snippet | `widget-work` skill; README "Embedding the widget"; the snippet in `app/views/projects/show.html.erb` |
+| Search passes, weights, thresholds | `search-tuning` skill; README "How search works" |
+| New convention, gem, tool, port or command; Tailwind theme or component classes | CLAUDE.md table and conventions; README setup or development sections; `run-app` / `coverage-check` scripts if affected |
 | Spec setup, coverage rules, factories, shared contexts | `coverage-check` skill; `spec-writer` agent; CLAUDE.md testing section |
 | New repeatable workflow the user had to explain | A new skill in `.claude/skills/<name>/SKILL.md`, plus a line in CLAUDE.md "Claude tooling" |
 | New kind of delegated job | A new agent in `.claude/agents/<name>.md`, plus a line in CLAUDE.md "Claude tooling" |

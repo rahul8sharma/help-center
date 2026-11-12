@@ -22,7 +22,7 @@ module Widget
         question = @conversation.messages.create!(role: :visitor, body: @question)
         reply = @conversation.messages.create!(role: :bot, body: articles.any? ? FOUND : NOT_FOUND, article_ids: articles.map(&:id))
         @conversation.update!(resolved_at: nil)
-        @recorder.call(project: project, query: @question, source: :widget, results_count: articles.size)
+        @recorder.call(project: project, query: @question, results_count: articles.size)
         Result.new(question:, reply:)
       end
     end

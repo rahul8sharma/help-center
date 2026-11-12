@@ -1,13 +1,12 @@
 require "rails_helper"
 
 RSpec.describe "Publishing an article" do
-  let(:editor) { create(:user) }
   let!(:project) { create(:project, name: "OneView") }
 
-  it "goes from draft to the public site, search and feedback" do
+  it "goes from draft to an answer in the widget" do
     create(:collection, project: project, name: "Shipping")
-    sign_in editor
 
+    visit root_path
     click_link "OneView"
     click_link "New article"
     fill_in "Title", with: "Downloading your bill of lading"
@@ -21,18 +20,16 @@ RSpec.describe "Publishing an article" do
     click_button "Publish"
     expect(page).to have_text("Article published.")
 
-    visit help_center_project_path(project.slug)
-    expect(page).to have_link("Shipping")
+    visit widget_home_path(project.widget_key, visitor: WidgetHelpers::VISITOR, path: "/v2/bill_of_lading")
+    expect(page).to have_link("Downloading your bill of lading")
 
-    fill_in "Search articles", with: "download lading"
-    click_button "Search"
-    expect(page).to have_css("mark", text: "Download")
-
+    fill_in "Ask a question", with: "how do I download the bill of lading"
+    click_button "Send"
     click_link "Downloading your bill of lading"
     expect(page).to have_text("Open Bill of Lading and press Download PDF.")
 
     click_button "😃"
     expect(page).to have_text("Thanks for your feedback!")
-    expect(project.articles.last.feedbacks.last).to be_happy
+    expect(project.articles.sole.feedbacks.sole).to be_happy
   end
 end

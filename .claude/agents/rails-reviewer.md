@@ -1,6 +1,6 @@
 ---
 name: rails-reviewer
-description: Reviews a help-center diff (or named files) for correctness bugs and violations of the repo's conventions in CLAUDE.md - Rails way, SOLID services, DB constraints mirroring validations, authorization on every admin action, strong params, CSS-before-JS, migration-rewrite rule, coverage. Read-only; returns findings ranked by severity with file:line. Use before offering a commit on non-trivial changes.
+description: Reviews a help-center diff (or named files) for correctness bugs and violations of the repo's conventions in CLAUDE.md - Rails way, SOLID services, DB constraints mirroring validations, project scoping, strong params, Tailwind and CSS-before-JS, migration-rewrite rule, coverage. Read-only; returns findings ranked by severity with file:line. Use before offering a commit on non-trivial changes.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -14,9 +14,9 @@ If there's no HEAD yet, review the paths the caller names.
 
 ## Look for, in order of importance
 1. **Correctness.** Logic errors, nil paths, wrong scoping (e.g. a record from another project reachable through a nested route), race conditions, N+1 queries in loops, Turbo forms that return 200 HTML (silently dropped), and missing `status: :see_other` on destroy redirects.
-2. **Authorization and security.**
-   - Every admin action authorizes (`load_and_authorize_resource` or `authorize!`). `check_authorization` is on.
-   - Public and widget controllers only expose published content of published projects.
+2. **Security.**
+   - There is no login yet. Every staff lookup must still go through `@project` (`@project.articles.find_by!`), so another project's record is a 404. Flag anything that would make the open staff area more dangerous, such as file paths, shell or eval.
+   - Widget controllers only expose published content of published projects.
    - `params.expect`, never `permit!`.
    - No `html_safe` or `raw` on user content.
    - Widget code sets no cookie, session or CSRF.
@@ -30,7 +30,7 @@ If there's no HEAD yet, review the paths the caller names.
    - Rescue the narrowest exception class.
    - No dead code, shims or "kept for compatibility" leftovers. The project is local-only, so refactors should be complete.
 5. **Front end.**
-   - CSS before JS: native `<details>`, `<dialog>`, `popover` and form validation before Stimulus.
+   - Tailwind utilities in views; component classes only for repeated patterns. CSS before JS: native `<details>`, `<dialog>`, `popover` and form validation before Stimulus.
    - Newer CSS features behind `@supports`, plus dark mode and reduced motion.
    - Non-obvious CSS tricks commented.
    - Accessible markup: labels, aria-current, and contrast.

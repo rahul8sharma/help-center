@@ -15,9 +15,6 @@ gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
 
-# Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
-gem "bcrypt", "~> 3.1.7"
-
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
@@ -57,9 +54,9 @@ group :development do
   gem "web-console"
 end
 
-gem "dartsass-rails", "~> 0.5.1"
-gem "bootstrap", "~> 5.3"
-gem "cancancan", "~> 3.7"
+
+# Tailwind CSS via the standalone CLI (no Node) [https://github.com/rails/tailwindcss-rails]
+gem "tailwindcss-rails", "~> 4.7"
 
 gem "rspec-rails", "~> 8.1", groups: [ :development, :test ]
 gem "factory_bot_rails", "~> 6.5", groups: [ :development, :test ]

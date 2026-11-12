@@ -1,25 +1,25 @@
-<section class="greeting">
-  <h1 class="greeting__title">Hi<%= " #{@widget_session.name}" if @widget_session.name %> 👋</h1>
-  <p class="greeting__text">How can we help?</p>
+<section>
+  <h1 class="text-2xl font-semibold">Hi<%= " #{@widget_session.name}" if @widget_session.name %> 👋</h1>
+  <p class="text-gray-500 dark:text-gray-400">How can we help?</p>
 </section>
 
 <%# The .html format makes the controller redirect to the thread, which Turbo then visits. %>
-<%= form_with url: widget_conversation_messages_path(format: :html), scope: :message, class: "ask" do |form| %>
-  <%= form.label :body, "Ask a question", class: "visually-hidden" %>
-  <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", class: "ask__input" %>
-  <%= form.button "Send", class: "ask__button" %>
+<%= form_with url: widget_conversation_messages_path(format: :html), scope: :message, class: "flex gap-2" do |form| %>
+  <%= form.label :body, "Ask a question", class: "sr-only" %>
+  <%= form.text_field :body, placeholder: "Ask a question…", required: true, maxlength: 1000, autocomplete: "off", class: "widget-input flex-1" %>
+  <%= form.button "Send", class: "btn btn-brand" %>
 <% end %>
 
 <% if @conversation %>
-  <p class="continue"><%= link_to "Continue your conversation ›", widget_conversation_path %></p>
+  <p><%= link_to "Continue your conversation ›", widget_conversation_path, class: "font-medium text-brand-ink hover:underline" %></p>
 <% end %>
 
 <% if @suggested.any? %>
-  <section class="panel">
-    <h2 class="panel__title">Suggested for this page</h2>
-    <ul class="links">
+  <section class="rounded-xl bg-gray-50 p-4 dark:bg-gray-800">
+    <h2 class="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Suggested for this page</h2>
+    <ul>
       <% @suggested.each do |article| %>
-        <li><%= link_to article.title, widget_article_path(article) %></li>
+        <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
       <% end %>
     </ul>
   </section>
@@ -27,18 +27,20 @@
 
 <% collections = @collections.select { |collection| @articles_by_collection.key?(collection.id) } %>
 <% if collections.any? %>
-  <section class="panel">
-    <h2 class="panel__title">Browse articles</h2>
+  <section class="rounded-xl bg-gray-50 px-4 pt-4 pb-2 dark:bg-gray-800">
+    <h2 class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Browse articles</h2>
     <% collections.each do |collection| %>
-      <details class="collection">
-        <summary class="collection__summary">
+      <details class="group border-b border-gray-200 last:border-b-0 dark:border-gray-700">
+        <%# list-none plus the webkit marker rule hide the default triangle in every browser. %>
+        <summary class="flex cursor-pointer list-none items-center gap-2 py-2.5 font-semibold [&::-webkit-details-marker]:hidden">
           <% if collection.icon.present? %><span aria-hidden="true"><%= collection.icon %></span><% end %>
-          <span class="collection__name"><%= collection.name %></span>
-          <span class="collection__count"><%= @articles_by_collection[collection.id].size %></span>
+          <span class="flex-1"><%= collection.name %></span>
+          <span class="text-sm font-normal text-gray-500"><%= @articles_by_collection[collection.id].size %></span>
+          <span class="text-gray-400 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true">›</span>
         </summary>
-        <ul class="links">
+        <ul class="pb-2 pl-1">
           <% @articles_by_collection[collection.id].each do |article| %>
-            <li><%= link_to article.title, widget_article_path(article) %></li>
+            <li><%= link_to article.title, widget_article_path(article), class: "block py-1.5 text-brand-ink hover:underline" %></li>
           <% end %>
         </ul>
       </details>

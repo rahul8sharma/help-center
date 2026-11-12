@@ -15,7 +15,7 @@ Every V2 page of the portal shows the help-center launcher, and the visitor is i
 1. **Config (ENV only, no hard-coded values):**
    - `HELP_CENTER_URL`, e.g. `http://localhost:3100`
    - `HELP_CENTER_WIDGET_KEY`, the OneView widget key printed by `bin/rails db:seed` here
-   - `HELP_CENTER_IDENTITY_SECRET`, from the OneView admin page (visible to admins only)
+   - `HELP_CENTER_IDENTITY_SECRET`, from the OneView project page in the help center (under "Identity secret")
 
    When the URL or key is blank, render nothing.
 2. **Helper in the portal**, e.g. `HelpCenterHelper`:
@@ -34,6 +34,6 @@ Every V2 page of the portal shows the help-center launcher, and the visitor is i
 7. **Verify:**
    - Run both apps and log into the portal.
    - Open the launcher: it should show suggestions for the current `/v2/...` page.
-   - Ask a question, then check the conversation in help-center admin shows the user as Verified.
+   - Ask a question, then check the conversation in the help center's project report shows the user as Verified.
    - Run the portal's suite.
 8. Update docs in both repos. Here, delete HANDOFF.md, since this was its last step. Then ask before committing in **each** repo, separately.

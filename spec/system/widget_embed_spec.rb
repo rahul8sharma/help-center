@@ -1,19 +1,32 @@
 require "rails_helper"
 
-# The real embed path: a host page loads public/widget/v1/loader.js, which mounts
-# the launcher in a shadow root and opens the widget in an iframe.
+# The real embed path: a host page loads public/widget/v1/loader.js, which mounts the
+# launcher in a shadow root and opens the widget in an iframe. Any page of this app
+# stands in for the host site; the spec injects the snippet the way a host's HTML would.
 RSpec.describe "Embedding the widget with the loader" do
   let(:project) { create(:project, name: "OneView") }
 
   before do
     project.update!(allowed_origins: [ Capybara.current_session.server.base_url ])
-    create(:article, :published, project: project, title: "Browsing the shop", page_paths: "/v2/shop*")
+    create(:article, :published, project: project, title: "Browsing the shop", page_paths: "/projects*")
+  end
+
+  def embed(identity: nil)
+    visit projects_path
+    page.execute_script(<<~JS, project.widget_key, identity)
+      window.HelpCenter = function () { (HelpCenter.q = HelpCenter.q || []).push(arguments) };
+      if (arguments[1]) { HelpCenter("identify", arguments[1]); HelpCenter("open"); }
+      var script = document.createElement("script");
+      script.src = "/widget/v1/loader.js";
+      script.dataset.key = arguments[0];
+      document.body.appendChild(script);
+    JS
   end
 
   def widget = find("#help-center-widget").shadow_root
 
   it "opens on the launcher, suggests articles for the host path and closes again" do
-    visit demo_path(as: "/v2/shop")
+    embed
 
     widget.find(".launcher").click
     within_frame(widget.find("iframe")) do
@@ -26,7 +39,8 @@ RSpec.describe "Embedding the widget with the loader" do
   end
 
   it "passes a verified identity to the conversation" do
-    visit demo_path(user_id: "42", name: "Ada", verified: "1")
+    user_hash = Widget::VerifyIdentity.user_hash(project: project, user_id: "42")
+    embed(identity: { "userId" => "42", "name" => "Ada", "userHash" => user_hash })
 
     within_frame(widget.find("iframe")) do
       expect(page).to have_text("Hi Ada")

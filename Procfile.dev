@@ -1,2 +1,2 @@
-web: bin/rails server -p 3100
-css: bin/rails dartsass:watch
+web: bin/rails server -p $PORT
+css: bin/rails tailwindcss:watch

@@ -75,7 +75,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
   create_table "articles", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.bigint "collection_id"
-    t.bigint "author_id", null: false
     t.string "title", null: false
     t.string "slug", null: false
     t.text "summary"
@@ -86,7 +85,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
     t.virtual "search_vector", type: :tsvector, as: "((setweight(to_tsvector('english'::regconfig, (COALESCE(title, ''::character varying))::text), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(body_plain, ''::text)), 'C'::\"char\"))", stored: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["author_id"], name: "index_articles_on_author_id"
     t.index ["collection_id"], name: "index_articles_on_collection_id"
     t.index ["project_id", "slug"], name: "index_articles_on_project_id_and_slug", unique: true
     t.index ["project_id", "status", "position"], name: "index_articles_on_project_id_and_status_and_position"
@@ -164,34 +162,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
 
   create_table "search_queries", force: :cascade do |t|
     t.bigint "project_id", null: false
-    t.bigint "clicked_article_id"
-    t.string "source", null: false
     t.string "query", null: false
     t.integer "results_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["clicked_article_id"], name: "index_search_queries_on_clicked_article_id"
     t.index ["project_id", "created_at"], name: "index_search_queries_on_project_id_and_created_at"
-    t.check_constraint "source::text = ANY (ARRAY['site'::character varying, 'widget'::character varying]::text[])", name: "search_queries_source_check"
-  end
-
-  create_table "sessions", force: :cascade do |t|
-    t.bigint "user_id", null: false
-    t.string "ip_address"
-    t.string "user_agent"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["user_id"], name: "index_sessions_on_user_id"
-  end
-
-  create_table "users", force: :cascade do |t|
-    t.string "name", null: false
-    t.string "email_address", null: false
-    t.string "role", default: "editor", null: false
-    t.string "password_digest", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -200,13 +175,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_130900) do
   add_foreign_key "article_page_rules", "articles", on_delete: :cascade
   add_foreign_key "articles", "collections", on_delete: :nullify
   add_foreign_key "articles", "projects"
-  add_foreign_key "articles", "users", column: "author_id"
   add_foreign_key "collections", "projects"
   add_foreign_key "contact_requests", "conversations", on_delete: :nullify
   add_foreign_key "contact_requests", "projects"
   add_foreign_key "conversations", "projects"
   add_foreign_key "messages", "conversations", on_delete: :cascade
-  add_foreign_key "search_queries", "articles", column: "clicked_article_id", on_delete: :nullify
   add_foreign_key "search_queries", "projects"
-  add_foreign_key "sessions", "users"
 end

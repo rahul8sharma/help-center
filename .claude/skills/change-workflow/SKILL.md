@@ -19,7 +19,7 @@ The user's standing rules for every change:
    grep -rn "<name>" app config db spec lib public script .claude CLAUDE.md README.md
    ```
    Include views, routes, factories, seeds, the loader JS and docs. If the request is ambiguous in a way that changes the outcome, ask. Otherwise pick the conventional option and say so.
-2. **Plan the blast radius.** List the files to change: model, migration, schema, ability, controller, views, CSS, JS, routes, services/queries, factories, specs, seeds, README, Claude files. Use TaskCreate for anything with more than 3 steps.
+2. **Plan the blast radius.** List the files to change: model, migration, schema, controller, views, CSS, JS, routes, services/queries, factories, specs, seeds, README, Claude files. Use TaskCreate for anything with more than 3 steps.
 3. **Schema first.** If columns, tables, constraints or indexes change, follow `rewrite-migrations`:
    - Edit the original migration.
    - Rebuild dev and all test DBs.
@@ -27,7 +27,7 @@ The user's standing rules for every change:
    - Make sure the DB constraints mirror the model validations: `null: false`, FKs, unique indexes, and check constraints for enums.
 4. **Code.** Follow CLAUDE.md conventions:
    - Skinny controllers, single-purpose services, query objects.
-   - `params.expect`, `authorize!` or `load_and_authorize_resource` on every admin action.
+   - `params.expect`. Look records up through `@project`; there is no login or authorization yet.
    - CSS before JavaScript.
    - Rescue the narrowest exception class.
    - Keep comments sparse.

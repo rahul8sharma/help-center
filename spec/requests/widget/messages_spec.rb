@@ -18,7 +18,7 @@ RSpec.describe "Widget messages" do
       expect(response.body).to include(%(action="remove" target="resolution_prompt"), %(action="append" target="messages"), %(action="replace" target="message_form"))
       expect(response.body).to include(article.title, "Did that help?")
       expect(conversation.page_url).to eq("/v2/orders")
-      expect(project.search_queries.last).to have_attributes(source: "widget", results_count: 1)
+      expect(project.search_queries.last).to have_attributes(results_count: 1)
     end
   end
 

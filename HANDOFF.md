@@ -57,6 +57,26 @@ Fixes made along the way:
 - Switched `:unprocessable_entity` to `:unprocessable_content`.
 - The report page also lists recent conversations.
 
+## Restructure (2026-11-12): read this first
+The user's decisions on 2026-11-12 replace parts of the history below:
+- **No login for now.** Removed:
+  - users, sessions, password reset and roles
+  - CanCanCan and the abilities
+  - article authors
+
+  The `create_users`/`create_sessions` migrations are deleted, and `articles.author_id` is gone. The staff area is open, so it's local use only.
+- **The staff area is at the root.** `/` lists projects; everything else is under `/projects/:slug`. There is no `/admin` and no `Admin::` namespace.
+- **The public help-center site is removed** (`/:project_slug`, its search and its feedback). Things only it used went too:
+  - search snippets (`ts_headline`, `search_snippet`)
+  - `search_queries.source` and `clicked_article_id`
+  - `SearchQueries::RecordClick`
+  - `VisitorIdentification`
+- **The widget demo (`/demo`) and the dev top bar are removed.** The loader is tested by injecting the snippet into an app page, in `spec/system/widget_embed_spec.rb` and the run-app `widget_smoke.rb`.
+- **Tailwind CSS v4** (tailwindcss-rails) replaces Bootstrap and dartsass/SCSS. Its entry point is `app/assets/tailwind/application.css`, and `Procfile.dev` runs `tailwindcss:watch`.
+- **The embeddable widget is unchanged** apart from its styling.
+
+Mentions of admin, login, users, the public site, the demo, Bootstrap or SCSS further down this file are historical.
+
 ## Claude tooling (done 2026-11-11)
 - Skills, agents and hook scripts are in `.claude/`, with the user's standing rules in CLAUDE.md (refactor in place, rewrite migrations, update Claude files, ask before every commit).
 - **Pending, the user's action:** install `.claude/settings.json`. It holds the permissions that prompt for `git commit`/`push` and wires the two hooks. Claude Code's auto mode blocked Claude from writing it. Until it's installed, the hooks don't run, and CLAUDE.md's "Claude tooling" section describes settings that don't exist yet.

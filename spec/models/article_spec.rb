@@ -8,7 +8,6 @@ RSpec.describe Article do
   describe "associations" do
     it { is_expected.to belong_to(:project) }
     it { is_expected.to belong_to(:collection).optional }
-    it { is_expected.to belong_to(:author).class_name("User") }
     it { is_expected.to have_many(:page_rules).class_name("ArticlePageRule").dependent(:delete_all) }
     it { is_expected.to have_many(:feedbacks).class_name("ArticleFeedback").dependent(:delete_all) }
     it { is_expected.to have_rich_text(:body) }

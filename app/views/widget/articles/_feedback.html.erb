@@ -1,9 +1,10 @@
-<section id="article_feedback" class="feedback" aria-labelledby="feedback_title">
-  <h2 id="feedback_title" class="feedback__title"><%= selected ? "Thanks for your feedback!" : "Did this answer your question?" %></h2>
-  <div class="feedback__buttons">
+<section id="article_feedback" class="rounded-xl border border-gray-200 p-5 text-center dark:border-gray-700" aria-labelledby="feedback_title">
+  <h2 id="feedback_title" class="mb-3 font-semibold"><%= selected ? "Thanks for your feedback!" : "Did this answer your question?" %></h2>
+  <div class="flex justify-center gap-3">
     <% ArticleFeedback.reactions.each_key do |reaction| %>
       <%= button_to reaction_emoji(reaction), widget_article_feedback_path(article, reaction: reaction),
-            class: "feedback__button", aria: { label: reaction_label(reaction), pressed: (selected.to_s == reaction).to_s } %>
+            aria: { label: reaction_label(reaction), pressed: (selected.to_s == reaction).to_s },
+            class: "cursor-pointer rounded-full border-2 border-transparent p-1.5 text-3xl leading-none transition-transform hover:scale-110 aria-pressed:border-brand aria-pressed:bg-brand/10 motion-reduce:transition-none" %>
     <% end %>
   </div>
 </section>

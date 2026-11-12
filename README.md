@@ -1,11 +1,12 @@
 # Help Center
 
-A help center we own, in the style of Intercom. Staff write **articles** in Action Text and group them into **collections** inside a **project** (OneView first). Each published project gets:
+A help center we own, in the style of Intercom. Staff write **articles** in Action Text and group them into **collections** inside a **project** (OneView first).
 
-- **A public help-center site** at `/<project-slug>`, with collections, articles, full-text search and "Did this answer your question?" reactions.
-- **An embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. The bot answers questions by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
+Each published project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe, where visitors browse articles and ask questions. The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff manage everything at `/admin`. Each project there has a report covering top searches, searches with no results, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects. Each project has its articles, collections, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+
+> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret. Keep it on your machine (or a private network) until login is added.
 
 ## Setup
 
@@ -14,20 +15,19 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # admin user + the OneView project; prints the widget key
-bin/dev                  # http://localhost:3100 (the exhibitor portal owns 5000)
+bin/rails db:seed        # the OneView project with collections and articles; prints the widget key
+bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 
-Sign in at http://localhost:3100/session/new as `admin@example.com` / `password`. Set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` before seeding to choose different credentials.
+Styling is Tailwind CSS v4, via `tailwindcss-rails` (standalone CLI, no Node). The single entry point is `app/assets/tailwind/application.css`.
 
 | ENV | Purpose |
 |---|---|
 | `MAILER_FROM` | From address for outgoing mail (default `Help Center <no-reply@help-center.localhost>`) |
-| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | Admin created by `db:seed` |
 
 ## Embedding the widget
 
-Each project's admin page shows its snippet. Add it to every page that should show the widget:
+Each project's page shows its snippet. Add it to every page that should show the widget:
 
 ```html
 <script src="https://HELP_CENTER_HOST/widget/v1/loader.js" data-key="WIDGET_KEY" data-color="#0f766e" async></script>
@@ -64,19 +64,15 @@ userHash = HMAC-SHA256(identity_secret, user_id)   # lowercase hex
 OpenSSL::HMAC.hexdigest("SHA256", ENV.fetch("HELP_CENTER_IDENTITY_SECRET"), current_user.id.to_s)
 ```
 
-The identity secret is on the project's admin page, visible to admins only. A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
+The identity secret is on the project's page, under "Identity secret". A conversation is marked **Verified** only when the hash matches. Without a hash, the name and email are still recorded but treated as unverified claims. **Rotate widget key and secret** issues new credentials. After rotating, update every site's snippet and every server that signs hashes.
 
 Other commands: `HelpCenter("open")` and `HelpCenter("close")`.
 
 ### Trying it locally
 
-With `bin/dev` running, open **http://localhost:3100/demo**. In development, a bar at the top of every page links the **Public site**, **Admin** and the **Widget demo**.
-
-The demo page is a pretend host site that embeds the widget with the real snippet. It lets you:
-- pick a portal page (e.g. `/v2/shop`) to see "Suggested for this page" change
-- identify a visitor, with or without a valid `userHash`, to see the conversation marked Verified in the admin
-
-The seeded OneView project already allows `http://localhost:3100`. The demo page and the top bar are enabled only in development and test (`config.x.demo_tools`).
+The seeded OneView project allows `http://localhost:3100` and `http://localhost:5000` (the portal) to embed the widget. To try it:
+- **The widget on its own:** open `http://localhost:3100/widget/WIDGET_KEY?path=/v2/shop`. `db:seed` prints the key.
+- **The full embed path** (a host page, then `loader.js`, then the iframe): run `bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb`. It also runs as `spec/system/widget_embed_spec.rb`.
 
 ## How search works
 
@@ -86,7 +82,7 @@ The seeded OneView project already allows `http://localhost:3100`. The demo page
 2. **Any term**, because questions contain words no article does ("how do I…").
 3. **Trigram similarity on titles**, so a typo still finds something. This pass needs at least 4 letters.
 
-The site search and the widget bot both use it, and every search is logged. Searches that found nothing appear in the project report as "articles worth writing next".
+The widget bot uses it, and every question is logged. Questions that found nothing appear in the project report as "articles worth writing next".
 
 ## Development
 
@@ -104,7 +100,7 @@ Conventions are in `CLAUDE.md`.
 
 ### Claude Code tooling
 
-`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-admin-resource`, `/widget-work`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
+`.claude/` holds project skills (`/change-workflow`, `/rewrite-migrations`, `/coverage-check`, `/run-app`, `/add-resource`, `/widget-work`, `/search-tuning`, `/update-claude-docs`, `/commit`, `/portal-integration`) and agents (`spec-writer`, `rails-reviewer`, `security-reviewer`, `ui-checker`).
 
 There are also hooks: one runs rubocop on edited Ruby files, and another flags code changes made without a matching docs update.
 
@@ -113,6 +109,6 @@ Useful scripts:
 ```sh
 .claude/skills/run-app/scripts/servers.sh start|stop|status             # app on :3100 (leaves a running bin/dev alone)
 bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb          # real embed path in headless Chrome
-bundle exec ruby .claude/skills/run-app/scripts/screenshots.rb --login --dark /oneview /admin
+bundle exec ruby .claude/skills/run-app/scripts/screenshots.rb / /projects/oneview /projects/oneview/report
 ruby .claude/skills/coverage-check/scripts/uncovered.rb app/services     # uncovered lines/branches
 ```

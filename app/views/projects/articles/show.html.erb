@@ -1,0 +1,41 @@
+<% content_for :title, "#{@article.title} · #{@project.name}" %>
+<%= render "projects/tabs", project: @project %>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <article class="card p-6 lg:col-span-2">
+    <p class="mb-3 flex items-center gap-3 text-sm">
+      <%= render "status", article: @article %>
+      <% if @article.collection %><span class="text-gray-500"><%= @article.collection.name %></span><% end %>
+    </p>
+    <h2 class="text-2xl font-semibold tracking-tight"><%= @article.title %></h2>
+    <% if @article.summary.present? %><p class="mt-2 text-lg text-gray-600"><%= @article.summary %></p><% end %>
+    <div class="prose prose-sm mt-6 max-w-none border-t border-gray-100 pt-6"><%= @article.body %></div>
+  </article>
+
+  <aside class="space-y-6">
+    <div class="flex flex-col gap-2">
+      <% if @article.published? %>
+        <%= button_to "Unpublish", project_article_publication_path(@project, @article), method: :delete, class: "btn btn-secondary w-full" %>
+      <% else %>
+        <%= button_to "Publish", project_article_publication_path(@project, @article), class: "btn btn-success w-full" %>
+      <% end %>
+      <%= link_to "Edit", edit_project_article_path(@project, @article), class: "btn btn-secondary" %>
+      <%= button_to "Delete", project_article_path(@project, @article), method: :delete, class: "btn btn-danger w-full",
+            form: { data: { turbo_confirm: "Delete this article?" } } %>
+    </div>
+
+    <dl class="space-y-3 text-sm">
+      <div><dt class="font-medium text-gray-500">Published</dt><dd><%= @article.published_at ? l(@article.published_at, format: :long) : "Never" %></dd></div>
+      <div>
+        <dt class="font-medium text-gray-500">Suggested in the widget on</dt>
+        <dd>
+          <% if @article.page_rules.any? %>
+            <% @article.page_rules.each do |rule| %><code class="block"><%= rule.path_pattern %></code><% end %>
+          <% else %>
+            <span class="text-gray-500">No pages</span>
+          <% end %>
+        </dd>
+      </div>
+    </dl>
+  </aside>
+</div>

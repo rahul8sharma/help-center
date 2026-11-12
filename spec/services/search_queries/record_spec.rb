@@ -3,12 +3,12 @@ require "rails_helper"
 RSpec.describe SearchQueries::Record do
   let(:project) { create(:project) }
 
-  def record(query) = described_class.call(project:, query:, source: :widget, results_count: 2)
+  def record(query) = described_class.call(project:, query:, results_count: 2)
 
   it "records the search" do
     search = record("  Bill   of Lading ")
 
-    expect(search).to be_persisted.and have_attributes(project:, query: "bill of lading", source: "widget", results_count: 2)
+    expect(search).to be_persisted.and have_attributes(project:, query: "bill of lading", results_count: 2)
   end
 
   it "truncates long queries to 255 characters" do

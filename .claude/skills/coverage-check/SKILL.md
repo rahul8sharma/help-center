@@ -36,6 +36,6 @@ TEST_ENV_NUMBER=2 COVERAGE_DIR=/tmp/<scratch>/cov2 bundle exec rspec spec/models
 ## Conventions (from CLAUDE.md)
 - Use `described_class`, and FactoryBot for every record. Never call `Model.create`.
 - Use `aggregate_failures`.
-- Shared examples and contexts live in `spec/support/` (e.g. `"sluggable"`, `"signed in as an admin"`, `"a published widget project"`).
+- Shared examples and contexts live in `spec/support/` (e.g. `"sluggable"`, `"a published widget project"` with `widget_token`).
 - Search and query specs hit real Postgres.
 - Inject doubles for collaborators (`search:`, `recorder:`, `mailer:`, `clock:`, `verifier:`), and keep one example that uses the real ones.

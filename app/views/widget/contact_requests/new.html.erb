@@ -2,21 +2,21 @@
 <% content_for :back, widget_conversation_path %>
 
 <div id="contact_request">
-  <h1 class="page-title">Contact the <%= @project.name %> team</h1>
-  <p class="muted">We'll reply by email.</p>
+  <h1 class="text-xl font-semibold">Contact the <%= @project.name %> team</h1>
+  <p class="text-gray-500 dark:text-gray-400">We'll reply by email.</p>
 
-  <%= form_with model: @contact_request, url: widget_contact_request_path, class: "form" do |form| %>
+  <%= form_with model: @contact_request, url: widget_contact_request_path, class: "mt-4 flex flex-col gap-1.5" do |form| %>
     <% if @contact_request.errors.any? %>
-      <div class="form__errors" role="alert">
+      <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300" role="alert">
         <% @contact_request.errors.full_messages.each do |message| %><p><%= message %></p><% end %>
       </div>
     <% end %>
-    <%= form.label :name, "Your name", class: "form__label" %>
-    <%= form.text_field :name, required: true, maxlength: 120, autocomplete: "name", class: "form__input" %>
-    <%= form.label :email, "Your email", class: "form__label" %>
-    <%= form.email_field :email, required: true, autocomplete: "email", class: "form__input" %>
-    <%= form.label :message, "How can we help?", class: "form__label" %>
-    <%= form.text_area :message, required: true, maxlength: 5000, rows: 5, class: "form__input" %>
-    <%= form.button "Send", class: "form__button" %>
+    <%= form.label :name, "Your name", class: "mt-2 text-sm font-semibold" %>
+    <%= form.text_field :name, required: true, maxlength: 120, autocomplete: "name", class: "widget-input" %>
+    <%= form.label :email, "Your email", class: "mt-2 text-sm font-semibold" %>
+    <%= form.email_field :email, required: true, autocomplete: "email", class: "widget-input" %>
+    <%= form.label :message, "How can we help?", class: "mt-2 text-sm font-semibold" %>
+    <%= form.text_area :message, required: true, maxlength: 5000, rows: 5, class: "widget-input resize-y" %>
+    <%= form.button "Send", class: "btn btn-brand mt-4" %>
   <% end %>
 </div>

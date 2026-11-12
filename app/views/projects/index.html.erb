@@ -1,0 +1,29 @@
+<% content_for :title, "Projects" %>
+
+<div class="mb-6 flex items-center">
+  <h1 class="mr-auto text-2xl font-semibold tracking-tight">Projects</h1>
+  <%= link_to "New project", new_project_path, class: "btn btn-primary" %>
+</div>
+
+<% if @projects.any? %>
+  <ul class="card divide-y divide-gray-100">
+    <% @projects.each do |project| %>
+      <li>
+        <%= link_to project_path(project), class: "flex items-center gap-4 px-5 py-4 hover:bg-gray-50" do %>
+          <span class="size-3 shrink-0 rounded-full" style="background: <%= project.brand_color %>"></span>
+          <span class="mr-auto min-w-0">
+            <span class="block font-medium"><%= project.name %></span>
+            <span class="block truncate text-sm text-gray-500"><%= project.description.presence || project.slug %></span>
+          </span>
+          <% if project.published? %>
+            <span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Published</span>
+          <% else %>
+            <span class="badge bg-gray-50 text-gray-600 ring-gray-500/20">Draft</span>
+          <% end %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="text-gray-500">No projects yet.</p>
+<% end %>

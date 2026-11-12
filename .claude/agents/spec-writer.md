@@ -12,15 +12,13 @@ Read CLAUDE.md and `.claude/skills/coverage-check/SKILL.md` first. The bar is **
 - Use `described_class`. Every record comes from FactoryBot (`spec/factories/`); never call `Model.create` or `Model.new(...).save`. You may add traits, but don't change existing factory defaults.
 - Use `aggregate_failures` for multi-expectation examples.
 - Shared contexts and examples live in `spec/support/`:
-  - `"signed in as an admin"` / `"signed in as an editor"`
-  - `"an action editors may not take"`, `"an action that requires signing in"`
   - `"a published widget project"`, plus `widget_token(project, ...)` and `WidgetHelpers::VISITOR`
   - `"sluggable"`
 
   Reuse them, and add new shared ones there.
 - Services take injected collaborators (`search:`, `recorder:`, `mailer:`, `clock:`, `verifier:`). Use `instance_double`/`class_double` for them, and keep at least one example that uses the real collaborators.
 - Query and search specs hit real Postgres. Never stub the database.
-- Request specs: use `sign_in user` (POST /session), `as: :turbo_stream` for streams, and `:unprocessable_content` for 422.
+- Request specs: there is no login, so call the routes directly. Use `as: :turbo_stream` for streams and `:unprocessable_content` for 422. For widget messages, select on `data-role`, not on Tailwind classes.
 - Mail uses the `:test` Active Job adapter, so `have_enqueued_mail(Mailer, :action)` works.
 - Style is rubocop-rails-omakase: double quotes and `[ a, b ]` with spaces inside the brackets.
 

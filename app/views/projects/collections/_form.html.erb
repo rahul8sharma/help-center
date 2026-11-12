@@ -1,0 +1,29 @@
+<%= form_with model: [ project, collection ], class: "card" do |form| %>
+  <%= render "shared/errors", record: collection %>
+  <div class="grid gap-5 p-6 sm:grid-cols-2">
+    <div>
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :slug, "URL slug", class: "label" %>
+      <%= form.text_field :slug, class: "input", placeholder: "made from the name", pattern: "[a-z0-9]+(-[a-z0-9]+)*" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :description, class: "label" %>
+      <%= form.text_area :description, rows: 2, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :icon, "Icon (an emoji)", class: "label" %>
+      <%= form.text_field :icon, maxlength: 8, class: "input" %>
+    </div>
+    <div>
+      <%= form.label :position, class: "label" %>
+      <%= form.number_field :position, min: 0, class: "input" %>
+    </div>
+  </div>
+  <div class="flex gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit class: "btn btn-primary" %>
+    <%= link_to "Cancel", project_collections_path(project), class: "btn btn-secondary" %>
+  </div>
+<% end %>

@@ -1,8 +1,0 @@
-<% if Rails.configuration.x.demo_tools %>
-  <nav class="dev-nav" aria-label="Development">
-    <span class="dev-nav__label">Help Center · dev</span>
-    <% dev_nav_links.each do |label, path, current| %>
-      <%= link_to label, path, class: "dev-nav__link", aria: { current: (current ? "page" : nil) } %>
-    <% end %>
-  </nav>
-<% end %>

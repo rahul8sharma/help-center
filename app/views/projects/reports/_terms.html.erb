@@ -1,0 +1,16 @@
+<section class="card h-full p-6">
+  <h2 class="text-base font-semibold"><%= title %></h2>
+  <p class="mb-4 text-sm text-gray-500"><%= hint %></p>
+  <% if terms.any? %>
+    <table class="min-w-full text-sm">
+      <thead class="text-left text-gray-500"><tr><th scope="col" class="pb-2 font-medium">Search</th><th scope="col" class="pb-2 text-right font-medium">Times</th></tr></thead>
+      <tbody class="divide-y divide-gray-100">
+        <% terms.each do |term, count| %>
+          <tr><td class="py-2"><%= term %></td><td class="py-2 text-right"><%= count %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% else %>
+    <p class="text-sm text-gray-500">Nothing in the last 30 days.</p>
+  <% end %>
+</section>

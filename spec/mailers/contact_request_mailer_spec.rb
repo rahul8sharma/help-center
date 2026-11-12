@@ -13,7 +13,7 @@ RSpec.describe ContactRequestMailer do
       create(:contact_request, project:, conversation:, name: "Ada Lovelace", email: "ada@example.com",
                                message: "Where is my invoice?", page_url: "/v2/orders")
     end
-    let(:conversation_url) { "http://example.com/admin/projects/#{project.slug}/conversations/#{conversation.id}" }
+    let(:conversation_url) { "http://example.com/projects/#{project.slug}/conversations/#{conversation.id}" }
 
     it "goes to the support inbox, replying to the visitor" do
       aggregate_failures do

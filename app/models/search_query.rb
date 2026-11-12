@@ -1,8 +1,5 @@
 class SearchQuery < ApplicationRecord
   belongs_to :project
-  belongs_to :clicked_article, class_name: "Article", optional: true
-
-  enum :source, { site: "site", widget: "widget" }, validate: true
 
   normalizes :query, with: ->(query) { query.squish.downcase }
 

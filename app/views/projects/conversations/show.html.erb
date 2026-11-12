@@ -1,0 +1,40 @@
+<% content_for :title, "Conversation with #{@conversation.display_name}" %>
+<%= render "projects/tabs", project: @project %>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="lg:col-span-2">
+    <% if @messages.any? %>
+      <ol class="flex flex-col gap-3">
+        <% @messages.each do |message| %>
+          <li class="card max-w-[85%] px-4 py-3 text-sm <%= message.visitor? ? "self-end bg-indigo-50 ring-indigo-200" : "self-start" %>">
+            <p class="mb-1 text-xs text-gray-500"><%= message.visitor? ? @conversation.display_name : "Bot" %> · <%= l(message.created_at, format: :short) %></p>
+            <p><%= message.body %></p>
+            <% if message.article_ids.any? %>
+              <ul class="mt-2 list-disc pl-5">
+                <% message.articles.each do |article| %>
+                  <li><%= link_to article.title, project_article_path(@project, article), class: "text-indigo-600 hover:underline" %></li>
+                <% end %>
+              </ul>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    <% else %>
+      <p class="text-gray-500">No messages.</p>
+    <% end %>
+  </div>
+
+  <dl class="space-y-3 text-sm">
+    <div>
+      <dt class="font-medium text-gray-500">Visitor</dt>
+      <dd class="flex items-center gap-2">
+        <%= @conversation.display_name %>
+        <% if @conversation.identity_verified? %><span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Verified</span><% end %>
+      </dd>
+    </div>
+    <% if @conversation.user_email.present? %><div><dt class="font-medium text-gray-500">Email</dt><dd><%= mail_to @conversation.user_email, nil, class: "text-indigo-600" %></dd></div><% end %>
+    <% if @conversation.external_user_id.present? %><div><dt class="font-medium text-gray-500">User id</dt><dd><code><%= @conversation.external_user_id %></code></dd></div><% end %>
+    <% if @conversation.page_url.present? %><div><dt class="font-medium text-gray-500">Last page</dt><dd><code><%= @conversation.page_url %></code></dd></div><% end %>
+    <div><dt class="font-medium text-gray-500">Status</dt><dd><%= @conversation.resolved? ? "Resolved #{time_ago_in_words(@conversation.resolved_at)} ago" : "Open" %></dd></div>
+  </dl>
+</div>

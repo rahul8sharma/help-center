@@ -1,5 +1,7 @@
-# Drives the real embed path in headless Chrome: the demo host page (/demo) -> loader.js ->
-# iframe -> bot. Needs a running app (servers.sh start or bin/dev) and seeded data.
+# Drives the real embed path in headless Chrome: a page of the app stands in for the host site,
+# gets the embed snippet injected (as a host's HTML would carry it), then loader.js -> iframe -> bot.
+# The project's allowed origins must include http://localhost:3100 (the seeds do).
+# Needs a running app (servers.sh start or bin/dev) and seeded data.
 # Usage: bundle exec ruby .claude/skills/run-app/scripts/widget_smoke.rb [OUT_DIR] [QUESTION]
 require "ferrum"
 require "fileutils"
@@ -15,7 +17,15 @@ root = "document.getElementById('help-center-widget')?.shadowRoot"
 results = {}
 browser = Ferrum::Browser.new(timeout: 15, window_size: [ 1280, 900 ])
 begin
-  browser.go_to("http://localhost:3100/demo?project=#{slug}&as=/v2/shop")
+  # The loader reports location.pathname; pretend to be on a portal shop page.
+  browser.go_to("http://localhost:3100/")
+  browser.execute(<<~JS)
+    history.replaceState(null, "", "/v2/shop");
+    var script = document.createElement("script");
+    script.src = "/widget/v1/loader.js";
+    script.dataset.key = #{key.to_json};
+    document.body.appendChild(script);
+  JS
   sleep 1
   results["launcher mounted"] = browser.evaluate("!!#{root}?.querySelector('.launcher')")
   browser.evaluate("#{root}.querySelector('.launcher').click()")

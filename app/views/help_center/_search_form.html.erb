@@ -1,5 +1,0 @@
-<%= form_with url: help_center_search_path(project.slug), method: :get, class: "search", role: "search" do |form| %>
-  <%= form.label :q, "Search articles", class: "visually-hidden" %>
-  <%= form.search_field :q, value: local_assigns[:query], placeholder: "Search for articles…", required: true, maxlength: 255, class: "search__input" %>
-  <%= form.submit "Search", name: nil, class: "search__button" %>
-<% end %>

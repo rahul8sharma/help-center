@@ -1,24 +1,27 @@
-<li class="message message--<%= message.role %>">
-  <p class="message__body"><%= message.body %></p>
-  <% if message.bot? && message.article_ids.any? %>
-    <ul class="message__articles">
+<% with_articles = message.bot? && message.article_ids.any? %>
+<li data-role="<%= message.role %>" class="<%= if message.visitor? then "max-w-[85%] self-end" elsif with_articles then "w-full" else "max-w-[85%] self-start" end %>">
+  <p class="break-words rounded-2xl px-3.5 py-2.5 <%= message.visitor? ? "rounded-br-sm bg-brand text-white" : "rounded-bl-sm bg-gray-100 dark:bg-gray-800" %>"><%= message.body %></p>
+
+  <% if with_articles %>
+    <ul class="mt-2 grid gap-1.5">
       <% message.articles.each do |article| %>
-        <li><%= link_to widget_article_path(article), class: "article-card" do %>
-          <span class="article-card__title"><%= article.title %></span>
-          <% if article.summary.present? %><span class="article-card__summary"><%= article.summary %></span><% end %>
+        <li><%= link_to widget_article_path(article), class: "block rounded-lg border border-gray-200 bg-white px-3.5 py-2.5 hover:border-brand dark:border-gray-700 dark:bg-gray-900" do %>
+          <span class="block font-semibold text-brand-ink"><%= article.title %></span>
+          <% if article.summary.present? %><span class="line-clamp-2 text-sm text-gray-500 dark:text-gray-400"><%= article.summary %></span><% end %>
         <% end %></li>
       <% end %>
     </ul>
     <% if message == last_message && !message.conversation.resolved? %>
-      <div id="resolution_prompt" class="resolution">
-        <p class="resolution__question">Did that help?</p>
-        <div class="resolution__actions">
-          <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "resolution__button" %>
-          <%= link_to "No, contact the team", new_widget_contact_request_path, class: "resolution__button resolution__button--secondary" %>
+      <div id="resolution_prompt" class="mt-3 rounded-lg bg-brand/10 p-3">
+        <p class="mb-2 font-semibold">Did that help?</p>
+        <%# display: contents on button_to's form lets its button sit in the flex row. %>
+        <div class="flex flex-wrap gap-2 [&_form]:contents">
+          <%= button_to "Yes, thanks", widget_conversation_resolution_path, class: "btn btn-sm btn-brand" %>
+          <%= link_to "No, contact the team", new_widget_contact_request_path, class: "btn btn-sm bg-white text-brand-ink ring-1 ring-gray-300 ring-inset dark:bg-gray-900 dark:ring-gray-700" %>
         </div>
       </div>
     <% end %>
   <% elsif message.bot? && message.body == Widget::AnswerQuestion::NOT_FOUND %>
-    <p class="message__action"><%= link_to "Contact the team", new_widget_contact_request_path %></p>
+    <p class="mt-1.5"><%= link_to "Contact the team", new_widget_contact_request_path, class: "font-medium text-brand-ink hover:underline" %></p>
   <% end %>
 </li>

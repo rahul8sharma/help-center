@@ -39,7 +39,7 @@ RSpec.describe "The widget" do
 
     fill_in "Your question", with: "download"
     click_button "Send"
-    expect(page).to have_css(".message--visitor", count: 2)
+    expect(page).to have_css("[data-role=visitor]", count: 2)
     expect(page).to have_css("#resolution_prompt", count: 1)
 
     click_button "Yes, thanks"
