@@ -3,10 +3,11 @@ Rails.application.routes.draw do
 
   # The staff area: projects, their collections and articles, reports.
   root "projects#index"
-  resources :projects, param: :slug do
+  resources :projects, param: :slug, except: :destroy do
     scope module: :projects do
       resource :credentials, only: :update
       resource :copy, only: %i[new create]
+      resource :enablement, only: %i[create destroy]
       resource :report, only: :show
       resources :collections, except: :show, param: :slug
       resources :conversations, only: :show

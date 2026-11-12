@@ -26,7 +26,7 @@
       </main>
 
       <%# The project's enabled tabs (Project#widget_tabs); a single tab needs no bar. %>
-      <% if @project.widget_tabs.many? %>
+      <% if @project.enabled? && @project.widget_tabs.many? %>
         <nav class="flex border-t border-gray-200 dark:border-gray-700" aria-label="Widget">
           <% @project.widget_tabs.each do |tab| %>
             <%= link_to Project::WIDGET_TABS.fetch(tab), widget_tab_path(tab), aria: { current: (current_widget_tab == tab ? "page" : nil) },

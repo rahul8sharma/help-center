@@ -102,6 +102,25 @@ RSpec.describe "Widget home" do
     end
   end
 
+  describe "a disabled project" do
+    before { project.update!(enabled: false) }
+
+    it "says help isn't available, inside the project's sites, with no tabs", :aggregate_failures do
+      get widget_home_path(project.widget_key, token: token)
+
+      expect(response).to have_http_status(:not_found)
+      expect(response.body).to include("Help isn't available right now")
+      expect(response.headers["Content-Security-Policy"]).to include("frame-ancestors https://portal.example.com")
+      expect(response.headers).not_to have_key("X-Frame-Options")
+      assert_select "nav[aria-label=Widget]", count: 0
+    end
+
+    it "takes no questions" do
+      expect { post widget_conversation_messages_path(project.widget_key, token: token), params: { message: { body: "hi" } } }
+        .not_to change(Message, :count)
+    end
+  end
+
   it "is a 404 for an unknown widget key" do
     get widget_home_path("missing")
 

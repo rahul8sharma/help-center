@@ -7,7 +7,7 @@ RSpec.describe "Copying a project" do
 
   it "edits the copy in a modal before creating it" do
     visit root_path
-    within("li", text: "OneView") { click_link "Copy" }
+    within("tr", text: "OneView") { click_link "Copy" }
 
     within "dialog[open]" do
       expect(page).to have_field("Name", with: "OneView (copy)")
@@ -24,11 +24,11 @@ RSpec.describe "Copying a project" do
 
   it "closes the modal on Cancel, and opens it again" do
     visit root_path
-    within("li", text: "OneView") { click_link "Copy" }
+    within("tr", text: "OneView") { click_link "Copy" }
     within("dialog[open]") { click_button "Cancel" }
     expect(page).to have_no_css("dialog")
 
-    within("li", text: "OneView") { click_link "Copy" }
+    within("tr", text: "OneView") { click_link "Copy" }
     expect(page).to have_css("dialog[open]", text: "Copy OneView")
     expect(Project.count).to eq(1)
   end

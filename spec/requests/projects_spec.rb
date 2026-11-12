@@ -24,6 +24,29 @@ RSpec.describe "Projects" do
       end
     end
 
+    it "shows each project's websites, widget tabs, article count and status, with a switch", :aggregate_failures do
+      create_list(:article, 2, project: project)
+      create(:project, name: "Analytics", allowed_origins: [], widget_tabs: %w[home support], enabled: false)
+      get root_path
+
+      assert_select "thead th", text: /Name|Allowed websites|Widget|Articles|Status/, count: 5
+      assert_select "tr", text: /OneView/ do
+        assert_select "li", text: "https://portal.example.com"
+        assert_select "td", text: "Home, Ask AI, Articles, Support"
+        assert_select "td", text: "2"
+        assert_select ".badge", text: "Enabled"
+        assert_select "form[action=?] input[name=_method][value=delete]", project_enablement_path(project)
+        assert_select "button[aria-label='Disable OneView']"
+      end
+      assert_select "tr", text: /Analytics/ do
+        assert_select "td", text: "None"
+        assert_select "td", text: "Home, Support"
+        assert_select "td", text: "0"
+        assert_select ".badge", text: "Disabled"
+        assert_select "button[aria-label='Enable Analytics']"
+      end
+    end
+
     it "says when there are none" do
       Project.destroy_all
       get root_path
@@ -138,8 +161,8 @@ RSpec.describe "Projects" do
     end
   end
 
-  it "deletes the project" do
-    expect { delete project_path(project) }.to change(Project, :count).by(-1)
-    expect(response).to redirect_to(projects_path)
+  it "has no way to delete a project", :aggregate_failures do
+    expect { delete project_path(project) }.not_to change(Project, :count)
+    expect(response).to have_http_status(:not_found)
   end
 end

@@ -2,10 +2,11 @@ class ProjectsController < ApplicationController
   include ProjectParams
 
   layout -> { "project" if action_name == "show" }
-  before_action :set_project, only: %i[show edit update destroy]
+  before_action :set_project, only: %i[show edit update]
 
   def index
     @projects = Project.alphabetical
+    @article_counts = Article.group(:project_id).count
   end
 
   def show
@@ -36,10 +37,6 @@ class ProjectsController < ApplicationController
     end
   end
 
-  def destroy
-    @project.destroy!
-    redirect_to projects_path, notice: "Project deleted.", status: :see_other
-  end
 
   private
 

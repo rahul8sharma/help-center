@@ -5,6 +5,11 @@
     <section class="card p-6">
       <h2 class="mb-4 text-base font-semibold">Details</h2>
       <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[10rem_1fr]">
+        <dt class="font-medium text-gray-500">Status</dt>
+        <dd>
+          <%= render "projects/status", project: @project %>
+          <% unless @project.enabled? %><span class="ml-2 text-gray-500">The widget tells visitors help isn't available.</span><% end %>
+        </dd>
         <dt class="font-medium text-gray-500">Support email</dt>
         <dd><%= @project.support_email.presence || tag.span("Not set: contact requests are saved but not emailed", class: "text-gray-500") %></dd>
         <dt class="font-medium text-gray-500">Brand colour</dt>
@@ -62,7 +67,6 @@
   <aside class="flex flex-col gap-2">
     <%= link_to "New article", new_project_article_path(@project), class: "btn btn-primary" %>
     <%= link_to "Edit project", edit_project_path(@project), class: "btn btn-secondary" %>
-    <%= button_to "Delete project", project_path(@project), method: :delete, class: "btn btn-danger w-full",
-          form: { data: { turbo_confirm: "Delete #{@project.name} and all of its articles?" } } %>
+    <%= render "projects/enablement_button", project: @project, button_class: "w-full", form_class: nil %>
   </aside>
 </div>

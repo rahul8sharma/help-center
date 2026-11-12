@@ -13,6 +13,12 @@ module Widget
     TAB_ROUTES = { "home" => :widget_home_path, "ask" => :widget_conversation_path,
                    "articles" => :widget_articles_path, "support" => :new_widget_contact_request_path }.freeze
 
+    # Declared before set_project so the policy is in place even when set_project
+    # renders the disabled page and halts the chain.
+    content_security_policy do |policy|
+      policy.frame_ancestors(-> { frame_ancestor_sources })
+    end
+
     before_action :set_project, :set_widget_session
     after_action :allow_framing
     helper_method :widget_tab_path, :current_widget_tab
@@ -22,14 +28,17 @@ module Widget
       before_action(**options) { raise ActiveRecord::RecordNotFound unless @project.widget_tab?(tab) }
     end
 
-    content_security_policy do |policy|
-      policy.frame_ancestors(-> { frame_ancestor_sources })
-    end
-
     private
 
+    # A disabled project's widget still opens on its sites, but only to say help
+    # isn't available. Rendering here halts the chain before after_action, so the
+    # framing header is lifted by hand.
     def set_project
       @project = Project.find_by!(widget_key: params[:widget_key])
+      return if @project.enabled?
+
+      allow_framing
+      render "widget/unavailable", status: :not_found
     end
 
     def set_widget_session

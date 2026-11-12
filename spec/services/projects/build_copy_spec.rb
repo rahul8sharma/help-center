@@ -18,6 +18,12 @@ RSpec.describe Projects::BuildCopy do
     expect(copy.logo).not_to be_attached
   end
 
+  it "starts the copy enabled, even when the original is disabled" do
+    project.update!(enabled: false)
+
+    expect(described_class.call(project: project)).to be_enabled
+  end
+
   it "numbers the name until its slug is free" do
     create(:project, name: "OneView (copy)")
     create(:project, name: "OneView (copy 2)")

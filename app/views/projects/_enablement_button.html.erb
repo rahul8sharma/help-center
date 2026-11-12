@@ -1,0 +1,9 @@
+<%# locals: (project:, button_class: "btn-sm", form_class: "inline") %>
+<% if project.enabled? %>
+  <%= button_to "Disable", project_enablement_path(project), method: :delete, class: "btn btn-danger #{button_class}",
+        form: { class: form_class, data: { turbo_confirm: "Disable #{project.name}? Its widget stops answering on every site until you enable it again." } },
+        aria: { label: "Disable #{project.name}" } %>
+<% else %>
+  <%= button_to "Enable", project_enablement_path(project), class: "btn btn-success #{button_class}",
+        form: { class: form_class }, aria: { label: "Enable #{project.name}" } %>
+<% end %>
