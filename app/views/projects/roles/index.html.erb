@@ -2,8 +2,8 @@
 
 <div class="mb-4 flex flex-wrap items-center gap-3">
   <p class="mr-auto max-w-2xl text-sm text-gray-500">
-    Limit articles to people with certain roles. Your site sends each visitor's role keys in
-    <code>HelpCenter("identify", { roles: [...] })</code>, signed into <code>userHash</code>.
+    Limit articles to people with certain roles. When you write or edit an article, choose whether everyone
+    can see it or only the roles you pick.
   </p>
   <%= link_to "New role", new_project_role_path(@project), class: "btn btn-primary" %>
 </div>
