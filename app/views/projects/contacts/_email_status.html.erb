@@ -1,0 +1,8 @@
+<%# locals: (contact:) %>
+<% if contact.email.nil? %>
+  <span class="badge bg-gray-100 text-gray-600 ring-gray-500/20">No email</span>
+<% elsif contact.subscribed? %>
+  <span class="badge bg-emerald-50 text-emerald-700 ring-emerald-600/20">Subscribed</span>
+<% else %>
+  <span class="badge bg-amber-50 text-amber-700 ring-amber-600/20">Unsubscribed</span>
+<% end %>

@@ -16,6 +16,8 @@ class Project < ApplicationRecord
   has_many :roles, dependent: :destroy
   has_many :popups, dependent: :destroy
   has_many :nps_surveys, dependent: :destroy
+  has_many :email_campaigns, dependent: :destroy
+  has_many :contacts, dependent: :delete_all
   has_many :audit_events, dependent: :delete_all
   has_many :search_queries, dependent: :delete_all
   has_many :contact_requests, dependent: :delete_all

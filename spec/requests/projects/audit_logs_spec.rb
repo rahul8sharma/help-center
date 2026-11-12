@@ -87,6 +87,14 @@ RSpec.describe "Project activity (audit log)" do
         expect(response.body).to include("No changes match these filters")
       end
 
+      it "by NPS survey, a type of its own", :aggregate_failures do
+        create(:audit_event, project: project, auditable_type: "NpsSurvey", auditable_label: "Q4 NPS")
+        get project_audit_log_path(project, type: "NpsSurvey")
+
+        expect(labels).to eq([ "Q4 NPS" ])
+        assert_select "select[name=type] option[selected][value=NpsSurvey]", text: "NPS survey"
+      end
+
       it "keeps the chosen filters in the form, the Clear link and the CSV link", :aggregate_failures do
         get project_audit_log_path(project, type: "Role", event: "updated", source: "staff")
 

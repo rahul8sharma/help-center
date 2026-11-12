@@ -1,0 +1,75 @@
+<% content_for :title, "Recipients · #{@campaign.name} · #{@project.name}" %>
+<%= render "projects/email_campaigns/tabs", project: @project, campaign: @campaign %>
+<% filters = params.permit(:filter, :q).to_h.compact_blank %>
+
+<% if @campaign.editable? %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">Not sent yet</p>
+    <p class="mt-1 text-sm text-gray-500">Once it's sent, everyone it went to is listed here, with whether they opened it and clicked.</p>
+  </div>
+<% else %>
+  <div class="mb-4 flex flex-wrap items-end gap-3">
+    <%= form_with url: project_email_campaign_recipients_path(@project, @campaign), method: :get, class: "flex flex-wrap items-end gap-3" do |form| %>
+      <div>
+        <%= form.label :q, "Search", class: "label" %>
+        <%= form.search_field :q, value: params[:q], placeholder: "Name or email", class: "input" %>
+      </div>
+      <div>
+        <%= form.label :filter, "Show", class: "label" %>
+        <%= form.select :filter, EmailDelivery::FILTERS.invert.to_a, { include_blank: "Everyone", selected: params[:filter] }, class: "input" %>
+      </div>
+      <%= form.submit "Filter", name: nil, class: "btn btn-primary" %>
+      <% if filters.any? %><%= link_to "Clear", project_email_campaign_recipients_path(@project, @campaign), class: "btn btn-secondary" %><% end %>
+    <% end %>
+  </div>
+
+  <% if @deliveries.any? %>
+    <div class="card overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+          <tr>
+            <th scope="col" class="px-4 py-3">Recipient</th>
+            <th scope="col" class="px-4 py-3">Status</th>
+            <th scope="col" class="px-4 py-3">Opened</th>
+            <th scope="col" class="px-4 py-3">Clicked</th>
+            <th scope="col" class="px-4 py-3">Unsubscribed</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <% @deliveries.each do |delivery| %>
+            <tr>
+              <td class="px-4 py-3">
+                <% if delivery.contact_id %>
+                  <%= link_to delivery.name || delivery.email, project_contact_path(@project, delivery.contact_id), class: "font-medium text-gray-900 hover:text-indigo-600" %>
+                <% else %>
+                  <span class="font-medium"><%= delivery.name || delivery.email %></span> <span class="text-xs text-gray-400">(contact deleted)</span>
+                <% end %>
+                <% if delivery.name %><p class="text-xs text-gray-500"><%= delivery.email %></p><% end %>
+              </td>
+              <td class="px-4 py-3">
+                <% css = { "sent" => "bg-emerald-50 text-emerald-700 ring-emerald-600/20", "pending" => "bg-gray-100 text-gray-600 ring-gray-500/20",
+                           "failed" => "bg-red-50 text-red-700 ring-red-600/20" }.fetch(delivery.status) %>
+                <span class="badge <%= css %>"><%= delivery.status == "pending" ? "Sending" : delivery.status.capitalize %></span>
+                <% if delivery.error %><p class="mt-1 max-w-56 text-xs text-red-700"><%= delivery.error %></p><% end %>
+              </td>
+              <% [ [ delivery.opened_at, delivery.opens_count ], [ delivery.clicked_at, delivery.clicks_count ] ].each do |at, count| %>
+                <td class="whitespace-nowrap px-4 py-3 text-gray-600">
+                  <% if at %><time datetime="<%= at.iso8601 %>" title="<%= l(at.utc, format: :long) %> UTC"><%= time_ago_in_words(at) %> ago</time><% if count > 1 %> <span class="text-xs text-gray-400">· <%= count %> times</span><% end %><% else %><span class="text-gray-400">—</span><% end %>
+                </td>
+              <% end %>
+              <td class="whitespace-nowrap px-4 py-3 text-gray-600">
+                <% if delivery.unsubscribed_at %><time datetime="<%= delivery.unsubscribed_at.iso8601 %>"><%= time_ago_in_words(delivery.unsubscribed_at) %> ago</time><% else %><span class="text-gray-400">—</span><% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "shared/pagination", pagination: @pagination, noun: "recipient",
+          path: ->(page) { project_email_campaign_recipients_path(@project, @campaign, **filters, page: (page if page > 1)) } %>
+  <% else %>
+    <div class="card px-6 py-12 text-center">
+      <p class="font-medium"><%= filters.any? ? "No recipients match" : "It went to nobody" %></p>
+    </div>
+  <% end %>
+<% end %>

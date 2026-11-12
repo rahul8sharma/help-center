@@ -1,0 +1,28 @@
+<%# locals: (project:, preview:, title:, contact_form: nil) %>
+<%# The preview with its controls: who it's previewed as, and desktop or phone width (CSS only: the iframe's
+    wrapper reads the checked radio with group-has). The preview itself is replaced as the form changes. %>
+<div class="group">
+  <div class="mb-3 flex flex-wrap items-center gap-3">
+    <h2 id="live_preview_title" class="mr-auto text-sm font-medium text-gray-500"><%= title %></h2>
+    <label class="flex items-center gap-2 text-xs text-gray-500">
+      Preview as
+      <%= select_tag :contact_id,
+            options_for_select([ [ "#{Contact::SAMPLE[:name]} (sample)", "" ] ] +
+              EmailPreview.contact_choices(project).map { |contact| [ "#{contact.display_name} · #{contact.email}", contact.id ] }, preview.contact.id),
+            form: contact_form, class: "input w-56 py-1 text-xs",
+            data: (contact_form ? {} : { email_preview_target: "contact", action: "email-preview#refresh" }) %>
+    </label>
+    <%# On a saved email's page the choice is a plain GET form (contact_form); on the form page, email-preview reads it. %>
+    <% if contact_form %><button form="<%= contact_form %>" class="btn btn-secondary btn-sm">Show</button><% end %>
+    <div class="flex gap-1 rounded-lg bg-gray-100 p-0.5 text-xs font-medium" role="radiogroup" aria-label="Preview width">
+      <% { "desktop" => "Desktop", "mobile" => "Phone" }.each_with_index do |(width, label), index| %>
+        <label class="cursor-pointer rounded-md px-2.5 py-1 text-gray-600 has-checked:bg-white has-checked:text-gray-900 has-checked:shadow-sm">
+          <input type="radio" name="preview_width" value="<%= width %>" class="sr-only" <%= "checked" if index.zero? %>> <%= label %>
+        </label>
+      <% end %>
+    </div>
+  </div>
+  <div class="mx-auto w-full transition-[max-width] group-has-[input[value=mobile]:checked]:max-w-[390px]">
+    <%= render "projects/email_campaigns/preview", preview: preview %>
+  </div>
+</div>

@@ -69,3 +69,5 @@ gem "cuprite", "~> 0.20.1", group: :test
 gem "simplecov", "~> 1.3", group: :test
 
 gem "active_storage_validations", "~> 4.1"
+
+gem "letter_opener_web", "~> 3.0", group: :development

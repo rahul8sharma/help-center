@@ -77,14 +77,12 @@ RSpec.describe AuditEvent do
       expect(summary(action: :created, auditable_type: "Article")).to eq("Created article")
       expect(summary(action: :updated, auditable_type: "Collection", changeset: { "name" => %w[A B] })).to eq("Updated collection")
       expect(summary(action: :deleted, auditable_type: "Popup")).to eq("Deleted popup")
-      expect(summary(action: :updated, auditable_type: "NpsSurvey", changeset: { "name" => %w[A B] })).to eq("Updated nps survey")
+      expect(summary(action: :updated, auditable_type: "NpsSurvey", changeset: { "name" => %w[A B] })).to eq("Updated NPS survey")
       expect(summary(action: :created, auditable_type: "Project")).to eq("Created project settings")
       expect(summary(action: :updated, auditable_type: "Project", changeset: { "name" => %w[A B] })).to eq("Updated project settings")
     end
 
     it "keeps the NPS acronym in capitals" do
-      pending "AuditEvent#summary downcases the whole type name (app/models/audit_event.rb:31), so it reads \"Created nps survey\""
-
       expect(summary(action: :created, auditable_type: "NpsSurvey")).to eq("Created NPS survey")
     end
 

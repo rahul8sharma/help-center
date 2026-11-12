@@ -10,6 +10,10 @@
 #     schedule: at 5am every day
 
 production:
+  # A backstop for scheduled emails: each has its own delayed job, but this catches any whose job was lost.
+  send_due_emails:
+    command: "EmailCampaign.due.find_each { |campaign| DeliverEmailCampaignJob.perform_later(campaign) }"
+    schedule: every minute
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

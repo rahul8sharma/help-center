@@ -1,0 +1,15 @@
+<% content_for :title, "Unsubscribe" %>
+<% contact = @delivery.contact %>
+<div class="card p-8 text-center">
+  <span class="mx-auto mb-4 grid size-12 place-items-center rounded-full bg-brand text-lg font-semibold text-brand-ink" aria-hidden="true"><%= @project.name.first.upcase %></span>
+  <% if @delivery.unsubscribed_at || contact&.unsubscribed_at %>
+    <h1 class="text-xl font-semibold">You're unsubscribed</h1>
+    <p class="mt-2 text-sm text-gray-600">
+      <%= @delivery.email %> won't get any more emails from <%= @project.name %>.
+    </p>
+  <% else %>
+    <h1 class="text-xl font-semibold">Unsubscribe from <%= @project.name %> emails?</h1>
+    <p class="mt-2 text-sm text-gray-600">We'll stop sending emails like this to <strong><%= @delivery.email %></strong>.</p>
+    <%= button_to "Unsubscribe", email_unsubscribe_path(token: @delivery.token), class: "btn btn-primary mt-6 w-full justify-center" %>
+  <% end %>
+</div>

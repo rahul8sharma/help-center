@@ -96,6 +96,32 @@ RSpec.describe "Audit trail" do
       expect(event).to have_attributes(auditable_type: "Popup", summary: "Updated popup", changeset: { "active" => [ false, true ] })
     end
 
+    it "logs an NPS survey's life: created, edited with its roles, switched off and deleted", :aggregate_failures do
+      post project_nps_surveys_path(project), params: { nps_survey: { name: "Q4 NPS", question: "Recommend us?", frequency: "once" } }
+      survey = project.nps_surveys.sole
+      patch project_nps_survey_path(project, survey),
+            params: { nps_survey: { question: "Would you recommend us?", audience: "restricted", role_ids: [ "", exhibitor.id ] } }
+      post project_nps_survey_activation_path(project, survey)
+      delete project_nps_survey_path(project, survey)
+
+      created, updated, activated, deleted = AuditEvent.order(:id)
+      expect(created).to have_attributes(auditable_type: "NpsSurvey", auditable_id: survey.id, auditable_label: "Q4 NPS", action: "created",
+                                         **staff)
+      expect(updated.changeset).to eq("question" => [ "Recommend us?", "Would you recommend us?" ],
+                                      "audience" => %w[everyone restricted], "roles" => [ [], %w[exhibitor] ])
+      expect(activated.changeset).to eq("active" => [ false, true ])
+      expect(deleted).to have_attributes(action: "deleted", auditable_label: "Q4 NPS")
+      expect(AuditEvent.order(:id).map(&:type_name).uniq).to eq([ "NPS survey" ])
+    end
+
+    it "logs the surveys copied into a copy of the project" do
+      create(:nps_survey, project: project, audience: :restricted, roles: [ exhibitor ])
+      post project_copy_path(project), params: { project: { name: "OneView EU", widget_tabs: [ "", "home" ] } }
+
+      copy = Project.find_by!(slug: "oneview-eu")
+      expect(copy.audit_events.find_by!(auditable_type: "NpsSurvey").changeset["roles"]).to eq([ [], %w[exhibitor] ])
+    end
+
     Project::CREDENTIALS.each do |credential|
       it "logs that the #{credential.humanize(capitalize: false)} was regenerated, without its value", :aggregate_failures do
         patch project_credential_path(project, credential)
@@ -176,6 +202,16 @@ RSpec.describe "Audit trail" do
 
   describe "the widget" do
     let(:token) { widget_token(project) }
+
+    it "logs nothing for an answer to an NPS survey", :aggregate_failures do
+      survey = create(:nps_survey, :active, :worded, project: project)
+      get project_path(project)
+      post widget_nps_survey_response_path(project.widget_key, survey, token: token), params: { score: 9 }
+      patch widget_nps_survey_response_path(project.widget_key, survey, token: token), params: { comment: "Great" }
+
+      expect(response).to have_http_status(:ok)
+      expect(AuditEvent.count).to eq(0)
+    end
 
     it "logs nothing, even right after a staff request", :aggregate_failures do
       article = create(:article, :published, project: project, title: "Downloading your bill of lading")

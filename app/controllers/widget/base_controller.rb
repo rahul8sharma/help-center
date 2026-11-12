@@ -41,9 +41,14 @@ module Widget
       render "widget/unavailable", status: :not_found
     end
 
+    # A new session starts on each page of the host site (the loader opens the widget and the
+    # popup frame without a token), which is when its signed-in user is recorded as a contact.
     def set_widget_session
-      @widget_session = WidgetSession.from_token(params[:token], project: @project) ||
-        StartSession.call(project: @project, params: params)
+      @widget_session = WidgetSession.from_token(params[:token], project: @project)
+      return if @widget_session
+
+      @widget_session = StartSession.call(project: @project, params: params)
+      Contacts::Track.call(project: @project, session: @widget_session)
     end
 
     # URLs are only built after set_widget_session has run.

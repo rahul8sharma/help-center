@@ -3,7 +3,10 @@
 # record, as it was named then) and, for an update, each changed field before and after.
 # Written by Audited; never edited afterwards.
 class AuditEvent < ApplicationRecord
-  TYPES = { "Article" => "Article", "Collection" => "Collection", "Popup" => "Popup", "NpsSurvey" => "NPS survey", "Role" => "Role", "Project" => "Project settings" }.freeze
+  TYPES = { "Article" => "Article", "Collection" => "Collection", "Popup" => "Popup", "NpsSurvey" => "NPS survey",
+            "EmailCampaign" => "Email", "Contact" => "Contact", "Role" => "Role", "Project" => "Project settings" }.freeze
+  # What an email's status change means, by the status it moved to.
+  EMAIL_STATUS_SUMMARIES = { "sending" => "Sent email", "scheduled" => "Scheduled email", "draft" => "Unscheduled email" }.freeze
   # Fields whose values are never stored, only that they changed.
   REDACTED = "[hidden]"
   # Fields shown as plain on and off, and keys shown by name.
@@ -27,8 +30,12 @@ class AuditEvent < ApplicationRecord
       "Regenerated the #{keys.map { |key| KEY_NAMES.fetch(key) }.to_sentence}"
     elsif auditable_type == "Project" && updated? && changeset.keys == [ "enabled" ]
       changeset["enabled"].last ? "Enabled the project" : "Disabled the project"
+    elsif auditable_type == "EmailCampaign" && updated? && (email_summary = EMAIL_STATUS_SUMMARIES[changeset.dig("status", 1)])
+      email_summary
+    elsif auditable_type == "Contact" && updated? && changeset.keys == [ "unsubscribed_at" ]
+      changeset["unsubscribed_at"].last ? "Unsubscribed contact from emails" : "Resubscribed contact to emails"
     else
-      "#{action.capitalize} #{type_name.downcase}"
+      "#{action.capitalize} #{type_name_in_sentence}"
     end
   end
 
@@ -38,6 +45,9 @@ class AuditEvent < ApplicationRecord
   end
 
   private
+
+  # Lowercase mid-sentence, except an acronym such as NPS.
+  def type_name_in_sentence = type_name.match?(/\A[A-Z]{2,}\b/) ? type_name : type_name.downcase
 
   def format_value(value)
     case value

@@ -59,6 +59,25 @@ survey.update!(
   ).merge(audience: :everyone, frequency: :once, active: true)
 )
 
+# The default email: the new UI release, a draft for everyone, personalised with variables. Once sent, it's left as it went.
+welcome = oneview.email_campaigns.find_or_initialize_by(name: "New OneView launch")
+if welcome.editable?
+  welcome.update!(
+    subject: %(Meet the new OneView, {{first_name | fallback: "there"}}),
+    preheader: "A redesigned dashboard, simpler navigation and help on every page.",
+    from_name: "The OneView team", template: :branded, audience: :everyone,
+    body: %(<h1>The new OneView is here</h1>) +
+          %(<div>Hi {{first_name | fallback: "there"}},</div>) +
+          %(<div>We've rebuilt OneView around what exhibitors told us they need most. The next time you sign in, you'll find:</div>) +
+          %(<ul><li><strong>A redesigned dashboard</strong> with your show's key dates and open tasks up front</li>) +
+          %(<li><strong>Simpler navigation</strong>, with everything one or two clicks away</li>) +
+          %(<li><strong>Help on every page</strong>: press the chat button to ask a question or browse the guides</li></ul>) +
+          %(<div>Everything you saved is right where you left it, so there's nothing to set up.</div>) +
+          %(<div><a href="https://example.com/oneview/whats-new">See everything that's new</a></div>) +
+          %(<div>Thanks for exhibiting with us,<br>The OneView team</div>)
+  )
+end
+
 puts <<~TEXT
   Seeded.
     Staff area:  http://localhost:3100

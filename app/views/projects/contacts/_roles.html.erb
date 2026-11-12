@@ -1,0 +1,11 @@
+<%# locals: (contact:, role_names:) %>
+<%# Role keys as the site sent them; a key with no role in the Roles tab shows as the key. %>
+<% if contact.role_keys.any? %>
+  <ul class="flex flex-wrap gap-1" aria-label="Roles">
+    <% contact.role_keys.each do |key| %>
+      <li class="chip <%= role_names[key] ? "bg-violet-50 text-violet-700 ring-violet-600/20" : "bg-white text-gray-500 ring-gray-300" %>" title="<%= key %>"><%= role_names[key] || key %></li>
+    <% end %>
+  </ul>
+<% else %>
+  <span class="text-gray-400">—</span>
+<% end %>

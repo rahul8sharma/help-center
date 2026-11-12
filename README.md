@@ -4,9 +4,9 @@ A help center we own, in the style of Intercom. Staff write **articles** in Acti
 
 Every project gets an **embeddable chat widget.** A one-line `<script>` adds a launcher that opens the messenger in an iframe. It has up to four tabs, which staff switch on and off per project: **Home** (greeting and shortcuts), **Ask AI** (the bot), **Articles** (collections to browse) and **Support** (the contact form). The bot answers by searching the project's published articles with Postgres full-text search (no AI/LLM). When nothing helps, it offers a "contact the team" form, which is emailed to the project's support address.
 
-Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, popups, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
+Staff work in the app itself, starting at the root URL: `/` lists the projects in a table (name, allowed websites, widget tabs, article count, status), each with Open, Edit, Copy and Enable/Disable. Projects are never deleted. Disabling one keeps it editable, but its widget only tells visitors that help isn't available. Copy opens the project form in a modal, prefilled as "<name> (copy)", so the name, tabs or anything else can be changed first. The copy gets the same collections and articles but its own widget key and identity secret, and none of the original's conversations or reports. Each project has its articles (each Draft, Published or Archived, and shown to everyone or to chosen roles), collections, roles, popups, NPS surveys, emails, contacts, the embed snippet, and a report covering top questions, questions with no answer, article feedback, contact requests and widget conversations.
 
-> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret, and can put a popup over every page of the sites that embed the widget. Keep it on your machine (`bin/dev` listens on localhost only) until login is added; it must not be deployed without one.
+> **No login for now.** Anyone who can reach the server can edit content and see each project's identity secret, can put a popup over every page of the sites that embed the widget, and can email every contact. Keep it on your machine (`bin/dev` listens on localhost only) until login is added; it must not be deployed without one.
 
 ## Setup
 
@@ -15,7 +15,7 @@ Requirements: Ruby 4.0.9 (see `.tool-versions`) and PostgreSQL. No Redis: jobs, 
 ```sh
 bundle install
 bin/rails db:prepare     # creates the databases and loads the schema (pg_trgm is enabled by a migration)
-bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) a "new OneView" release popup and the "OneView NPS" survey; prints the widget key
+bin/rails db:seed        # the OneView project with 12 collections, 58 articles (db/seeds/oneview.yml) a "new OneView" release popup, the "OneView NPS" survey and a draft "New OneView launch" email; prints the widget key
 bin/dev                  # http://localhost:3100: the app plus the Tailwind watcher (the exhibitor portal owns 5000)
 ```
 
@@ -23,7 +23,9 @@ Styling is Tailwind CSS v4, via `tailwindcss-rails` (standalone CLI, no Node). T
 
 | ENV | Purpose |
 |---|---|
-| `MAILER_FROM` | From address for outgoing mail (default `Help Center <no-reply@help-center.localhost>`) |
+| `MAILER_FROM` | From address for outgoing mail (default `Help Center <no-reply@help-center.localhost>`). Emails to contacts use its address with the email's own From name. |
+
+In development nothing reaches a real inbox: every email the app sends (contact requests, test emails, sent emails) lands in the dev mailbox at http://localhost:3100/letter_opener (`letter_opener_web`).
 
 ## Embedding the widget
 
@@ -101,6 +103,26 @@ On the host site a survey appears as a card in the corner, above the launcher, w
 
 The list shows each survey's roles, how often it's shown, how many people answered and its NPS (% promoters − % detractors, from −100 to 100). Its results page has an **Overview** tab (NPS, response rate, the group split, every score's count and the NPS week by week) and a **Responses** tab (each answer and comment, filterable by group and to those with comments, and downloadable as CSV). The seeded OneView project has an active "OneView NPS" survey, asked once of everyone.
 
+### Contacts and emails
+
+Like Intercom, the help center keeps a **contact** for each signed-in user your site tells it about, and staff can **email** them.
+
+**How people become contacts.** Intercom stores a user whenever its messenger boots with a `user_id` (and email, name and custom attributes), or when your server creates them through its API. This works the same way:
+1. **Automatically, from the widget.** When a page calls `HelpCenter("identify", { userId, name, email, roles, userHash })` and the `userHash` verifies, the user is added to the project's Contacts, or brought up to date, each time they open a page (`Contacts::Track`). Their name, email and roles are kept, with when they were first and last seen. Visitors who aren't signed in, or whose hash doesn't verify, are never added. The exhibitor portal already sends all of this, so its users appear as they use it.
+2. **From your server**, with `POST /api/v1/contacts` (create or update by `user_id`), to add people before they visit, or to keep names, emails, roles and unsubscribes in step.
+
+The `userHash` signs the user ID and roles but not the email, so the widget only fills in an email the contact doesn't have yet: a copied hash can't redirect someone's emails. Change an email through the API. Names update from the widget; a page that sends no roles keeps the roles the API set. The Contacts tab lists everyone, searchable and filterable by role and by whether they can be emailed. Each contact's page shows the emails they got, with buttons to unsubscribe, resubscribe or delete them.
+
+**Emails** (the Emails tab) are written like an Intercom outbound email:
+- an internal name, the subject, the preview text inboxes show after it, the From name (default: the project's name) and a Reply-to (default: the project's support email)
+- the message in Action Text, in a **Branded** template (brand-colour header above a white card) or a **Plain** one (like an email from a person)
+- **variables**, filled in per person, in the subject, preview text and message: `{{first_name}}`, `{{last_name}}`, `{{name}}`, `{{email}}`, `{{user_id}}`, `{{project_name}}`, each with an optional fallback: `{{first_name | fallback: "there"}}`. Insert buttons add them at the cursor; a misspelt one is flagged in the preview and stops the email being saved.
+- **send to** everyone or only contacts with chosen roles. Contacts without an email address, and those who unsubscribed, are skipped.
+
+The form has a **live preview**: the real email, rendered by the mailer, with an inbox header, as a sample person or any contact, at desktop or phone width, with how many contacts it will go to. A saved email can be sent as a **test** (with "[Test]" in the subject) to any address, **sent now**, or **scheduled** for a time (UTC). Once sent it can't be changed. Its page then shows how many were sent and failed, the open, click and unsubscribe rates, and a **Recipients** tab with each person's status, filterable and searchable.
+
+Every email carries an **unsubscribe** link and one-click unsubscribe headers (`List-Unsubscribe`, as Gmail and Yahoo require of bulk senders). Opens are counted with a tracking image and clicks through signed redirect links, so opens are approximate, as with every email tool. Sending runs in background jobs (`DeliverEmailCampaignJob`, then `SendEmailDeliveryJob` per person); mail server hiccups are retried. The seeded OneView project has a draft "New OneView launch" email for everyone.
+
 ### Trying it locally
 
 The seeded OneView project allows `http://localhost:3100` and `http://localhost:5000` (the portal) to embed the widget. To try it:
@@ -110,9 +132,9 @@ The seeded OneView project allows `http://localhost:3100` and `http://localhost:
 
 ## Activity (audit log)
 
-Each project's **Activity** page lists every change to its articles, collections, roles, popups and settings, newest first: who made it, when, whether in the staff area or through the REST API, and each changed field before and after. Keys are never shown, only that they were regenerated. It can be filtered by type, action and source, and downloaded as CSV.
+Each project's **Activity** page lists every change to its articles, collections, roles, popups, NPS surveys, emails (including sending and scheduling), contacts and settings, newest first: who made it, when, whether in the staff area or through the REST API, and each changed field before and after. Keys are never shown, only that they were regenerated. It can be filtered by type, action and source, and downloaded as CSV.
 
-There is no login yet, so every staff change is credited to one placeholder person, Rahul Sharma (rahul.sharma@saksoft.com), set in `app/models/actor.rb`. Changes through the API are credited to "REST API". Seeds and console changes aren't logged.
+There is no login yet, so every staff change is credited to one placeholder person, Rahul Sharma (rahul.sharma@saksoft.com), set in `app/models/actor.rb`. Changes through the API are credited to "REST API". Seeds, console changes, contacts recorded by the widget and unsubscribes from an email's link aren't logged.
 
 ## Keys and settings
 
@@ -141,6 +163,9 @@ For your servers, never browsers. Base URL `https://HELP_CENTER_HOST/api/v1`, wi
 | `POST /contact_requests` | `{ "contact_request": { name, email, message, page_url } }`, emailed like the widget's form |
 | `GET /nps_surveys`, `GET /nps_surveys/:id` | NPS surveys with their results |
 | `GET /nps_surveys/:id/responses` | A survey's answers; `group`, `comments=1` |
+| `GET /contacts`, `GET /contacts/:id` | Contacts; `user_id`, `email` filters |
+| `POST /contacts` | `{ "contact": { user_id, name, email, roles, unsubscribed } }`; creates, or updates the contact with that `user_id` |
+| `PATCH/DELETE /contacts/:id` | Change (only the fields sent) or delete a contact |
 | `GET/POST /popups`, `GET/PATCH/DELETE /popups/:id` | `{ "popup": { title, body, footer_text, link_url, link_label, audience, roles, frequency, max_views, starts_at, ends_at, active } }` |
 
 The Integration page has examples in curl, JavaScript, Python, Ruby, PHP, Java, C# and Go.

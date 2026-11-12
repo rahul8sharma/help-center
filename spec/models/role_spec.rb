@@ -13,6 +13,8 @@ RSpec.describe Role do
     it { is_expected.to have_many(:popups).through(:popup_roles) }
     it { is_expected.to have_many(:nps_survey_roles).dependent(:delete_all) }
     it { is_expected.to have_many(:nps_surveys).through(:nps_survey_roles) }
+    it { is_expected.to have_many(:email_campaign_roles).dependent(:delete_all) }
+    it { is_expected.to have_many(:email_campaigns).through(:email_campaign_roles) }
 
     it "unlinks its popups when deleted, keeping the popups", :aggregate_failures do
       popup = create(:popup, project: project, audience: :restricted, roles: [ role ])

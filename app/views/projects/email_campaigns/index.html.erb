@@ -1,0 +1,68 @@
+<% content_for :title, "Emails · #{@project.name}" %>
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+  <p class="mr-auto max-w-2xl text-sm text-gray-500">
+    Email the people who use your sites, everyone or only some roles, with their name and other details filled in.
+    <%= link_to pluralize(@contact_count, "contact"), project_contacts_path(@project), class: "text-indigo-600 hover:underline" %> can get emails now.
+  </p>
+  <%= link_to "New email", new_project_email_campaign_path(@project), class: "btn btn-primary" %>
+</div>
+
+<% if @campaigns.any? %>
+  <div class="card relative overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="border-b border-gray-200 bg-gray-50/80 text-left text-xs font-semibold uppercase tracking-wide text-gray-500">
+        <tr>
+          <th scope="col" class="px-4 py-3">Name</th>
+          <th scope="col" class="px-4 py-3">Send to</th>
+          <th scope="col" class="px-4 py-3 text-right">Sent</th>
+          <th scope="col" class="px-4 py-3 text-right">Opened</th>
+          <th scope="col" class="px-4 py-3 text-right">Clicked</th>
+          <th scope="col" class="px-4 py-3"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-100">
+        <% @campaigns.each do |campaign| %>
+          <% s = @stats.fetch(campaign.id) %>
+          <tr class="hover:bg-gray-50/60">
+            <td class="px-4 py-3">
+              <p class="flex items-center gap-2">
+                <%= link_to campaign.name, project_email_campaign_path(@project, campaign), class: "font-medium text-gray-900 hover:text-indigo-600" %>
+                <%= render "status", campaign: campaign %>
+              </p>
+              <p class="mt-0.5 max-w-64 truncate text-xs text-gray-500" title="<%= campaign.subject %>"><%= campaign.subject %></p>
+              <p class="text-xs text-gray-400">
+                <% if campaign.sent_at %>Sent <%= l(campaign.sent_at.to_date, format: :long) %>
+                <% elsif campaign.scheduled_at %>Goes out <%= l(campaign.scheduled_at, format: :short) %> UTC
+                <% else %>Edited <%= time_ago_in_words(campaign.updated_at) %> ago<% end %>
+              </p>
+            </td>
+            <td class="px-4 py-3"><div class="w-28"><%= render "projects/audience", record: campaign, role_count: @role_count %></div></td>
+            <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums"><%= campaign.editable? ? tag.span("—", class: "text-gray-400") : number_with_delimiter(s.sent) %></td>
+            <% [ s.opened, s.clicked ].each do |count| %>
+              <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums">
+                <% if s.rate(count) %><span class="font-medium"><%= s.rate(count) %>%</span><p class="text-xs text-gray-500"><%= number_with_delimiter(count) %></p><% else %><span class="text-gray-400">—</span><% end %>
+              </td>
+            <% end %>
+            <td class="whitespace-nowrap px-4 py-3 text-right">
+              <% if campaign.editable? %>
+                <%= link_to "Edit", edit_project_email_campaign_path(@project, campaign), class: "btn btn-secondary btn-sm", aria: { label: "Edit #{campaign.name}" } %>
+              <% else %>
+                <%= link_to "Report", project_email_campaign_path(@project, campaign), class: "btn btn-secondary btn-sm", aria: { label: "Report of #{campaign.name}" } %>
+              <% end %>
+              <%= button_to "Delete", project_email_campaign_path(@project, campaign), method: :delete, class: "btn btn-danger btn-sm",
+                    form: { class: "inline", data: { turbo_confirm: "Delete #{campaign.name}#{" and its stats" unless campaign.editable?}?" } }, aria: { label: "Delete #{campaign.name}" } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", pagination: @pagination, noun: "email",
+        path: ->(page) { project_email_campaigns_path(@project, page: (page if page > 1)) } %>
+<% else %>
+  <div class="card px-6 py-12 text-center">
+    <p class="font-medium">No emails yet</p>
+    <p class="mt-1 text-sm text-gray-500">Write one to tell your users what's new.</p>
+  </div>
+<% end %>

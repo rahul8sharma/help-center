@@ -111,6 +111,12 @@ RSpec.describe IntegrationGuide do
         .to eq(%(curl -X DELETE "https://help.example.com/api/v1/popups/ID" -H "Authorization: Bearer $HELP_CENTER_API_KEY"))
     end
 
+    it "fills in every ID of a nested path, keeping its query string" do
+      expect(endpoints[[ "GET", "/api/v1/nps_surveys/:nps_survey_id/responses" ]].curl)
+        .to eq(%(curl "https://help.example.com/api/v1/nps_surveys/ID/responses?group=detractor&comments=1" ) +
+               %(-H "Authorization: Bearer $HELP_CENTER_API_KEY"))
+    end
+
     it "has a summary for each" do
       expect(guide.endpoints.map(&:summary)).to all(be_present)
     end

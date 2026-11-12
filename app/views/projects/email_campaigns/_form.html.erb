@@ -1,0 +1,76 @@
+<%# The form beside a live preview. email-preview posts the form to EmailPreviewsController as staff type and shows
+    the email the mailer builds; variable-picker inserts {{variables}} where the cursor was. %>
+<div class="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+     data-controller="email-preview variable-picker" data-email-preview-url-value="<%= project_email_preview_path(project) %>">
+<%= form_with model: [ project, campaign ], class: "card", data: { email_preview_target: "form",
+      action: "input->email-preview#refresh change->email-preview#refresh trix-change->email-preview#refresh focusin->variable-picker#remember" } do |form| %>
+  <%= render "shared/errors", record: campaign %>
+  <div class="grid gap-5 p-6 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <%= form.label :name, class: "label" %>
+      <%= form.text_field :name, required: true, maxlength: EmailCampaign::NAME_LIMIT, class: "input" %>
+      <p class="hint">For you and your team; recipients never see it.</p>
+    </div>
+    <div>
+      <%= form.label :from_name, "From", class: "label" %>
+      <%= form.text_field :from_name, maxlength: EmailCampaign::FROM_NAME_LIMIT, placeholder: project.name, class: "input" %>
+      <p class="hint">The sender's name in the inbox. Empty uses the project's name.</p>
+    </div>
+    <div>
+      <%= form.label :reply_to, "Reply-to", class: "label" %>
+      <%= form.email_field :reply_to, placeholder: project.support_email || "you@example.com", class: "input" %>
+      <p class="hint">Where replies go. Empty uses the project's support email<%= " (none set)" unless project.support_email %>.</p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :subject, class: "label" %>
+      <%= form.text_field :subject, required: true, maxlength: EmailCampaign::SUBJECT_LIMIT, class: "input" %>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :preheader, "Preview text", class: "label" %>
+      <%= form.text_field :preheader, maxlength: EmailCampaign::PREHEADER_LIMIT, class: "input" %>
+      <p class="hint">The line inboxes show after the subject. Up to <%= EmailCampaign::PREHEADER_LIMIT %> characters.</p>
+    </div>
+    <div class="sm:col-span-2">
+      <%= form.label :body, "Message", class: "label" %>
+      <%= form.rich_textarea :body, class: "prose prose-sm max-w-none min-h-64" %>
+      <div class="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Insert a variable">
+        <span class="mr-1 text-xs font-medium text-gray-500">Insert:</span>
+        <% EmailVariables::VARIABLES.each do |name, label| %>
+          <button type="button" class="chip cursor-pointer bg-white text-gray-700 ring-gray-300 hover:bg-gray-50"
+                  data-action="variable-picker#insert" data-variable-picker-tag-param="<%= EmailVariables.tag(name) %>"><%= label %></button>
+        <% end %>
+      </div>
+      <p class="hint">
+        Variables are filled in for each person, in the subject, preview text and message. A fallback is used when someone has no value:
+        <code class="text-xs">{{first_name | fallback: "there"}}</code>.
+      </p>
+    </div>
+
+    <fieldset class="sm:col-span-2">
+      <legend class="label">Template</legend>
+      <div class="mt-1 grid gap-3 sm:grid-cols-2">
+        <% EmailCampaign::TEMPLATES.each do |template, description| %>
+          <%= form.label :"template_#{template}", class: "flex cursor-pointer gap-3 rounded-lg border border-gray-200 p-3 text-sm has-checked:border-indigo-500 has-checked:ring-1 has-checked:ring-indigo-500" do %>
+            <%= form.radio_button :template, template, class: "mt-0.5 border-gray-300 text-indigo-600 focus:ring-indigo-500" %>
+            <span><span class="font-medium"><%= template.capitalize %></span><span class="block text-gray-500"><%= description %></span></span>
+          <% end %>
+        <% end %>
+      </div>
+    </fieldset>
+
+    <%= render "projects/audience_fields", form: form, project: project, noun: "email", legend: "Send to",
+          hint: "It goes to the contacts with one of its roles, or to all of them. Contacts without an email address, and those who unsubscribed, are skipped." %>
+  </div>
+  <div class="flex flex-wrap items-center gap-2 border-t border-gray-100 px-6 py-4">
+    <%= form.submit campaign.persisted? ? "Save email" : "Save draft", class: "btn btn-primary" %>
+    <%= link_to "Cancel", campaign.persisted? ? project_email_campaign_path(project, campaign) : project_email_campaigns_path(project), class: "btn btn-secondary" %>
+    <p class="hint ml-auto mt-0">You can send a test, then send or schedule it, once it's saved.</p>
+  </div>
+<% end %>
+
+<section class="2xl:sticky 2xl:top-6" aria-labelledby="live_preview_title">
+  <%= render "projects/email_campaigns/preview_frame", project: project,
+        preview: EmailPreview.new(campaign: campaign, contact: Contact.sample(project)), title: "Live preview" %>
+  <p class="hint">How the email looks in an inbox. It updates as you type.</p>
+</section>
+</div>

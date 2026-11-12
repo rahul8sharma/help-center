@@ -300,7 +300,12 @@ class IntegrationGuide
     [ "DELETE", "/api/v1/popups/:id", "Deletes a popup.", "" ],
     [ "GET", "/api/v1/nps_surveys", "A page of NPS surveys, newest first, each with its results: nps, responses, people_shown, response_rate and the group counts.", "" ],
     [ "GET", "/api/v1/nps_surveys/:id", "One NPS survey with its results.", "" ],
-    [ "GET", "/api/v1/nps_surveys/:nps_survey_id/responses", "A page of a survey's answers, newest first. Filters: group (detractor, passive or promoter), comments=1 (only answers with a comment).", "?group=detractor&comments=1" ]
+    [ "GET", "/api/v1/nps_surveys/:nps_survey_id/responses", "A page of a survey's answers, newest first. Filters: group (detractor, passive or promoter), comments=1 (only answers with a comment).", "?group=detractor&comments=1" ],
+    [ "GET", "/api/v1/contacts", "A page of contacts (the people emails go to), most recently seen first. Filters: user_id, email.", "?email=ada@example.com" ],
+    [ "GET", "/api/v1/contacts/:id", "One contact.", "" ],
+    [ "POST", "/api/v1/contacts", "Adds a contact, or updates the one with this user_id. Fields: user_id (required), name, email, roles (role keys), unsubscribed (true or false).", %( #{JSON_BODY} -d '{"contact":{"user_id":"42","name":"Ada Lovelace","email":"ada@example.com","roles":["exhibitor"]}}') ],
+    [ "PATCH", "/api/v1/contacts/:id", "Changes a contact. Send only the fields to change; {\"unsubscribed\": true} stops their emails.", %( #{JSON_BODY} -d '{"contact":{"unsubscribed":true}}') ],
+    [ "DELETE", "/api/v1/contacts/:id", "Deletes a contact. Their site adds them again the next time it identifies them.", "" ]
   ].freeze
 
   attr_reader :project, :base_url

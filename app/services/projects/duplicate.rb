@@ -1,8 +1,8 @@
 module Projects
-  # Saves a copy of a project (see BuildCopy) with all its collections, roles, articles, popups and NPS surveys.
-  # The copy gets its own widget key and identity secret, and none of the original's
-  # visitor data (conversations, searches, feedback, contact requests, popup and survey views, survey
-  # responses, activity). Returns the
+  # Saves a copy of a project (see BuildCopy) with all its collections, roles, articles, popups, NPS surveys
+  # and emails (each a draft, as the copy has nobody to send to yet). The copy gets its own widget key and
+  # identity secret, and none of the original's visitor data (contacts, conversations, searches, feedback,
+  # contact requests, popup and survey views, survey responses, email stats, activity). Returns the
   # copy, unsaved and with errors when the form's attributes are invalid.
   class Duplicate < ApplicationService
     COLLECTION_ATTRIBUTES = %w[name slug description icon position].freeze
@@ -11,6 +11,7 @@ module Projects
     POPUP_ATTRIBUTES = %w[title footer_text link_label link_url audience frequency max_views starts_at ends_at active].freeze
     SURVEY_ATTRIBUTES = %w[name question low_label high_label detractor_follow_up passive_follow_up promoter_follow_up
                            thank_you_message audience frequency max_views starts_at ends_at active].freeze
+    EMAIL_ATTRIBUTES = %w[name subject preheader from_name reply_to template audience].freeze
 
     def initialize(project:, attributes: {}, builder: BuildCopy)
       @project = project
@@ -26,6 +27,7 @@ module Projects
           copy_articles(copy, copy_collections(copy), roles)
           copy_popups(copy, roles)
           copy_surveys(copy, roles)
+          copy_emails(copy, roles)
         end
       end
       copy
@@ -68,6 +70,14 @@ module Projects
       @project.nps_surveys.includes(:nps_survey_roles).find_each do |survey|
         save_as_is(copy.nps_surveys.new(
           survey.attributes.slice(*SURVEY_ATTRIBUTES).merge(roles: roles.values_at(*survey.nps_survey_roles.map(&:role_id)))
+        ))
+      end
+    end
+
+    def copy_emails(copy, roles)
+      @project.email_campaigns.with_rich_text_body.includes(:email_campaign_roles).find_each do |email|
+        save_as_is(copy.email_campaigns.new(
+          email.attributes.slice(*EMAIL_ATTRIBUTES).merge(body: email.body.body, roles: roles.values_at(*email.email_campaign_roles.map(&:role_id)))
         ))
       end
     end

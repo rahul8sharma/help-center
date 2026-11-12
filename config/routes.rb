@@ -21,6 +21,19 @@ Rails.application.routes.draw do
         resources :responses, only: :index, module: :nps_surveys
         resource :activation, only: %i[create destroy], module: :nps_surveys
       end
+      # Emails: `delivery` sends one now, `schedule` sets or clears its send time.
+      resource :email_preview, only: :create
+      resources :email_campaigns, path: "emails" do
+        scope module: :email_campaigns do
+          resources :recipients, only: :index
+          resource :delivery, only: :create
+          resource :schedule, only: %i[create destroy]
+          resource :test_email, only: :create
+        end
+      end
+      resources :contacts, only: %i[index show destroy] do
+        resource :subscription, only: %i[create destroy], module: :contacts
+      end
       resources :conversations, only: :show
       resources :articles, param: :slug do
         resource :publication, only: %i[create destroy], module: :articles
@@ -41,10 +54,22 @@ Rails.application.routes.draw do
       resources :nps_surveys, only: %i[index show] do
         resources :responses, only: :index, module: :nps_surveys
       end
+      resources :contacts, except: %i[new edit]
       # Anything else under /api/v1 is a JSON 404, not Rails' HTML page.
       match "*path", to: "missing#show", via: :all
     end
   end
+
+  # The links in campaign emails (EmailCampaignMailer), found by the delivery's secret `token`, which goes
+  # in the query string so filter_parameters keeps it out of the logs (a path segment would be logged).
+  scope "email", module: :email_deliveries, as: :email do
+    resource :open, only: :show
+    resource :click, only: :show
+    resource :unsubscribe, only: %i[show create]
+  end
+
+  # The dev mailbox: every email the app sends in development, at /letter_opener.
+  mount LetterOpenerWeb::Engine, at: "/letter_opener" if Rails.env.development?
 
   # The embeddable messenger, loaded in an iframe by public/widget/v1/loader.js.
   scope "widget/:widget_key", module: :widget, as: :widget do

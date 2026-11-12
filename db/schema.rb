@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_132300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -109,7 +109,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
     t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
     t.index ["project_id", "created_at"], name: "index_audit_events_on_project_id_and_created_at"
     t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying]::text[])", name: "audit_events_action_check"
-    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
+    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'EmailCampaign'::character varying, 'Contact'::character varying, 'Role'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
     t.check_constraint "source::text = ANY (ARRAY['staff'::character varying, 'api'::character varying]::text[])", name: "audit_events_source_check"
   end
 
@@ -139,6 +139,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
     t.index ["project_id", "created_at"], name: "index_contact_requests_on_project_id_and_created_at"
   end
 
+  create_table "contacts", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "external_id", null: false
+    t.string "email"
+    t.string "name"
+    t.string "role_keys", default: [], null: false, array: true
+    t.datetime "first_seen_at"
+    t.datetime "last_seen_at"
+    t.datetime "unsubscribed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "external_id"], name: "index_contacts_on_project_id_and_external_id", unique: true
+    t.index ["project_id", "last_seen_at"], name: "index_contacts_on_project_id_and_last_seen_at"
+    t.index ["role_keys"], name: "index_contacts_on_role_keys", using: :gin
+    t.check_constraint "char_length(email::text) <= 255 AND email::text ~ '^[^@[:space:]]+@[^@[:space:]]+$'::text", name: "contacts_email_format"
+    t.check_constraint "char_length(external_id::text) >= 1 AND char_length(external_id::text) <= 255", name: "contacts_external_id_length"
+    t.check_constraint "char_length(name::text) <= 120", name: "contacts_name_length"
+  end
+
   create_table "conversations", force: :cascade do |t|
     t.bigint "project_id", null: false
     t.string "visitor_token", null: false
@@ -151,6 +170,64 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["project_id", "visitor_token"], name: "index_conversations_on_project_id_and_visitor_token", unique: true
+  end
+
+  create_table "email_campaign_roles", force: :cascade do |t|
+    t.bigint "email_campaign_id", null: false
+    t.bigint "role_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["email_campaign_id", "role_id"], name: "index_email_campaign_roles_on_email_campaign_id_and_role_id", unique: true
+    t.index ["role_id"], name: "index_email_campaign_roles_on_role_id"
+  end
+
+  create_table "email_campaigns", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.string "name", null: false
+    t.string "subject", null: false
+    t.string "preheader"
+    t.string "from_name"
+    t.string "reply_to"
+    t.string "template", default: "branded", null: false
+    t.string "audience", default: "everyone", null: false
+    t.string "status", default: "draft", null: false
+    t.datetime "scheduled_at"
+    t.datetime "sent_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_email_campaigns_on_project_id"
+    t.check_constraint "(status::text = 'scheduled'::text) = (scheduled_at IS NOT NULL)", name: "email_campaigns_schedule_check"
+    t.check_constraint "(status::text = 'sent'::text) = (sent_at IS NOT NULL)", name: "email_campaigns_sent_check"
+    t.check_constraint "audience::text = ANY (ARRAY['everyone'::character varying, 'restricted'::character varying]::text[])", name: "email_campaigns_audience_check"
+    t.check_constraint "char_length(name::text) >= 1 AND char_length(name::text) <= 80", name: "email_campaigns_name_length"
+    t.check_constraint "char_length(preheader::text) <= 150 AND char_length(from_name::text) <= 80 AND char_length(reply_to::text) <= 255", name: "email_campaigns_text_length"
+    t.check_constraint "char_length(subject::text) >= 1 AND char_length(subject::text) <= 150", name: "email_campaigns_subject_length"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'scheduled'::character varying, 'sending'::character varying, 'sent'::character varying]::text[])", name: "email_campaigns_status_check"
+    t.check_constraint "template::text = ANY (ARRAY['branded'::character varying, 'plain'::character varying]::text[])", name: "email_campaigns_template_check"
+  end
+
+  create_table "email_deliveries", force: :cascade do |t|
+    t.bigint "email_campaign_id", null: false
+    t.bigint "contact_id"
+    t.string "email", null: false
+    t.string "name"
+    t.string "token", null: false
+    t.string "status", default: "pending", null: false
+    t.string "error"
+    t.datetime "sent_at"
+    t.datetime "opened_at"
+    t.datetime "clicked_at"
+    t.datetime "unsubscribed_at"
+    t.integer "opens_count", default: 0, null: false
+    t.integer "clicks_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["contact_id"], name: "index_email_deliveries_on_contact_id"
+    t.index ["email_campaign_id", "contact_id"], name: "index_email_deliveries_on_email_campaign_id_and_contact_id", unique: true
+    t.index ["email_campaign_id", "status"], name: "index_email_deliveries_on_email_campaign_id_and_status"
+    t.index ["token"], name: "index_email_deliveries_on_token", unique: true
+    t.check_constraint "opens_count >= 0 AND clicks_count >= 0", name: "email_deliveries_counts_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'sent'::character varying, 'failed'::character varying]::text[])", name: "email_deliveries_status_check"
   end
 
   create_table "messages", force: :cascade do |t|
@@ -328,7 +405,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_131900) do
   add_foreign_key "collections", "projects"
   add_foreign_key "contact_requests", "conversations", on_delete: :nullify
   add_foreign_key "contact_requests", "projects"
+  add_foreign_key "contacts", "projects"
   add_foreign_key "conversations", "projects"
+  add_foreign_key "email_campaign_roles", "email_campaigns", on_delete: :cascade
+  add_foreign_key "email_campaign_roles", "roles", on_delete: :cascade
+  add_foreign_key "email_campaigns", "projects"
+  add_foreign_key "email_deliveries", "contacts", on_delete: :nullify
+  add_foreign_key "email_deliveries", "email_campaigns", on_delete: :cascade
   add_foreign_key "messages", "conversations", on_delete: :cascade
   add_foreign_key "nps_responses", "nps_surveys", on_delete: :cascade
   add_foreign_key "nps_survey_roles", "nps_surveys", on_delete: :cascade

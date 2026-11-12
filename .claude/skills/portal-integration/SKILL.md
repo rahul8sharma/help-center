@@ -35,6 +35,7 @@ Things that were checked and need no change:
 - The OneView project's **Allowed origins** must include the portal's origin. `http://localhost:5000` is seeded; production origins get added when it's deployed.
 - Regenerating the widget key or identity secret on the project's Settings page, or rebuilding and reseeding the dev database, breaks the portal until the helper's constants get the new values.
 - Changing the identify payload, the HMAC or the loader path here means changing `HelpCenterHelper` and its specs in the portal too.
+- The portal's signed-in users become **contacts** in the help center (Contacts tab) with no portal change: each page's verified `identify` upserts the user's name and role, and their email the first time (`Contacts::Track` never overwrites an email from the widget: it isn't signed), and the Emails tab sends to them. A portal user who changes their email keeps the old one here until the portal (or someone) updates it through `PATCH /api/v1/contacts/:id`. Dropping `name` or `email` from `help_center_identity` keeps the last values; a user whose email is missing can't be emailed. Contacts are keyed by the portal's user id, so changing what `userId` sends creates new contacts.
 - Popups (the help center's Popups tab) appear in the portal with no portal change: the loader asks for one on each page view. They depend on the portal's `identify` running before the loader (the partial's order), so a popup for some roles finds the signed-in user's role.
 
 ## Verifying

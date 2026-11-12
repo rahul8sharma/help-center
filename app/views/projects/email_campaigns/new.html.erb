@@ -1,0 +1,3 @@
+<% content_for :title, "New email · #{@project.name}" %>
+<p class="mb-4 text-sm"><%= link_to "Emails", project_email_campaigns_path(@project), class: "text-gray-500 hover:text-gray-900" %> <span class="text-gray-400" aria-hidden="true">/</span> New email</p>
+<%= render "form", project: @project, campaign: @campaign %>

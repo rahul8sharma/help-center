@@ -1,0 +1,52 @@
+<% content_for :title, "#{@contact.display_name} · #{@project.name}" %>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <div class="mr-auto min-w-0">
+    <p class="text-sm"><%= link_to "Contacts", project_contacts_path(@project), class: "text-gray-500 hover:text-gray-900" %> <span class="text-gray-400" aria-hidden="true">/</span></p>
+    <h2 class="flex items-center gap-2 truncate text-xl font-semibold tracking-tight"><%= @contact.display_name %> <%= render "email_status", contact: @contact %></h2>
+  </div>
+  <% if @contact.email %>
+    <% if @contact.subscribed? %>
+      <%= button_to "Unsubscribe", project_contact_subscription_path(@project, @contact), method: :delete, class: "btn btn-secondary btn-sm", form: { class: "inline" } %>
+    <% else %>
+      <%= button_to "Subscribe again", project_contact_subscription_path(@project, @contact), class: "btn btn-secondary btn-sm", form: { class: "inline",
+            data: { turbo_confirm: "Only do this if #{@contact.display_name} asked to get emails again." } } %>
+    <% end %>
+  <% end %>
+  <%= button_to "Delete", project_contact_path(@project, @contact), method: :delete, class: "btn btn-danger btn-sm",
+        form: { class: "inline", data: { turbo_confirm: "Delete #{@contact.display_name}? They're added again the next time your site identifies them." } } %>
+</div>
+
+<div class="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+  <section class="card p-5 text-sm" aria-labelledby="profile_title">
+    <h3 id="profile_title" class="mb-3 font-semibold">Profile</h3>
+    <dl class="space-y-3">
+      <div><dt class="text-gray-500">Name</dt><dd><%= @contact.name || tag.span("Not given", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-gray-500">Email</dt><dd class="break-all"><%= @contact.email || tag.span("Not given", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-gray-500">User ID</dt><dd><code class="text-xs"><%= @contact.external_id %></code></dd></div>
+      <div><dt class="text-gray-500">Roles</dt><dd class="mt-1"><%= render "roles", contact: @contact, role_names: @role_names %></dd></div>
+      <div><dt class="text-gray-500">First seen</dt><dd><%= @contact.first_seen_at ? l(@contact.first_seen_at, format: :long) : tag.span("Never on your site", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-gray-500">Last seen</dt><dd><%= @contact.last_seen_at ? "#{time_ago_in_words(@contact.last_seen_at)} ago" : tag.span("—", class: "text-gray-400") %></dd></div>
+      <div><dt class="text-gray-500">Added</dt><dd><%= l(@contact.created_at, format: :long) %></dd></div>
+      <% if @contact.unsubscribed_at %><div><dt class="text-gray-500">Unsubscribed</dt><dd><%= l(@contact.unsubscribed_at, format: :long) %></dd></div><% end %>
+    </dl>
+  </section>
+
+  <section class="card" aria-labelledby="emails_title">
+    <h3 id="emails_title" class="border-b border-gray-100 px-5 py-4 font-semibold">Emails</h3>
+    <% if @deliveries.any? %>
+      <ul class="divide-y divide-gray-100 text-sm">
+        <% @deliveries.each do |delivery| %>
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3">
+            <%= link_to delivery.email_campaign.name, project_email_campaign_path(@project, delivery.email_campaign), class: "mr-auto font-medium text-gray-900 hover:text-indigo-600" %>
+            <span class="text-xs text-gray-500">
+              <%= delivery.failed? ? "Failed" : delivery.sent_at ? "Sent #{time_ago_in_words(delivery.sent_at)} ago" : "Sending" %>
+              <%= " · Opened" if delivery.opened_at %><%= " · Clicked" if delivery.clicked_at %><%= " · Unsubscribed" if delivery.unsubscribed_at %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="px-5 py-8 text-center text-sm text-gray-500">No emails sent to them yet.</p>
+    <% end %>
+  </section>
+</div>

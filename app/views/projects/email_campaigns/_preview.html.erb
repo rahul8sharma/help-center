@@ -1,0 +1,36 @@
+<%# locals: (preview:) %>
+<%# An inbox's view of the email: sender, subject and preview text, then the email the mailer built, in a sandboxed
+    iframe (srcdoc: its own document, so the email's styles can't leak into the page, and no scripts run). %>
+<% campaign = preview.campaign %>
+<div id="email_preview" class="card overflow-hidden">
+  <div class="border-b border-gray-100 px-5 py-4 text-sm">
+    <div class="flex items-center gap-3">
+      <span class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold"
+            style="background: <%= campaign.project.brand_color %>; color: <%= text_color_on(campaign.project.brand_color) %>" aria-hidden="true"><%= campaign.sender_name.first.upcase %></span>
+      <div class="min-w-0">
+        <p class="truncate"><span class="font-semibold"><%= campaign.sender_name %></span> <span class="text-gray-500">&lt;<%= preview.from_address %>&gt;</span></p>
+        <p class="truncate text-xs text-gray-500">
+          To <%= preview.to %><% if campaign.reply_to_address %> · Reply-to <%= campaign.reply_to_address %><% end %>
+        </p>
+      </div>
+    </div>
+    <p class="mt-3 text-base font-semibold <%= "text-gray-400" if campaign.subject.blank? %>"><%= campaign.subject.blank? ? "Your subject" : preview.subject %></p>
+    <% if preview.preheader.present? %><p class="truncate text-gray-500"><%= preview.preheader %></p><% end %>
+  </div>
+  <iframe srcdoc="<%= preview.html %>" sandbox="" title="Email preview" class="block h-[34rem] w-full bg-white" loading="lazy"></iframe>
+  <% if campaign.editable? || preview.unknown_variables.any? %>
+  <div class="space-y-1 border-t border-gray-100 bg-gray-50 px-5 py-3 text-xs text-gray-600">
+    <% if campaign.editable? %>
+    <p>
+      Goes to <strong class="text-gray-900"><%= pluralize(preview.recipient_count, "contact") %></strong>
+      <% if preview.skipped_count.positive? %>(<%= preview.skipped_count %> more in its audience have no email address or unsubscribed)<% end %>.
+    </p>
+    <% end %>
+    <% if preview.unknown_variables.any? %>
+      <p class="font-medium text-amber-700" role="status">
+        Not a variable: <%= preview.unknown_variables.map { |name| "{{#{name}}}" }.to_sentence %>. Use the Insert buttons to add one.
+      </p>
+    <% end %>
+  </div>
+  <% end %>
+</div>

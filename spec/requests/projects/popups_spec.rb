@@ -172,7 +172,7 @@ RSpec.describe "Project popups" do
       assert_select "input[name='popup[max_views]'][min='2'][max='50']"
       assert_select "input[name='popup[active]'][type=checkbox]"
       assert_select "a[href=?]", project_popups_path(project), text: "Cancel"
-      expect(response.body).to include("Visitors see the popup if it's for everyone")
+      assert_select "p.hint", text: /Visitors see the popup if it's for everyone/
     end
 
     it "points to the Roles tab when the project has no roles", :aggregate_failures do

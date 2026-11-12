@@ -1,0 +1,28 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "cc2b186cf7648be8ddb5382b3d1df817130e6fff26fd0d831712721c207399b2",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/email_deliveries/clicks_controller.rb",
+      "line": 8,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(EmailDelivery.link_verifier.verified(params[:url].to_s, :purpose => @delivery.link_purpose), :allow_other_host => true)",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "EmailDeliveries::ClicksController",
+        "method": "show"
+      },
+      "user_input": "params[:url].to_s",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "Email click tracking: the target is a signed message (EmailDelivery.link_verifier) that only EmailCampaignMailer creates, with a purpose tied to this delivery's token, so it only ever redirects to a link that was in that email. An unsigned, tampered or other-delivery url is a 404."
+    }
+  ],
+  "brakeman_version": "8.0.0"
+}

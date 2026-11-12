@@ -1,8 +1,8 @@
-<%# locals: (form:, project:, noun:) %>
-<%# "Visible to" for an article or popup (RoleAudience). The role list shows only while "Specific roles" is checked:
+<%# locals: (form:, project:, noun:, hint: nil, legend: "Visible to") %>
+<%# "Visible to" for an article, popup, survey or email (RoleAudience); `hint` replaces the default hint. The role list shows only while "Specific roles" is checked:
     group-has-[] reads the radio, no JS. (No underscores in the selector: Tailwind turns them into spaces.) %>
-<fieldset class="group sm:col-span-3">
-  <legend class="label">Visible to</legend>
+<fieldset class="group sm:col-span-full">
+  <legend class="label"><%= legend %></legend>
   <div class="mt-1 flex flex-wrap gap-x-6 gap-y-2">
     <%= form.label :audience_everyone, class: "flex items-center gap-2 text-sm" do %>
       <%= form.radio_button :audience, "everyone", class: "border-gray-300 text-indigo-600 focus:ring-indigo-500" %> Everyone
@@ -19,7 +19,7 @@
         <% end %>
       <% end %>
     </div>
-    <p class="hint">Visitors see the <%= noun %> if it's for everyone, or if your site says they have one of its roles.</p>
+    <p class="hint"><%= hint || "Visitors see the #{noun} if it's for everyone, or if your site says they have one of its roles." %></p>
   <% else %>
     <p class="hint">Add roles in the <%= link_to "Roles", project_roles_path(project), class: "text-indigo-600 hover:underline" %> tab to limit <%= noun.pluralize %> to them.</p>
   <% end %>

@@ -1,4 +1,4 @@
-# Who an article or popup is for. A site embedding the widget names the visitor's roles
+# Who an article, popup, survey or email is for. A site embedding the widget names the visitor's roles
 # by key in HelpCenter("identify", { roles: [...] }); see RoleAudience.visible_to.
 class Role < ApplicationRecord
   include Audited
@@ -12,6 +12,8 @@ class Role < ApplicationRecord
   has_many :popups, through: :popup_roles
   has_many :nps_survey_roles, dependent: :delete_all
   has_many :nps_surveys, through: :nps_survey_roles
+  has_many :email_campaign_roles, dependent: :delete_all
+  has_many :email_campaigns, through: :email_campaign_roles
 
   normalizes :name, with: ->(name) { name.squish }
   normalizes :key, with: ->(key) { key.strip.downcase }
