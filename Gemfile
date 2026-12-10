@@ -65,7 +65,7 @@ gem "factory_bot_rails", "~> 6.5", groups: [ :development, :test ]
 
 gem "shoulda-matchers", "~> 8.0", group: :test
 gem "capybara", "~> 3.40", group: :test
-gem "cuprite", "~> 0.20.1", group: :test
+gem "cuprite", "~> 1.0", group: :test
 gem "simplecov", "~> 1.3", group: :test
 
 gem "active_storage_validations", "~> 4.1"
