@@ -1,7 +1,12 @@
 <% content_for :hero do %>
   <%# The brand fades into the page grey, and the cards below overlap the fade (-mt-24). %>
   <section class="-mx-4 -mt-4 bg-linear-to-b from-brand from-45% to-brand/0 px-6 pt-6 pb-32 text-white">
-    <span class="grid size-10 place-items-center rounded-xl bg-white/20 text-lg font-bold ring-1 ring-white/30" aria-hidden="true"><%= @project.name.first.upcase %></span>
+    <%# The logo on a white tile, so a dark logo still reads on the brand colour. %>
+    <% if @project.logo.attached? %>
+      <%= image_tag project_logo_path(@project), alt: "#{@project.name} logo", class: "h-12 w-auto max-w-40 rounded-xl bg-white object-contain p-1.5 shadow-sm" %>
+    <% else %>
+      <span class="grid size-10 place-items-center rounded-xl bg-white/20 text-lg font-bold ring-1 ring-white/30" aria-hidden="true"><%= @project.name.first.upcase %></span>
+    <% end %>
     <h1 class="mt-8 text-[28px] leading-tight font-bold">
       <span class="block text-white/75">Hi<%= " #{@widget_session.name}" if @widget_session.name %> 👋</span>
       <span class="block">How can we help?</span>

@@ -5,8 +5,8 @@
 module Audited
   extend ActiveSupport::Concern
 
-  # Bookkeeping fields nobody needs to see in the log.
-  IGNORED = %w[id project_id created_at updated_at body_plain api_key_last_used_at position].freeze
+  # Bookkeeping fields nobody needs to see in the log (remove_logo is the form's box; the logo's own change is logged).
+  IGNORED = %w[id project_id created_at updated_at body_plain api_key_last_used_at position remove_logo].freeze
   SECRETS = %w[widget_key identity_secret api_key access_token connection_url signing_secret].freeze
   MAX_VALUE_LENGTH = 300
 

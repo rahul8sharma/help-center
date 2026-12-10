@@ -15,6 +15,12 @@ RSpec.describe DataConnector do
     expect(build(:data_connector, connection_url: "")).not_to be_valid
   end
 
+  it "refuses options in a database address, which could switch the role after connecting" do
+    connector = build(:data_connector, connection_url: "postgres://admin@localhost/db?sslmode=require&options=-c%20role%3Dreader")
+
+    expect(connector.tap(&:valid?).errors[:connection_url]).to include("can't set options")
+  end
+
   it "needs a web address and a signing secret for an API", :aggregate_failures do
     expect(build(:data_connector, :api)).to be_valid
     expect(build(:data_connector, :api, connection_url: "postgres://host/db")).not_to be_valid

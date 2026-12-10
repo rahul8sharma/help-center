@@ -12,6 +12,16 @@ RSpec.describe "Widget conversation" do
     end
   end
 
+  it "shows the project's logo as the bot's avatar, else the Ask AI icon", :aggregate_failures do
+    get widget_conversation_path(project.widget_key, token: token)
+    assert_select "#greeting img", count: 0
+    assert_select "#greeting span.bg-brand svg"
+
+    project.update!(logo: Rack::Test::UploadedFile.new(StringIO.new("<svg/>"), "image/svg+xml", original_filename: "logo.svg"))
+    get widget_conversation_path(project.widget_key, token: token)
+    assert_select "#greeting img[src$='/logo.svg']:not([src*='token'])"
+  end
+
   context "with messages" do
     let(:conversation) { create(:conversation, project: project, viewer: "visitor:#{WidgetHelpers::VISITOR}") }
     let(:article) { create(:article, :published, project: project, title: "Bill of lading") }

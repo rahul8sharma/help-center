@@ -1,0 +1,13 @@
+<%# locals: (ticket:) %>
+<%# One ticket on a chat: a link to its page, in a new tab so the chat stays open. %>
+<%= link_to inbox_chat_ticket_path(ticket.chat, ticket), target: "_blank", rel: "noopener",
+      title: "Open the ticket in a new tab",
+      class: "group flex items-start gap-2 rounded-lg bg-white px-3 py-2 text-left text-sm ring-1 ring-gray-200 hover:ring-indigo-300" do %>
+  <%= render "inbox/chats/ticket_type", ticket: ticket %>
+  <span class="min-w-0 flex-1">
+    <span class="block font-medium break-words group-hover:text-indigo-700"><%= ticket.title %></span>
+    <span class="block text-xs text-gray-500"><%= ticket.number %> · P<%= ticket.priority_name %> · <%= ticket.teammate&.name || "Former teammate" %> · <%= l(ticket.created_at.to_date, format: :long) %></span>
+  </span>
+  <span class="text-gray-400 group-hover:text-indigo-600" aria-hidden="true">↗</span>
+  <span class="sr-only">(opens in a new tab)</span>
+<% end %>

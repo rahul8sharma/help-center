@@ -73,6 +73,7 @@ RSpec.describe "API: popups" do
     it_behaves_like "an authenticated API endpoint"
 
     it "creates the popup", :aggregate_failures do
+      travel_to Time.utc(2026, 11, 1) # before its dates, so it's scheduled
       expect { call_api(headers) }.to change(project.popups, :count).by(1)
 
       popup = project.popups.last

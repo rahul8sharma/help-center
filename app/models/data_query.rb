@@ -13,7 +13,9 @@ class DataQuery < ApplicationRecord
                        vacuum analyze reindex cluster refresh listen notify prepare execute deallocate share set reset
                        discard import security].freeze
   # Functions that write, run other SQL, reach other servers, signal other sessions or change settings.
-  FORBIDDEN_FUNCTIONS = /\b(pg_\w+|dblink\w*|lo_\w+|nextval|setval|set_config|query_to_\w+|table_to_\w+|cursor_to_\w+|database_to_\w+|schema_to_\w+)\s*\(/i
+  FORBIDDEN_FUNCTIONS = /\b(pg_\w+|dblink\w*|lo_\w+|nextval|setval|set_config|query_to_\w+|table_to_\w+|cursor_to_\w+|database_to_\w+|schema_to_\w+|ts_stat|ts_rewrite)\s*\(/i
+  # String literals ('…', '' inside) and quoted names ("…", "" inside), found together left to right.
+  QUOTED = /'(?:[^']|'')*'|"(?:[^"]|"")*"/
 
   belongs_to :data_connector, inverse_of: :queries
   belongs_to :project
@@ -47,18 +49,24 @@ class DataQuery < ApplicationRecord
   end
 
   def check_sql
-    # Escape strings (E'…'), Unicode names (U&"…") and dollar quoting ($$…$$) could hide a word or a call
-    # from the checks below, and plain lookups never need them.
-    errors.add(:statement, "can't use E'…' strings, U& names or $$ quoting") if statement.match?(/(?<!')\b(E'|U&)|\$\w*\$/i)
-    # String literals can't run anything, and may well say "update": leave them out of the checks. Quoted
-    # names ("dblink_exec") are checked without their quotes.
-    sql = statement.gsub(/'(?:[^']|'')*'/, "''").delete('"')
+    # Escape strings (E'…'), Unicode names (U&"…") and dollar quoting ($…$, any tag) could hide a word or a
+    # call from the checks below, and plain lookups never need them (nor any other $).
+    errors.add(:statement, "can't use E'…' strings, U& names or $ quoting") if statement.match?(/(?<!')\b(E'|U&)|\$/i)
+    sql = unquoted_sql
+    errors.add(:statement, "has a quote that isn't closed") if sql.match?(/['"]/)
     errors.add(:statement, "must be one SELECT (or WITH … SELECT) statement") unless sql.match?(/\A(select|with)\b/i)
     errors.add(:statement, "can't contain ; or comments") if sql.match?(%r{;|--|/\*})
     words = sql.scan(/\b[a-z_]+\b/i).map(&:downcase).uniq & FORBIDDEN_WORDS
     errors.add(:statement, "can't use #{words.map(&:upcase).to_sentence}: lookups only read data") if words.any?
     errors.add(:statement, "can't call #{sql[FORBIDDEN_FUNCTIONS, 1]}()") if sql.match?(FORBIDDEN_FUNCTIONS)
     errors.add(:statement, "must use :user_id, so it only reads the signed-in visitor's own data") unless sql.match?(SQL_PLACEHOLDER)
+  end
+
+  # The statement with each string literal made a plain 0 (it can't run anything, and may well say "update") and
+  # each quoted name unquoted (so "dblink_exec"( is still a call), in one left-to-right pass, so a quote
+  # inside one can't swallow the code after it.
+  def unquoted_sql
+    statement.gsub(QUOTED) { |quoted| quoted.start_with?("'") ? "0" : quoted[1...-1].gsub('""', "") }
   end
 
   def check_path

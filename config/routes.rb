@@ -67,6 +67,7 @@ Rails.application.routes.draw do
         resource :assignment, only: %i[create destroy]
         resource :closure, only: %i[create destroy]
         resource :priority, only: %i[create destroy]
+        resources :tickets, only: %i[show new create]
       end
     end
     resources :saved_replies, except: :show

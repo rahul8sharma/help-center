@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_11_133200) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_11_133300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -125,7 +125,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_133200) do
     t.index ["auditable_type", "auditable_id"], name: "index_audit_events_on_auditable_type_and_auditable_id"
     t.index ["project_id", "created_at"], name: "index_audit_events_on_project_id_and_created_at"
     t.check_constraint "action::text = ANY (ARRAY['created'::character varying, 'updated'::character varying, 'deleted'::character varying]::text[])", name: "audit_events_action_check"
-    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'EmailCampaign'::character varying, 'Contact'::character varying, 'SavedReply'::character varying, 'Role'::character varying, 'AiAgent'::character varying, 'KnowledgeSource'::character varying, 'DataConnector'::character varying, 'DataQuery'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
+    t.check_constraint "auditable_type::text = ANY (ARRAY['Article'::character varying, 'Collection'::character varying, 'Popup'::character varying, 'NpsSurvey'::character varying, 'EmailCampaign'::character varying, 'Contact'::character varying, 'SavedReply'::character varying, 'Role'::character varying, 'AiAgent'::character varying, 'KnowledgeSource'::character varying, 'DataConnector'::character varying, 'DataQuery'::character varying, 'Ticket'::character varying, 'Project'::character varying]::text[])", name: "audit_events_auditable_type_check"
     t.check_constraint "source::text = ANY (ARRAY['staff'::character varying, 'api'::character varying]::text[])", name: "audit_events_source_check"
   end
 
@@ -546,6 +546,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_133200) do
     t.check_constraint "email::text ~ '^[^@[:space:]]+@[^@[:space:]]+$'::text", name: "teammates_email_format"
   end
 
+  create_table "tickets", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "chat_id", null: false
+    t.bigint "teammate_id"
+    t.string "work_item_type", null: false
+    t.string "title", null: false
+    t.text "description", null: false
+    t.integer "priority", default: 2, null: false
+    t.string "tags", default: [], null: false, array: true
+    t.boolean "ai_drafted", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["chat_id"], name: "index_tickets_on_chat_id"
+    t.index ["project_id", "created_at"], name: "index_tickets_on_project_id_and_created_at"
+    t.index ["teammate_id"], name: "index_tickets_on_teammate_id"
+    t.check_constraint "char_length(title::text) <= 255 AND char_length(description) <= 10000 AND cardinality(tags) <= 10", name: "tickets_text_length"
+    t.check_constraint "priority >= 1 AND priority <= 4", name: "tickets_priority_check"
+    t.check_constraint "work_item_type::text = ANY (ARRAY['bug'::character varying, 'task'::character varying, 'user_story'::character varying, 'issue'::character varying]::text[])", name: "tickets_work_item_type_check"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "ai_agents", "projects"
@@ -589,4 +609,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_11_133200) do
   add_foreign_key "roles", "projects"
   add_foreign_key "saved_replies", "projects"
   add_foreign_key "search_queries", "projects"
+  add_foreign_key "tickets", "chats"
+  add_foreign_key "tickets", "projects"
+  add_foreign_key "tickets", "teammates", on_delete: :nullify
 end

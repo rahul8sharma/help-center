@@ -3,6 +3,7 @@
 <% mine = @chat.assignee == current_teammate %>
 <% can_reply = @chat.repliable_by?(current_teammate) %>
 <% others = @teammates.reject { |teammate| teammate == current_teammate } %>
+<% tickets = @chat.tickets.includes(:teammate).newest_first.to_a %>
 <%= render "sidebar", list_params: list_params %>
 <%= render "list", list_params: list_params, selected: @chat %>
 
@@ -21,6 +22,10 @@
 
     <% star = @chat.priority? ? [ "Remove priority", :delete, "text-amber-500" ] : [ "Mark as priority", :post, "text-gray-400 hover:text-amber-500" ] %>
     <%= button_to inbox_chat_priority_path(@chat), method: star[1], class: "cursor-pointer rounded-md px-1.5 text-xl leading-none #{star[2]}", title: star[0], aria: { label: star[0] } do %>★<% end %>
+
+    <%# Any teammate can hand the chat to engineering at any time, open or closed. %>
+    <button type="button" commandfor="<%= dom_id(@chat, :ticket_dialog) %>" command="show-modal" class="btn btn-secondary btn-sm"
+            title="Create an Azure DevOps ticket, drafted by AI from the chat">Create ticket</button>
 
     <%# Assignment: take it, hand it on or let it go; someone else's is locked. %>
     <% if @chat.open? %>
@@ -57,6 +62,7 @@
       <%= button_to "Reopen", inbox_chat_closure_path(@chat), method: :delete, class: "btn btn-secondary btn-sm" %>
     <% end %>
   </header>
+  <%= render "inbox/chats/ticket_dialog", chat: @chat %>
 
   <div class="flex min-h-0 flex-1">
     <div class="flex min-w-0 flex-1 flex-col">
@@ -78,6 +84,19 @@
               <%= @chat.closed_by_visitor? ? "#{@chat.display_name} ended the chat" : "Closed" %> <%= time_ago_in_words(@chat.closed_at) %> ago.
               <% if @chat.rating %>Rated <%= Chat::RATINGS.fetch(@chat.rating).join(" ") %>.<% end %>
             </p>
+            <%# Once it's closed, ask whether engineering needs to follow up (the header's button works any time). %>
+            <div class="mx-auto mt-3 max-w-xl rounded-xl bg-white p-4 text-center ring-1 ring-gray-200">
+              <% if tickets.none? %>
+                <p class="font-medium">Does engineering need to follow up?</p>
+                <p class="mt-0.5 text-sm text-gray-500">Create an Azure DevOps ticket from this chat. The AI drafts it from the conversation for you to check.</p>
+              <% else %>
+                <p class="mb-2 font-medium"><%= pluralize(tickets.size, "ticket") %> from this chat</p>
+                <div class="space-y-2"><%= render partial: "inbox/chats/ticket", collection: tickets %></div>
+              <% end %>
+              <button type="button" commandfor="<%= dom_id(@chat, :ticket_dialog) %>" command="show-modal" class="btn btn-primary btn-sm mt-3">
+                <%= tickets.none? ? "Create ticket" : "Create another ticket" %>
+              </button>
+            </div>
           <% end %>
         </div>
       </div>
@@ -142,6 +161,6 @@
       <% end %>
     </div>
 
-    <%= render "details" %>
+    <%= render "details", tickets: tickets %>
   </div>
 </section>

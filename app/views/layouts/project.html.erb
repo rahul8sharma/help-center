@@ -32,7 +32,11 @@
     <aside class="mb-6 lg:mb-0">
       <div class="lg:sticky lg:top-6">
         <div class="mb-4 flex items-center gap-2.5 lg:px-3">
-          <span class="size-3 shrink-0 rounded-full" style="background: <%= @project.brand_color %>"></span>
+          <% if @project.logo.attached? %>
+            <%= image_tag project_logo_path(@project), alt: "", class: "size-7 shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-gray-900/10" %>
+          <% else %>
+            <span class="size-3 shrink-0 rounded-full" style="background: <%= @project.brand_color %>"></span>
+          <% end %>
           <h1 class="truncate text-lg font-semibold tracking-tight"><%= @project.name %></h1>
         </div>
         <%# A scrolling row on small screens, a column beside the page from lg up. %>

@@ -3,6 +3,23 @@ require "rails_helper"
 RSpec.describe "Widget home" do
   include_context "a widget project"
 
+  describe "the project's logo" do
+    it "is shown in the header, without the visitor's token in its URL", :aggregate_failures do
+      project.update!(logo: Rack::Test::UploadedFile.new(StringIO.new("<svg/>"), "image/svg+xml", original_filename: "logo.svg"))
+
+      get widget_home_path(project.widget_key, token: token)
+
+      assert_select "section img[alt='#{project.name} logo'][src$='/logo.svg']"
+      assert_select "img[src*='token']", count: 0
+    end
+
+    it "falls back to the project's initial" do
+      get widget_home_path(project.widget_key)
+
+      assert_select "section span[aria-hidden]", text: project.name.first.upcase
+    end
+  end
+
   describe "framing and cookies" do
     it "may only be framed by the project's allowed origins" do
       get widget_home_path(project.widget_key)

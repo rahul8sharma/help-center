@@ -6,7 +6,7 @@ class AuditEvent < ApplicationRecord
   TYPES = { "Article" => "Article", "Collection" => "Collection", "Popup" => "Popup", "NpsSurvey" => "NPS survey",
             "EmailCampaign" => "Email", "Contact" => "Contact", "SavedReply" => "Saved reply", "Role" => "Role",
             "AiAgent" => "AI agent", "KnowledgeSource" => "Knowledge source", "DataConnector" => "Data connector",
-            "DataQuery" => "Data lookup",
+            "DataQuery" => "Data lookup", "Ticket" => "Ticket",
             "Project" => "Project settings" }.freeze
   # What an email's status change means, by the status it moved to.
   EMAIL_STATUS_SUMMARIES = { "sending" => "Sent email", "scheduled" => "Scheduled email", "draft" => "Unscheduled email" }.freeze

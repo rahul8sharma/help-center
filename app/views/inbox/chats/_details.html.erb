@@ -1,4 +1,5 @@
-<%# Who the visitor is and what they did before: the panel beside the thread on wide screens. %>
+<%# locals: (tickets:) %>
+<%# Who the visitor is and what they did before, and the chat's tickets: the panel beside the thread on wide screens. %>
 <% contact = @chat.contact %>
 <aside class="hidden w-72 shrink-0 space-y-5 overflow-y-auto border-l border-gray-200 p-4 text-sm xl:block" aria-label="Visitor details">
   <section>
@@ -17,6 +18,12 @@
       <% if @chat.rating %><div><dt class="text-xs text-gray-500">Rating</dt><dd><%= Chat::RATINGS.fetch(@chat.rating).join(" ") %></dd></div><% end %>
     </dl>
   </section>
+  <% if tickets.any? %>
+    <section>
+      <h3 class="mb-2 font-semibold">Tickets</h3>
+      <div class="space-y-2"><%= render partial: "inbox/chats/ticket", collection: tickets %></div>
+    </section>
+  <% end %>
   <% if @bot_questions.any? %>
     <section>
       <h3 class="mb-2 font-semibold">Asked on Ask AI</h3>

@@ -1,8 +1,8 @@
 module DataConnectors
   # Runs DataQuery lookups on a Postgres database, read only at every layer, so neither a
   # lookup nor anything the AI says can change data:
-  # 1. the role must not be able to write: it is checked on every connection, and refused if it
-  #    is a superuser (or can create roles or databases), owns or may change any table or column,
+  # 1. the role must not be able to write: it is checked on every connection (as the role logged in,
+  #    never one switched to: options in the address are overridden), and refused if it is a superuser (or can create roles or databases), owns or may change any table or column,
   #    may create objects in any schema, is in a role that reaches files, programs or other sessions,
   #    or may run dblink, a SECURITY DEFINER function or one in an untrusted language (each of which
   #    can act outside the read-only transaction);
@@ -19,6 +19,7 @@ module DataConnectors
     # What the connection's role could change, if anything.
     WRITE_ACCESS_SQL = <<~SQL.squish
       SELECT
+        session_user <> current_user AS switched,
         (SELECT rolsuper OR rolcreaterole OR rolcreatedb OR rolreplication OR rolbypassrls
            FROM pg_roles WHERE rolname = current_user) AS powerful,
         ARRAY(
@@ -37,7 +38,8 @@ module DataConnectors
         ) AS writable_schemas,
         ARRAY(
           SELECT rolname FROM pg_roles
-          WHERE rolname IN ('pg_write_server_files', 'pg_read_server_files', 'pg_execute_server_program', 'pg_signal_backend')
+          WHERE rolname IN ('pg_write_server_files', 'pg_read_server_files', 'pg_execute_server_program', 'pg_signal_backend',
+                            'pg_read_all_data', 'pg_write_all_data')
             AND pg_has_role(rolname, 'MEMBER')
           ORDER BY 1
         ) AS risky_roles,
@@ -79,7 +81,8 @@ module DataConnectors
     private
 
     def connect
-      connection = PG.connect(@connector.connection_url, connect_timeout: CONNECT_TIMEOUT, application_name: "help-center-ai")
+      # An empty `options` overrides any in the address (-c role=… would check one role and run as another).
+      connection = PG.connect(@connector.connection_url, options: "", connect_timeout: CONNECT_TIMEOUT, application_name: "help-center-ai")
       yield connection
     rescue PG::Error => e
       raise Error, e.message.squish.truncate(300)
@@ -90,6 +93,7 @@ module DataConnectors
     def ensure_read_only!(connection)
       row = connection.exec(WRITE_ACCESS_SQL).first
       problems = []
+      problems << "switches to another role as it connects" if row["switched"] == "t"
       problems << "is a superuser or can create roles or databases" if row["powerful"] != "f"
       problems << "can change #{list(row['writable_tables'])}" if list(row["writable_tables"]).present?
       problems << "can create objects in #{list(row['writable_schemas'])}" if list(row["writable_schemas"]).present?

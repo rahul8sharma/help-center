@@ -12,7 +12,7 @@ The portal is **another repository** (`/Users/rahulsharma/saksoft/exhibitor-port
 - CSS before JavaScript
 - never commit without the user's explicit yes
 
-The user asked that portal changes stay on the branch that is checked out there, and stay **uncommitted** until they say otherwise.
+The portal side lives on the branch `feature/help-center-widget`, made from `staging-branch`. Never commit or push there without the user's explicit yes.
 
 ## How it is wired (portal side)
 
@@ -36,7 +36,7 @@ Things that were checked and need no change:
 - Regenerating the widget key or identity secret on the project's Settings page, or rebuilding and reseeding the dev database, breaks the portal until the helper's constants get the new values.
 - Changing the identify payload, the HMAC or the loader path here means changing `HelpCenterHelper` and its specs in the portal too.
 - The portal's signed-in users become **contacts** in the help center (Contacts tab) with no portal change: each page's verified `identify` upserts the user's name and role, and their email the first time (`Contacts::Track` never overwrites an email from the widget: it isn't signed), and the Emails tab sends to them. A portal user who changes their email keeps the old one here until the portal (or someone) updates it through `PATCH /api/v1/contacts/:id`. Dropping `name` or `email` from `help_center_identity` keeps the last values; a user whose email is missing can't be emailed. Contacts are keyed by the portal's user id, so changing what `userId` sends creates new contacts.
-- The portal has its own articles widget (`components/v2/shared/help/mountHelpCenter.jsx`, a book-icon launcher in the same bottom-right corner). It skips mounting when the help center's loader `<script>` is on the page (`chatWidgetOnPage`), so the two launchers never stack; if the loader URL path changes, update that check (and its jest spec). The portal's JS bundles (`app/assets/builds`, gitignored) need `yarn build` (or `yarn watch`) after changing it.
+- `staging-branch` (and so `feature/help-center-widget`) has no portal articles launcher. The older `chatbot` branch has one (`components/v2/shared/help/mountHelpCenter.jsx`, a book-icon launcher in the same corner): if it is ever merged in, it must skip mounting when the help center's loader `<script>` is on the page (`chatWidgetOnPage`, plus its jest test, kept in a portal stash named "help center: mountHelpCenter jest test"), or the two launchers stack.
 - The widget's Support tab is a live chat answered in the help center's Inbox. Signed-in portal users chat straight away, named and verified, since the portal's identify already signs them; their chats follow them across devices (keyed by the user id).
 - Popups (the help center's Popups tab) appear in the portal with no portal change: the loader asks for one on each page view. They depend on the portal's `identify` running before the loader (the partial's order), so a popup for some roles finds the signed-in user's role.
 

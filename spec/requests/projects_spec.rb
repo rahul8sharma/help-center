@@ -125,6 +125,57 @@ RSpec.describe "Projects" do
     expect(response.body).to include("Edit OneView")
   end
 
+  describe "the logo" do
+    let(:logo) { Rack::Test::UploadedFile.new(StringIO.new(%(<svg xmlns="http://www.w3.org/2000/svg"/>)), "image/svg+xml", original_filename: "brand.svg") }
+
+    it "is saved from the form and shown on the overview, the list and the menu", :aggregate_failures do
+      patch project_path(project), params: { project: { logo: logo } }
+
+      expect(project.reload.logo.filename.to_s).to eq("brand.svg")
+      follow_redirect!
+      assert_select "dd img[alt='OneView logo'][src$='/brand.svg']"
+      assert_select "aside h1", text: "OneView"
+      assert_select "aside img[src$='/brand.svg']"
+      get root_path
+      assert_select "td img[src$='/brand.svg']"
+    end
+
+    it "is shown on the edit form, with a way to remove it", :aggregate_failures do
+      project.update!(logo: logo)
+
+      get edit_project_path(project)
+
+      assert_select "img[alt='Current logo'][src$='/brand.svg']"
+      assert_select "input[type=checkbox][name='project[remove_logo]']"
+      patch project_path(project), params: { project: { remove_logo: "1" } }
+      expect(project.reload.logo).not_to be_attached
+    end
+
+    it "isn't previewed when the upload is refused", :aggregate_failures do
+      text = Rack::Test::UploadedFile.new(StringIO.new("not an image"), "text/plain", original_filename: "notes.txt")
+      patch project_path(project), params: { project: { logo: text } }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      assert_select "img[alt='Current logo']", count: 0
+    end
+
+    it "says when there is none" do
+      get project_path(project)
+
+      expect(response.body).to include("Not set: the widget shows the project's initial")
+    end
+
+    it "is served as an SVG image that downloads when opened directly", :aggregate_failures do
+      project.update!(logo: logo)
+
+      get Rails.application.routes.url_helpers.rails_blob_path(project.logo, only_path: true)
+      follow_redirect!
+
+      expect(response.media_type).to eq("image/svg+xml")
+      expect(response.headers["Content-Disposition"]).to start_with("attachment")
+    end
+  end
+
   describe "PATCH /projects/:slug" do
     it "switches widget tabs off", :aggregate_failures do
       patch project_path(project), params: { project: { widget_tabs: [ "", "home", "support" ] } }

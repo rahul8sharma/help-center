@@ -1,0 +1,56 @@
+<% content_for :title, "New ticket" %>
+<% dialog_id = dom_id(@chat, :ticket_dialog) %>
+<%= turbo_frame_tag dom_id(@chat, :ticket_form) do %>
+  <%= form_with model: @ticket, url: inbox_chat_tickets_path(@chat), class: "flex max-h-[min(90dvh,52rem)] flex-col" do |form| %>
+    <header class="border-b border-gray-200 px-6 py-5">
+      <h2 id="<%= dom_id(@chat, :ticket_title) %>" class="text-lg font-semibold">New Azure DevOps ticket</h2>
+      <p class="text-sm text-gray-500">From the chat with <%= @chat.display_name %>. Check it, then create it: it's saved here and attached to the chat.</p>
+      <% if @ticket.ai_drafted? %>
+        <p class="chip mt-2 bg-violet-50 text-violet-700 ring-violet-600/20">✨ Drafted by AI from the chat</p>
+      <% else %>
+        <p class="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">The AI model couldn't draft it (it may be offline), so it's prefilled from the chat.</p>
+      <% end %>
+    </header>
+
+    <div class="flex-1 space-y-4 overflow-y-auto px-6 py-4">
+      <% if @ticket.errors.any? %>
+        <div class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
+          <p class="font-medium">The ticket couldn't be created:</p>
+          <ul class="list-inside list-disc"><% @ticket.errors.full_messages.each do |message| %><li><%= message %></li><% end %></ul>
+        </div>
+      <% end %>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <%= form.label :work_item_type, "Type", class: "label" %>
+          <%= form.select :work_item_type, Ticket::TYPES.invert, {}, class: "input" %>
+        </div>
+        <div>
+          <%= form.label :priority, class: "label" %>
+          <%= form.select :priority, Ticket::PRIORITIES.invert, {}, class: "input" %>
+        </div>
+      </div>
+      <div>
+        <%= form.label :title, class: "label" %>
+        <%= form.text_field :title, required: true, maxlength: Ticket::TITLE_LIMIT, class: "input" %>
+      </div>
+      <div>
+        <%= form.label :description, class: "label" %>
+        <%= form.text_area :description, required: true, rows: 10, maxlength: Ticket::DESCRIPTION_LIMIT, class: "input field-sizing-content min-h-40" %>
+        <p class="hint">What happened, the steps, what was expected, and any ids. Plain text.</p>
+      </div>
+      <div>
+        <%= form.label :tags_text, "Tags", class: "label" %>
+        <%= form.text_field :tags_text, class: "input", placeholder: "billing, badges" %>
+        <p class="hint">Separated by commas, up to <%= Ticket::TAG_LIMIT %>.</p>
+      </div>
+      <%= form.hidden_field :ai_drafted %>
+    </div>
+
+    <footer class="flex flex-wrap items-center gap-2 border-t border-gray-200 px-6 py-3">
+      <p class="mr-auto text-xs text-gray-500">Sending it to Azure DevOps comes later.</p>
+      <%= link_to "Draft again", new_inbox_chat_ticket_path(@chat), class: "btn btn-secondary btn-sm" %>
+      <button type="button" commandfor="<%= dialog_id %>" command="close" class="btn btn-secondary btn-sm">Cancel</button>
+      <%= form.submit "Create ticket", class: "btn btn-primary btn-sm", data: { turbo_submits_with: "Creating…" } %>
+    </footer>
+  <% end %>
+<% end %>

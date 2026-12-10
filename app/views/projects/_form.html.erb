@@ -38,7 +38,20 @@
     </fieldset>
     <div>
       <%= form.label :logo, class: "label" %>
+      <%# Only a saved logo has a URL: a rejected upload is still attached, unsaved, after a failed save. %>
+      <% if project.logo.attached? && project.logo.blob.persisted? %>
+        <div class="mb-2 flex items-center gap-3">
+          <%= image_tag project_logo_path(project), alt: "Current logo", class: "size-12 rounded-lg bg-white object-contain p-1 ring-1 ring-gray-900/10" %>
+          <div class="min-w-0 text-sm">
+            <p class="truncate text-gray-700"><%= project.logo.filename %></p>
+            <label class="mt-0.5 flex items-center gap-1.5 text-gray-600">
+              <%= form.check_box :remove_logo, class: "rounded border-gray-300" %> Remove logo
+            </label>
+          </div>
+        </div>
+      <% end %>
       <%= form.file_field :logo, accept: "image/png,image/jpeg,image/svg+xml,image/webp", class: "block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium hover:file:bg-gray-200" %>
+      <p class="hint">PNG, JPG, SVG or WebP, under 2 MB; a square one looks best. Shown in the widget (Home and the AI agent's replies) and on the project list.</p>
     </div>
   </div>
   <div class="flex gap-2 border-t border-gray-100 px-6 py-4">

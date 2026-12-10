@@ -112,6 +112,55 @@ RSpec.describe Project do
         expect(project).not_to be_valid
         expect(project.errors[:logo]).to be_present
       end
+
+      def upload(name) = { io: StringIO.new(png), filename: name, content_type: "image/png" }
+
+      it "is removed when asked, and its file deleted", :aggregate_failures do
+        project = create(:project, :with_logo)
+        blob = project.logo.blob
+
+        expect { project.update!(remove_logo: true) }.to have_enqueued_job(ActiveStorage::PurgeJob).with(blob)
+        expect(project.reload.logo).not_to be_attached
+      end
+
+      it "keeps a new logo uploaded with Remove ticked" do
+        project = create(:project, :with_logo)
+        project.update!(logo: upload("new.png"), remove_logo: true)
+
+        expect(project.reload.logo.filename.to_s).to eq("new.png")
+      end
+
+      it "does nothing when asked to remove a logo it doesn't have" do
+        expect { create(:project).update!(remove_logo: true) }.not_to have_enqueued_job(ActiveStorage::PurgeJob)
+      end
+
+      it "keeps the file while a copy of the project still uses it", :aggregate_failures do
+        project = create(:project, :with_logo)
+        copy = create(:project)
+        copy.logo.attach(project.logo.blob)
+
+        expect { copy.update!(remove_logo: true) }.not_to have_enqueued_job(ActiveStorage::PurgeJob)
+        expect(project.reload.logo).to be_attached
+      end
+
+      it "notes logo changes in the Activity log by file name", :aggregate_failures do
+        project = Current.set(actor: Actor.staff) { create(:project, :with_logo) }
+        expect(project.audit_events.sole.changeset["logo"]).to eq([ nil, "logo.svg" ])
+
+        Current.set(actor: Actor.staff) { project.update!(logo: upload("new.png")) }
+        expect(project.audit_events.newest_first.first.changeset).to eq("logo" => [ "logo.svg", "new.png" ])
+
+        Current.set(actor: Actor.staff) { project.update!(remove_logo: true) }
+        expect(project.audit_events.newest_first.first.changeset).to eq("logo" => [ "new.png", nil ])
+      end
+
+      it "logs nothing about the logo when it doesn't change" do
+        project = create(:project, :with_logo)
+
+        expect { Current.set(actor: Actor.staff) { project.update!(name: "Renamed") } }
+          .to change { project.audit_events.count }.by(1)
+        expect(project.audit_events.sole.changeset.keys).to eq([ "name" ])
+      end
     end
   end
 

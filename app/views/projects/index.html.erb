@@ -26,8 +26,12 @@
           <tr class="hover:bg-gray-50/60">
             <td class="px-5 py-4">
               <div class="flex items-center gap-3">
-                <span class="grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold shadow-xs"
-                      style="background: <%= project.brand_color %>; color: <%= text_color_on(project.brand_color) %>" aria-hidden="true"><%= project.name.first.upcase %></span>
+                <% if project.logo.attached? %>
+                  <%= image_tag project_logo_path(project), alt: "", class: "size-9 shrink-0 rounded-lg bg-white object-contain p-1 shadow-xs ring-1 ring-gray-900/10" %>
+                <% else %>
+                  <span class="grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold shadow-xs"
+                        style="background: <%= project.brand_color %>; color: <%= text_color_on(project.brand_color) %>" aria-hidden="true"><%= project.name.first.upcase %></span>
+                <% end %>
                 <div class="min-w-0">
                   <%= link_to project.name, project_path(project), class: "font-semibold text-gray-900 hover:text-indigo-600" %>
                   <% if project.description.present? %>

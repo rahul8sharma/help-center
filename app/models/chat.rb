@@ -19,6 +19,7 @@ class Chat < ApplicationRecord
   belongs_to :contact, optional: true
   belongs_to :assignee, class_name: "Teammate", optional: true
   has_many :messages, -> { chronological }, class_name: "ChatMessage", dependent: :delete_all, inverse_of: :chat
+  has_many :tickets, dependent: :destroy
 
   enum :status, { open: "open", closed: "closed" }, validate: true
   enum :closed_by, { visitor: "visitor", teammate: "teammate" }, prefix: :closed_by, validate: { allow_nil: true }
@@ -170,6 +171,20 @@ class Chat < ApplicationRecord
 
     update_column(:visitor_last_read_at, now)
     broadcast_refresh_later_to(:inbox)
+  end
+
+  # Files a ticket from the chat for the engineering team, noted in its history. Returns the ticket,
+  # unsaved with errors when it isn't valid.
+  def file_ticket(attributes, by:)
+    ticket = tickets.new(attributes) { |new_ticket| new_ticket.teammate = by }
+    return ticket unless ticket.valid?
+
+    transaction do
+      ticket.save!
+      record_event!("#{by.name} created #{ticket.type_name} ticket #{ticket.number}: #{ticket.title}", by)
+      touch
+    end
+    ticket
   end
 
   # Still shown on the visitor's Support tab.

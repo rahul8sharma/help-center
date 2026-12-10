@@ -1,4 +1,8 @@
 module ApplicationHelper
+  # The project's logo, for an <img>. Built without the page's default URL options: in the widget those
+  # carry the visitor's signed token, which mustn't travel in image URLs.
+  def project_logo_path(project) = Rails.application.routes.url_helpers.rails_blob_path(project.logo, only_path: true)
+
   # The project's brand colour as a CSS custom property; Tailwind's `brand`
   # colour reads it (see app/assets/tailwind/application.css).
   def brand_style(project) = "--brand: #{project.brand_color}"

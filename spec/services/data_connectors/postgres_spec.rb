@@ -13,6 +13,7 @@ RSpec.describe DataConnectors::Postgres do
   signaller = "hc_ai_signal_#{suffix}"
   definer = "hc_ai_definer_#{suffix}"
   function = "ai_spec_definer_#{suffix}"
+  switcher = "hc_ai_switch_#{suffix}"
 
   before(:context) do
     config = ActiveRecord::Base.connection_db_config.configuration_hash
@@ -35,11 +36,16 @@ RSpec.describe DataConnectors::Postgres do
     @admin.exec("CREATE FUNCTION #{function}() RETURNS int LANGUAGE sql SECURITY DEFINER AS 'SELECT 1'")
     @admin.exec("REVOKE EXECUTE ON FUNCTION #{function}() FROM PUBLIC")
     @admin.exec("GRANT EXECUTE ON FUNCTION #{function}() TO #{definer}")
+    # A login role that switches to the reader as it connects: the check must judge the login, not the reader.
+    @admin.exec("CREATE ROLE #{switcher} LOGIN PASSWORD 'spec-password'")
+    @admin.exec("GRANT #{reader} TO #{switcher}")
+    @admin.exec("ALTER ROLE #{switcher} SET role = #{reader}")
   end
 
   after(:context) do
     @admin.exec("DROP TABLE IF EXISTS #{table}")
     @admin.exec("DROP FUNCTION IF EXISTS #{function}()")
+    @admin.exec("DROP ROLE IF EXISTS #{switcher}")
     [ reader, writer, column_writer, creator, signaller, definer ].each do |role|
       @admin.exec("DROP OWNED BY #{role}")
       @admin.exec("DROP ROLE IF EXISTS #{role}")
@@ -85,6 +91,18 @@ RSpec.describe DataConnectors::Postgres do
       owner = described_class.new(build(:data_connector, connection_url: "postgres://#{config[:username] || ENV.fetch('USER')}@localhost/#{@database}"))
 
       expect { owner.test! }.to raise_error(DataConnectors::Error, /Refused: the database user .* is a superuser or can create roles or databases, can change/)
+    end
+
+    it "refuses a login that switches to a read-only role as it connects" do
+      expect { runner_for(switcher).test! }.to raise_error(DataConnectors::Error, /Refused: the database user #{switcher} switches to another role as it connects/)
+    end
+
+    it "ignores options in the address, judging the role that logged in" do
+      config = ActiveRecord::Base.connection_db_config.configuration_hash
+      login = config[:username] || ENV.fetch("USER")
+      switched = build(:data_connector, connection_url: "postgres://#{login}@localhost/#{@database}?options=-c%20role%3D#{reader}")
+
+      expect { described_class.new(switched).test! }.to raise_error(DataConnectors::Error, /Refused: the database user #{login} is a superuser/)
     end
 
     it "explains a connection that fails" do

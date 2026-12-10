@@ -13,7 +13,7 @@ status() { echo "app :3100 -> $(code http://localhost:3100/up)"; }
 
 case "${1:-status}" in
   start)
-    bin/rails dartsass:build >/dev/null 2>&1
+    bin/rails tailwindcss:build >/dev/null 2>&1
     if [[ "$(code http://localhost:3100/up)" != "200" ]]; then
       nohup bin/rails server -p 3100 -P "$APP_PID" > log/app-3100.out 2>&1 &
       for _ in $(seq 1 60); do

@@ -1,1 +1,6 @@
-<span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-white shadow-sm" aria-hidden="true"><%= widget_icon "ask", "size-4" %></span>
+<%# The bot's and AI agent's face in Ask AI: the project's logo, else the Ask AI icon on the brand colour. %>
+<% if @project.logo.attached? %>
+  <%= image_tag project_logo_path(@project), alt: "", class: "size-7 shrink-0 rounded-full bg-white object-contain p-0.5 shadow-sm ring-1 ring-gray-900/10" %>
+<% else %>
+  <span class="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-white shadow-sm" aria-hidden="true"><%= widget_icon "ask", "size-4" %></span>
+<% end %>

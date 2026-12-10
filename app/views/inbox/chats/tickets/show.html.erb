@@ -1,0 +1,55 @@
+<% content_for :title, "#{@ticket.number} #{@ticket.title}" %>
+<%# A ticket's own page (the chat opens it in a new tab): what engineering gets, plus the chat it came from. %>
+<div class="min-w-0 flex-1 overflow-y-auto bg-gray-50">
+  <div class="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <p class="mb-3 text-sm"><%= link_to "‹ Chat with #{@chat.display_name}", inbox_chat_path(@chat), class: "text-gray-500 hover:text-gray-900" %></p>
+
+    <header class="mb-6">
+      <p class="mb-2 flex flex-wrap items-center gap-2 text-sm text-gray-500">
+        <%= render "inbox/chats/ticket_type", ticket: @ticket %>
+        <span>Ticket <%= @ticket.number %></span>
+        <% if @ticket.ai_drafted? %><span class="chip bg-violet-50 text-violet-700 ring-violet-600/20">✨ Drafted by AI</span><% end %>
+      </p>
+      <h1 class="text-2xl font-semibold tracking-tight break-words"><%= @ticket.title %></h1>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      <div class="space-y-6 lg:col-span-2">
+        <section class="card p-6" aria-labelledby="ticket_description">
+          <h2 id="ticket_description" class="mb-3 text-base font-semibold">Description</h2>
+          <p class="text-sm break-words whitespace-pre-line text-gray-800"><%= @ticket.description %></p>
+          <% if @ticket.tags.any? %>
+            <p class="mt-4 flex flex-wrap gap-1.5" aria-label="Tags">
+              <% @ticket.tags.each do |tag| %><span class="chip bg-gray-50 text-gray-600 ring-gray-500/20"><%= tag %></span><% end %>
+            </p>
+          <% end %>
+        </section>
+
+        <section class="card p-6" aria-labelledby="ticket_conversation">
+          <div class="mb-3 flex items-baseline justify-between gap-3">
+            <h2 id="ticket_conversation" class="text-base font-semibold">The chat</h2>
+            <%= link_to "Open the chat", inbox_chat_path(@chat), class: "text-sm text-indigo-600 hover:underline" %>
+          </div>
+          <ol class="flex flex-col gap-3" aria-label="Messages">
+            <%= render partial: "inbox/chats/message", collection: @messages, as: :message, locals: { chat: @chat } %>
+          </ol>
+        </section>
+      </div>
+
+      <aside class="card h-fit p-6 text-sm" aria-label="Ticket details">
+        <dl class="space-y-3">
+          <div><dt class="text-xs text-gray-500">Type</dt><dd><%= @ticket.type_name %></dd></div>
+          <div><dt class="text-xs text-gray-500">Priority</dt><dd><%= @ticket.priority_name %></dd></div>
+          <div><dt class="text-xs text-gray-500">Created by</dt><dd><%= @ticket.teammate&.name || "Former teammate" %></dd></div>
+          <div><dt class="text-xs text-gray-500">Created</dt><dd><%= l(@ticket.created_at, format: :long) %></dd></div>
+          <div><dt class="text-xs text-gray-500">Azure DevOps</dt><dd class="text-gray-500">Not sent yet: saved in the help center</dd></div>
+          <div class="border-t border-gray-100 pt-3"><dt class="text-xs text-gray-500">Customer</dt>
+            <dd><%= @chat.display_name %><%= tag.span(" · Verified", class: "text-emerald-700") if @chat.identity_verified? %></dd></div>
+          <% if @chat.email %><div><dt class="text-xs text-gray-500">Email</dt><dd class="break-all"><%= mail_to @chat.email, class: "text-indigo-600 hover:underline" %></dd></div><% end %>
+          <div><dt class="text-xs text-gray-500">Project</dt><dd><%= @chat.project.name %></dd></div>
+          <div><dt class="text-xs text-gray-500">Chat</dt><dd><%= @chat.status.capitalize %> · started <%= l(@chat.created_at.to_date, format: :long) %></dd></div>
+        </dl>
+      </aside>
+    </div>
+  </div>
+</div>

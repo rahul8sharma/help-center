@@ -14,6 +14,17 @@
         <dd><%= @project.support_email.presence || tag.span("Not set: contact requests are saved but not emailed", class: "text-gray-500") %></dd>
         <dt class="font-medium text-gray-500">Brand colour</dt>
         <dd class="flex items-center gap-2"><span class="size-4 rounded" style="background: <%= @project.brand_color %>"></span><code><%= @project.brand_color %></code></dd>
+        <dt class="font-medium text-gray-500">Logo</dt>
+        <dd>
+          <% if @project.logo.attached? %>
+            <span class="flex items-center gap-2">
+              <%= image_tag project_logo_path(@project), alt: "#{@project.name} logo", class: "size-10 rounded-lg bg-white object-contain p-1 ring-1 ring-gray-900/10" %>
+              <span class="text-gray-500"><%= @project.logo.filename %></span>
+            </span>
+          <% else %>
+            <span class="text-gray-500">Not set: the widget shows the project's initial</span>
+          <% end %>
+        </dd>
         <dt class="font-medium text-gray-500">Widget tabs</dt>
         <dd><%= render "projects/widget_tabs", project: @project %></dd>
         <dt class="font-medium text-gray-500">Articles</dt>

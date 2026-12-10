@@ -29,6 +29,8 @@ class Project < ApplicationRecord
   has_many :search_queries, dependent: :delete_all
   has_many :contact_requests, dependent: :delete_all
   has_one_attached :logo
+  # The form's "Remove logo" box. A new upload in the same save wins.
+  attribute :remove_logo, :boolean, default: false
 
   has_secure_token :widget_key, length: 32
   encrypts :identity_secret
@@ -43,6 +45,8 @@ class Project < ApplicationRecord
 
   before_validation { self.identity_secret ||= self.class.generate_identity_secret }
   before_validation { self.api_key ||= self.class.generate_api_key }
+  before_save :note_logo_change
+  after_save :remove_logo_if_asked
 
   validates :name, presence: true
   validates :slug, uniqueness: true
@@ -98,6 +102,32 @@ class Project < ApplicationRecord
   end
 
   private
+
+  # Active Storage keeps the logo in its own tables, so the Activity log hears of it here, by file name.
+  def note_logo_change
+    stored = (ActiveStorage::Attachment.find_by(record: self, name: "logo")&.blob&.filename&.to_s if persisted?)
+    upload = attachment_changes["logo"]
+    @logo_audit_change =
+      if upload.is_a?(ActiveStorage::Attached::Changes::CreateOne)
+        [ stored, upload.blob.filename.to_s ]
+      elsif remove_logo && stored
+        [ stored, nil ]
+      end
+  end
+
+  def extra_audit_changes
+    change, @logo_audit_change = @logo_audit_change, nil
+    change ? { "logo" => change } : {}
+  end
+
+  # Detaches the logo, and deletes its file unless another project (a copy) still uses it.
+  def remove_logo_if_asked
+    return if !remove_logo || attachment_changes.key?("logo") || !logo.attached?
+
+    blob = logo.blob
+    logo.detach
+    blob.purge_later unless blob.attachments.exists?
+  end
 
   def allowed_origins_are_origins
     invalid = allowed_origins.grep_v(ORIGIN)

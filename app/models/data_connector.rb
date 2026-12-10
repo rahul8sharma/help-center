@@ -22,6 +22,8 @@ class DataConnector < ApplicationRecord
   validates :connection_url, format: { with: %r{\Apostgres(ql)?://\S+\z}, message: "must be like postgres://user:password@host/database" }, if: :postgres?
   validates :connection_url, format: { with: %r{\Ahttps?://[^\s/]+(/\S*)?\z}, message: "must be a web address like https://portal.example.com/api" }, if: :api?
   validates :signing_secret, presence: true, length: { minimum: 16 }, if: :api?
+  # `options` (e.g. -c role=…) could switch the role after connecting, or change how SQL is parsed.
+  validates :connection_url, format: { without: /[?&]options=/i, message: "can't set options" }, if: :postgres?
 
   scope :ordered, -> { order(:name, :id) }
 

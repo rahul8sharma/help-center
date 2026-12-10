@@ -36,6 +36,11 @@ module HelpCenter
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
+    # Project logos may be SVG, which an <img> only draws when it's served as image/svg+xml (Rails sends it as
+    # octet-stream by default). SVG still isn't allowed inline, so opening one directly downloads it rather than
+    # running its scripts on this origin; inside an <img>, an SVG's scripts never run.
+    config.active_storage.content_types_to_serve_as_binary -= [ "image/svg+xml" ]
+
     config.generators do |g|
       g.system_tests nil
       g.helper false

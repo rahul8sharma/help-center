@@ -65,11 +65,19 @@ RSpec.describe DataQuery do
     end
 
     it "refuses quoting that could hide a word or a call", :aggregate_failures do
-      message = "can't use E'…' strings, U& names or $$ quoting"
+      message = "can't use E'…' strings, U& names or $ quoting"
       expect(errors_for(%(SELECT E'\\'' AS a, dblink_exec('x') FROM t WHERE u = :user_id))).to include(message)
       expect(errors_for(%(SELECT U&"dblink"('x') FROM t WHERE u = :user_id))).to include(message)
       expect(errors_for("SELECT $$x$$ FROM t WHERE u = :user_id")).to include(message)
+      expect(errors_for(%(SELECT $é$'$é$ AS a, pg_sleep(5) AS b, :user_id AS u))).to include(message, "can't call pg_sleep()")
       expect(sql("SELECT a FROM t WHERE kind = 'E' AND u = :user_id")).to be_valid
+    end
+
+    it "reads strings and quoted names in one pass, so a quote inside one can't hide what follows", :aggregate_failures do
+      expect(errors_for(%(SELECT 1 AS "'", set_config('role', 'postgres', true) AS "'", :user_id AS u))).to include("can't call set_config()")
+      expect(errors_for("SELECT a FROM t WHERE b = 'open AND u = :user_id")).to include("has a quote that isn't closed")
+      expect(sql(%(SELECT a FROM t WHERE b = 'it''s; update' AND "we""ird" = 1 AND u = :user_id))).to be_valid
+      expect(errors_for(%(SELECT ts_stat('select 1') FROM t WHERE u = :user_id))).to include("can't call ts_stat()")
     end
 
     it "sees through quoted names", :aggregate_failures do
